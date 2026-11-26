@@ -1,5 +1,5 @@
 import { createServerDbClient } from '@/lib/supabase/server';
-import { isSupabaseConfigured, PILOT_HALL } from '@/lib/constants';
+import { isFeaturedActive, isSupabaseConfigured, PILOT_HALL } from '@/lib/constants';
 import type { Database, StoreOperatingStatus } from '@/types/database.types';
 
 export type SellerProfileRow = Database['public']['Tables']['seller_profiles']['Row'];
@@ -15,6 +15,8 @@ export interface StorefrontDetails {
   operating_hours_note: string | null;
   primary_pickup_spot: string | null;
   ug_student_verified: boolean;
+  is_featured?: boolean;
+  featured_until?: string | null;
   hall_name: string;
   hall_slug: string;
   whatsapp_number: string;
@@ -33,6 +35,8 @@ interface StorefrontJoinResult {
   operating_hours_note?: string | null;
   primary_pickup_spot?: string | null;
   ug_student_verified?: boolean;
+  is_featured?: boolean;
+  featured_until?: string | null;
   user_id: string;
   halls: { name: string; slug: string } | null;
   profiles: { display_name: string; whatsapp_number: string } | null;
@@ -51,6 +55,8 @@ export const FALLBACK_STOREFRONTS: Record<string, StorefrontDetails> = {
     operating_hours_note: 'Cooking & available until 10:30 PM',
     primary_pickup_spot: "Jean Nelson Porter's Lodge",
     ug_student_verified: true,
+    is_featured: true,
+    featured_until: null,
     hall_name: PILOT_HALL.name,
     hall_slug: PILOT_HALL.slug,
     whatsapp_number: '+233501234567',
@@ -135,6 +141,8 @@ export async function getStorefrontBySlug(slug: string): Promise<StorefrontDetai
         operating_hours_note,
         primary_pickup_spot,
         ug_student_verified,
+        is_featured,
+        featured_until,
         user_id,
         halls (
           name,
@@ -194,6 +202,8 @@ export async function getStorefrontBySlug(slug: string): Promise<StorefrontDetai
       operating_hours_note: data.operating_hours_note ?? null,
       primary_pickup_spot: data.primary_pickup_spot ?? null,
       ug_student_verified: Boolean(data.ug_student_verified),
+      is_featured: Boolean(data.is_featured),
+      featured_until: data.featured_until ?? null,
       hall_name: data.halls?.name ?? PILOT_HALL.name,
       hall_slug: data.halls?.slug ?? PILOT_HALL.slug,
       whatsapp_number: data.profiles?.whatsapp_number ?? '+233501234567',
@@ -228,43 +238,75 @@ export interface StorefrontSummary {
   store_name: string;
   storefront_slug: string;
   storefront_image_url: string | null;
+  store_status?: StoreOperatingStatus;
+  is_featured?: boolean;
+  featured_until?: string | null;
+  ug_student_verified?: boolean;
+}
+
+function mapFallbackStorefrontSummaries(): StorefrontSummary[] {
+  return sortStorefrontSummaries(
+    Object.values(FALLBACK_STOREFRONTS).map((s) => ({
+      id: s.id,
+      store_name: s.store_name,
+      storefront_slug: s.storefront_slug,
+      storefront_image_url: s.storefront_image_url,
+      store_status: s.store_status,
+      is_featured: Boolean(s.is_featured),
+      featured_until: s.featured_until ?? null,
+      ug_student_verified: s.ug_student_verified,
+    }))
+  );
+}
+
+function sortStorefrontSummaries(items: StorefrontSummary[]): StorefrontSummary[] {
+  const nowMs = Date.now();
+  return [...items].sort((a, b) => {
+    const aFeatured = isFeaturedActive(a.is_featured, a.featured_until, nowMs) ? 1 : 0;
+    const bFeatured = isFeaturedActive(b.is_featured, b.featured_until, nowMs) ? 1 : 0;
+    if (aFeatured !== bFeatured) return bFeatured - aFeatured;
+
+    const aOpen = (a.store_status ?? 'OPEN_NOW') === 'OPEN_NOW' ? 1 : 0;
+    const bOpen = (b.store_status ?? 'OPEN_NOW') === 'OPEN_NOW' ? 1 : 0;
+    if (aOpen !== bOpen) return bOpen - aOpen;
+
+    return 0;
+  });
 }
 
 export async function getApprovedStorefronts(limit = 10): Promise<StorefrontSummary[]> {
   try {
     if (!isSupabaseConfigured()) {
-      return Object.values(FALLBACK_STOREFRONTS).map((s) => ({
-        id: s.id,
-        store_name: s.store_name,
-        storefront_slug: s.storefront_slug,
-        storefront_image_url: s.storefront_image_url,
-      }));
+      return mapFallbackStorefrontSummaries().slice(0, limit);
     }
 
     const supabase = await createServerDbClient();
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from('seller_profiles')
-      .select('id, store_name, storefront_slug, storefront_image_url')
+      .select(
+        'id, store_name, storefront_slug, storefront_image_url, store_status, is_featured, featured_until, ug_student_verified'
+      )
       .eq('is_approved', true)
       .order('created_at', { ascending: false })
       .limit(limit);
 
-    if (error || !data) {
-      return Object.values(FALLBACK_STOREFRONTS).map((s) => ({
-        id: s.id,
-        store_name: s.store_name,
-        storefront_slug: s.storefront_slug,
-        storefront_image_url: s.storefront_image_url,
-      }));
+    if (error) {
+      const legacy = await supabase
+        .from('seller_profiles')
+        .select('id, store_name, storefront_slug, storefront_image_url')
+        .eq('is_approved', true)
+        .order('created_at', { ascending: false })
+        .limit(limit);
+      data = legacy.data as unknown as typeof data;
+      error = legacy.error;
     }
 
-    return data;
+    if (error || !data) {
+      return mapFallbackStorefrontSummaries().slice(0, limit);
+    }
+
+    return sortStorefrontSummaries(data as unknown as StorefrontSummary[]);
   } catch {
-    return Object.values(FALLBACK_STOREFRONTS).map((s) => ({
-      id: s.id,
-      store_name: s.store_name,
-      storefront_slug: s.storefront_slug,
-      storefront_image_url: s.storefront_image_url,
-    }));
+    return mapFallbackStorefrontSummaries().slice(0, limit);
   }
 }

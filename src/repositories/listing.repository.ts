@@ -1,5 +1,10 @@
 import { createClient } from '@/lib/supabase/server';
-import { DEFAULT_CURRENCY, isSupabaseConfigured, PILOT_HALL } from '@/lib/constants';
+import {
+  DEFAULT_CURRENCY,
+  isFeaturedActive,
+  isSupabaseConfigured,
+  PILOT_HALL,
+} from '@/lib/constants';
 import type {
   PublicListingCardDTO,
   MarketplaceSearchParams,
@@ -32,6 +37,8 @@ interface ListingCardJoinRow {
   currency: string;
   availability_status: ListingAvailabilityStatus;
   created_at: string;
+  is_featured?: boolean;
+  featured_until?: string | null;
   categories: {
     name: string;
     slug: string;
@@ -76,6 +83,8 @@ const LISTING_CARD_SELECT = `
   currency,
   availability_status,
   created_at,
+  is_featured,
+  featured_until,
   categories!inner (
     name,
     slug,
@@ -164,7 +173,23 @@ function mapRowToCardDTO(item: ListingCardJoinRow): PublicListingCardDTO {
     operating_hours_note: item.seller_profiles?.operating_hours_note ?? null,
     primary_pickup_spot: item.seller_profiles?.primary_pickup_spot ?? null,
     ug_student_verified: Boolean(item.seller_profiles?.ug_student_verified),
+    is_featured: Boolean(item.is_featured),
+    featured_until: item.featured_until ?? null,
   };
+}
+
+function promoteFeaturedListings(cards: PublicListingCardDTO[]): PublicListingCardDTO[] {
+  const nowMs = Date.now();
+  const featured: PublicListingCardDTO[] = [];
+  const standard: PublicListingCardDTO[] = [];
+  for (const card of cards) {
+    if (isFeaturedActive(card.is_featured, card.featured_until, nowMs)) {
+      featured.push(card);
+    } else {
+      standard.push(card);
+    }
+  }
+  return [...featured, ...standard];
 }
 
 // Fallback seed listings for offline / unconfigured preview mode
@@ -179,6 +204,8 @@ const FALLBACK_LISTINGS: ListingDetailDTO[] = [
     price_negotiable: false,
     currency: DEFAULT_CURRENCY,
     availability_status: 'AVAILABLE',
+    is_featured: true,
+    featured_until: null,
     category_name: 'Food & Snacks',
     category_slug: 'food-snacks',
     category_icon: null,
@@ -472,7 +499,9 @@ export async function getMarketplaceListings(
 
     const rows = (data ?? []) as unknown as ListingCardJoinRow[];
     const total = count ?? rows.length;
-    const cards = rows.map(mapRowToCardDTO);
+    const mapped = rows.map(mapRowToCardDTO);
+    const cards =
+      !params.sort || params.sort === 'recent' ? promoteFeaturedListings(mapped) : mapped;
 
     return {
       data: cards,
@@ -506,6 +535,7 @@ export async function getListingBySlug(slug: string): Promise<ListingDetailDTO |
         confirm_before,
         expires_at,
         created_at,
+        ${withPhase2 ? 'is_featured, featured_until,' : ''}
         seller_id,
         category_id,
         categories (
@@ -656,6 +686,7 @@ function filterFallbackListings(
     filtered.sort(
       (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
     );
+    filtered = promoteFeaturedListings(filtered) as ListingDetailDTO[];
   }
 
   const total = filtered.length;

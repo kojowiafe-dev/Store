@@ -1,4 +1,5 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
@@ -26,6 +27,39 @@ import { ShareButton } from '@/components/ui/ShareButton';
 
 interface ListingPageProps {
   params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({ params }: ListingPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const listing = await getListingBySlug(slug);
+
+  if (!listing) {
+    return { title: 'Listing Not Found' };
+  }
+
+  const priceLabel = formatPrice(listing.price, listing.currency, listing.price_negotiable);
+  const title = `${listing.title} — ${priceLabel}`;
+  const location = listing.primary_pickup_spot ?? listing.hall_name;
+  const descExcerpt = listing.description ? ` · ${listing.description.slice(0, 110)}` : '';
+  const description = `Sold by ${listing.seller_store_name} (${location})${descExcerpt}`;
+  const images = listing.primary_image_path ? [{ url: listing.primary_image_path, alt: listing.title }] : undefined;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: 'website',
+      ...(images ? { images } : {}),
+    },
+    twitter: {
+      card: images ? 'summary_large_image' : 'summary',
+      title,
+      description,
+      ...(listing.primary_image_path ? { images: [listing.primary_image_path] } : {}),
+    },
+  };
 }
 
 export default async function ListingDetailPage({ params }: ListingPageProps) {

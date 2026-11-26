@@ -151,6 +151,8 @@ export interface Database {
           operating_hours_note: string | null;
           primary_pickup_spot: string | null;
           ug_student_verified: boolean;
+          is_featured: boolean;
+          featured_until: string | null;
           is_approved: boolean;
           approved_at: string | null;
           approved_by: string | null;
@@ -169,6 +171,8 @@ export interface Database {
           operating_hours_note?: string | null;
           primary_pickup_spot?: string | null;
           ug_student_verified?: boolean;
+          is_featured?: boolean;
+          featured_until?: string | null;
           is_approved?: boolean;
           approved_at?: string | null;
           approved_by?: string | null;
@@ -187,6 +191,8 @@ export interface Database {
           operating_hours_note?: string | null;
           primary_pickup_spot?: string | null;
           ug_student_verified?: boolean;
+          is_featured?: boolean;
+          featured_until?: string | null;
           is_approved?: boolean;
           approved_at?: string | null;
           approved_by?: string | null;
@@ -265,6 +271,8 @@ export interface Database {
           expires_at: string | null;
           expired_notified_at: string | null;
           deleted_at: string | null;
+          is_featured: boolean;
+          featured_until: string | null;
           search_vector: unknown | null;
           created_at: string;
           updated_at: string;
@@ -284,6 +292,8 @@ export interface Database {
           expires_at?: string | null;
           expired_notified_at?: string | null;
           deleted_at?: string | null;
+          is_featured?: boolean;
+          featured_until?: string | null;
           search_vector?: unknown | null;
           created_at?: string;
           updated_at?: string;
@@ -303,6 +313,8 @@ export interface Database {
           expires_at?: string | null;
           expired_notified_at?: string | null;
           deleted_at?: string | null;
+          is_featured?: boolean;
+          featured_until?: string | null;
           search_vector?: unknown | null;
           created_at?: string;
           updated_at?: string;

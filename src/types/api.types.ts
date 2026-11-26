@@ -34,6 +34,8 @@ export interface PublicListingCardDTO {
   operating_hours_note?: string | null;
   primary_pickup_spot?: string | null;
   ug_student_verified?: boolean;
+  is_featured?: boolean;
+  featured_until?: string | null;
 }
 
 export interface PublicStorefrontDTO {
@@ -48,6 +50,8 @@ export interface PublicStorefrontDTO {
   operating_hours_note?: string | null;
   primary_pickup_spot?: string | null;
   ug_student_verified?: boolean;
+  is_featured?: boolean;
+  featured_until?: string | null;
   listings: PublicListingCardDTO[];
 }
 

@@ -5,6 +5,7 @@ import { Store, Plus, Megaphone, ShieldCheck } from 'lucide-react';
 import { MobileBottomNav } from '@/components/navigation/MobileBottomNav';
 import { ToastProvider } from '@/components/ui/Toast';
 import { getCurrentViewer } from '@/lib/viewer';
+import { getSiteUrl, PLATFORM_NAME } from '@/lib/constants';
 import { buildAdminAdWhatsAppUrl } from '@/lib/whatsapp';
 import './globals.css';
 
@@ -14,10 +15,35 @@ const outfit = Outfit({
   display: 'swap',
 });
 
+const DEFAULT_TITLE = 'Campus Store — University of Ghana Discovery';
+const DEFAULT_DESCRIPTION =
+  'Discover products and services sold by students across University of Ghana halls. Direct WhatsApp contact, zero middlemen.';
+
 export const metadata: Metadata = {
-  title: 'Campus Store — University of Ghana Discovery',
-  description:
-    'Discover products and services sold by students across University of Ghana halls. Direct WhatsApp contact, zero middlemen.',
+  metadataBase: new URL(getSiteUrl()),
+  title: {
+    default: DEFAULT_TITLE,
+    template: `%s | ${PLATFORM_NAME}`,
+  },
+  description: DEFAULT_DESCRIPTION,
+  applicationName: PLATFORM_NAME,
+  openGraph: {
+    type: 'website',
+    siteName: PLATFORM_NAME,
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+    locale: 'en_GH',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: DEFAULT_TITLE,
+    description: DEFAULT_DESCRIPTION,
+  },
+  appleWebApp: {
+    capable: true,
+    title: PLATFORM_NAME,
+    statusBarStyle: 'default',
+  },
 };
 
 export const viewport: Viewport = {
@@ -25,6 +51,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
+  themeColor: '#001F3F',
 };
 
 export default async function RootLayout({
@@ -57,7 +84,7 @@ export default async function RootLayout({
               <div className="flex items-center gap-1.5 sm:gap-2">
                 {viewer.isAdmin && (
                   <Link
-                    href="/admin/sellers"
+                    href="/admin"
                     className="inline-flex items-center gap-1 text-xs font-medium text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200/80 px-2.5 py-1.5 rounded-lg transition-colors"
                   >
                     <ShieldCheck className="w-3.5 h-3.5 text-amber-700" />
@@ -154,7 +181,7 @@ export default async function RootLayout({
                   <>
                     <span>&bull;</span>
                     <Link
-                      href="/admin/sellers"
+                      href="/admin"
                       className="text-amber-700 font-medium hover:underline"
                     >
                       Admin Console

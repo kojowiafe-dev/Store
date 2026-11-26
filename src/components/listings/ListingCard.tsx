@@ -1,7 +1,8 @@
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { MapPin } from 'lucide-react';
+import { MapPin, Sparkles } from 'lucide-react';
+import { isFeaturedActive } from '@/lib/constants';
 import { formatPrice } from '@/lib/utils';
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
 import { StatusBadge } from '@/components/ui/Badge';
@@ -27,9 +28,20 @@ export function ListingCard({ listing, whatsappNumber }: ListingCardProps) {
   const locationLabel = listing.primary_pickup_spot
     ? listing.primary_pickup_spot.replace(/^Jean Nelson\s+/i, '')
     : listing.hall_name.replace(/\s+Hall$/i, '');
+  const featured = isFeaturedActive(listing.is_featured, listing.featured_until);
+  const storeDotClass =
+    listing.store_status === 'CLOSED'
+      ? 'bg-neutral-300'
+      : listing.store_status === 'PRE_ORDER'
+        ? 'bg-amber-500'
+        : 'bg-emerald-500';
 
   return (
-    <div className="group flex flex-col bg-white border border-neutral-200/80 rounded-xl overflow-hidden hover:border-neutral-300 transition-all duration-150 shadow-2xs">
+    <div
+      className={`group flex flex-col bg-white border rounded-xl overflow-hidden hover:border-neutral-300 transition-all duration-150 shadow-2xs ${
+        featured ? 'border-amber-200/90' : 'border-neutral-200/80'
+      }`}
+    >
       {/* Thumbnail Container */}
       <Link href={`/listings/${listing.slug}`} className="relative block aspect-square bg-[#F7F7F7] overflow-hidden">
         {listing.primary_image_path ? (
@@ -52,8 +64,14 @@ export function ListingCard({ listing, whatsappNumber }: ListingCardProps) {
         )}
 
         {/* Status Badge & Save Button */}
-        <div className="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 z-10">
+        <div className="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 z-10 flex flex-wrap items-center gap-1">
           <StatusBadge status={listing.availability_status} />
+          {featured && (
+            <span className="inline-flex items-center gap-0.5 text-[9px] sm:text-[10px] font-semibold text-amber-800 bg-amber-50/95 border border-amber-200/80 px-1.5 py-0.5 rounded-full shadow-2xs">
+              <Sparkles className="w-2.5 h-2.5 text-amber-600" />
+              <span>Featured</span>
+            </span>
+          )}
         </div>
         <div className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 z-10">
           <BookmarkButton listingId={listing.id} />
@@ -91,9 +109,19 @@ export function ListingCard({ listing, whatsappNumber }: ListingCardProps) {
         <div className="mt-auto pt-2 border-t border-neutral-100 flex items-center justify-between gap-2 min-w-0">
           <Link
             href={`/store/${listing.storefront_slug}`}
-            className="text-[11px] text-neutral-500 hover:text-ug-navy font-normal truncate flex-1 min-w-0 transition-colors"
+            className="text-[11px] text-neutral-500 hover:text-ug-navy font-normal inline-flex items-center gap-1.5 min-w-0 flex-1 transition-colors"
           >
-            {listing.seller_store_name}
+            <span
+              className={`w-1.5 h-1.5 rounded-full shrink-0 ${storeDotClass}`}
+              title={
+                listing.store_status === 'CLOSED'
+                  ? 'Store closed'
+                  : listing.store_status === 'PRE_ORDER'
+                    ? 'Pre-order'
+                    : 'Open now'
+              }
+            />
+            <span className="truncate">{listing.seller_store_name}</span>
           </Link>
 
           <WhatsAppContactButton

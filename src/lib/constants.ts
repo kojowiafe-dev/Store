@@ -106,6 +106,29 @@ export const AD_PACKAGES: AdPackage[] = [
   },
 ];
 
+export function getSiteUrl(): string {
+  const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (explicit) {
+    return explicit.replace(/\/+$/, '');
+  }
+  const vercelUrl = process.env.VERCEL_URL?.trim();
+  if (vercelUrl) {
+    return vercelUrl.startsWith('http') ? vercelUrl.replace(/\/+$/, '') : `https://${vercelUrl.replace(/\/+$/, '')}`;
+  }
+  return 'http://localhost:3000';
+}
+
+export function isFeaturedActive(
+  isFeatured?: boolean | null,
+  featuredUntil?: string | null,
+  nowMs = Date.now()
+): boolean {
+  if (!isFeatured) return false;
+  if (!featuredUntil) return true;
+  const parsed = Date.parse(featuredUntil);
+  return Number.isFinite(parsed) && parsed > nowMs;
+}
+
 export function isSupabaseConfigured(): boolean {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();

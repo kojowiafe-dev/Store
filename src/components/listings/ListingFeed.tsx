@@ -3,7 +3,8 @@
 import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { LayoutGrid, List, PackageSearch, Bookmark } from 'lucide-react';
+import { LayoutGrid, List, PackageSearch, Bookmark, Sparkles } from 'lucide-react';
+import { isFeaturedActive } from '@/lib/constants';
 import { formatPrice } from '@/lib/utils';
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
 import { useSavedListings } from '@/hooks/useSavedListings';
@@ -34,12 +35,17 @@ export function ListingFeed({
 }: ListingFeedProps) {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [savedOnly, setSavedOnly] = useState(false);
+  const [openNowOnly, setOpenNowOnly] = useState(false);
   const { savedIds, savedCount } = useSavedListings();
 
-  const displayedListings = savedOnly
-    ? listings.filter((item) => savedIds.includes(item.id))
-    : listings;
-  const displayedTotal = savedOnly ? displayedListings.length : total;
+  const displayedListings = listings.filter((item) => {
+    if (savedOnly && !savedIds.includes(item.id)) return false;
+    if (openNowOnly && (item.store_status ?? 'OPEN_NOW') !== 'OPEN_NOW') return false;
+    return true;
+  });
+  const isFiltered = savedOnly || openNowOnly;
+  const displayedTotal = isFiltered ? displayedListings.length : total;
+  const feedTitle = savedOnly ? 'Saved Items' : openNowOnly ? 'Open Now' : title;
 
   return (
     <div className="space-y-3.5 sm:space-y-4">
@@ -47,7 +53,7 @@ export function ListingFeed({
       <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
         <div className="min-w-0">
           <h2 className="text-sm sm:text-base font-semibold text-neutral-900 flex items-center gap-1.5 truncate">
-            <span className="truncate">{savedOnly ? 'Saved Items' : title}</span>
+            <span className="truncate">{feedTitle}</span>
             <span className="text-xs font-normal text-neutral-400 shrink-0">({displayedTotal})</span>
           </h2>
           {searchQuery && !savedOnly && (
@@ -57,7 +63,25 @@ export function ListingFeed({
           )}
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setOpenNowOnly((prev) => !prev)}
+            aria-pressed={openNowOnly}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs border transition-colors cursor-pointer ${
+              openNowOnly
+                ? 'bg-emerald-600 text-white border-emerald-600'
+                : 'bg-white text-neutral-600 border-neutral-200/90 hover:border-neutral-300'
+            }`}
+          >
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                openNowOnly ? 'bg-white' : 'bg-emerald-500'
+              }`}
+            />
+            <span>Open Now</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setSavedOnly((prev) => !prev)}
@@ -119,17 +143,26 @@ export function ListingFeed({
             <PackageSearch className="w-5 h-5 text-neutral-400" strokeWidth={1.5} />
           </div>
           <h3 className="text-sm font-semibold text-neutral-800 mb-1">
-            {savedOnly ? 'No Saved Items Yet' : 'No Listings Found'}
+            {savedOnly
+              ? 'No Saved Items Yet'
+              : openNowOnly
+                ? 'No Open Stores Matching Filter'
+                : 'No Listings Found'}
           </h3>
           <p className="text-xs text-neutral-500 max-w-xs mb-5 font-normal leading-relaxed">
             {savedOnly
               ? 'Tap the bookmark icon on any product card to save it here for quick access.'
-              : emptyMessage}
+              : openNowOnly
+                ? 'No sellers marked as Open Now matched your current view. Check all listings for pre-order items.'
+                : emptyMessage}
           </p>
-          {savedOnly ? (
+          {isFiltered ? (
             <button
               type="button"
-              onClick={() => setSavedOnly(false)}
+              onClick={() => {
+                setSavedOnly(false);
+                setOpenNowOnly(false);
+              }}
               className="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-medium text-ug-navy bg-neutral-100 hover:bg-neutral-200/70 rounded-lg transition-colors cursor-pointer"
             >
               Show All Listings
@@ -157,11 +190,20 @@ export function ListingFeed({
               productTitle: listing.title,
               storeName: listing.seller_store_name,
             });
+            const featured = isFeaturedActive(listing.is_featured, listing.featured_until);
+            const storeDotClass =
+              listing.store_status === 'CLOSED'
+                ? 'bg-neutral-300'
+                : listing.store_status === 'PRE_ORDER'
+                  ? 'bg-amber-500'
+                  : 'bg-emerald-500';
 
             return (
               <div
                 key={listing.id}
-                className="flex items-center gap-3 bg-white border border-neutral-200/80 rounded-xl p-2.5 hover:border-neutral-300 transition-colors shadow-2xs"
+                className={`flex items-center gap-3 bg-white border rounded-xl p-2.5 hover:border-neutral-300 transition-colors shadow-2xs ${
+                  featured ? 'border-amber-200/90' : 'border-neutral-200/80'
+                }`}
               >
                 <Link
                   href={`/listings/${listing.slug}`}
@@ -189,6 +231,12 @@ export function ListingFeed({
                         {listing.category_name}
                       </span>
                       <StatusBadge status={listing.availability_status} />
+                      {featured && (
+                        <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold text-amber-800 bg-amber-50 border border-amber-200/80 px-1.5 py-0.5 rounded-full shrink-0">
+                          <Sparkles className="w-2.5 h-2.5 text-amber-600" />
+                          <span>Featured</span>
+                        </span>
+                      )}
                     </div>
                     <BookmarkButton listingId={listing.id} className="shrink-0" />
                   </div>
@@ -206,9 +254,10 @@ export function ListingFeed({
                       </p>
                       <Link
                         href={`/store/${listing.storefront_slug}`}
-                        className="text-[11px] text-neutral-500 hover:text-ug-navy truncate block mt-1"
+                        className="text-[11px] text-neutral-500 hover:text-ug-navy inline-flex items-center gap-1.5 mt-1 max-w-full"
                       >
-                        {listing.seller_store_name}
+                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${storeDotClass}`} />
+                        <span className="truncate">{listing.seller_store_name}</span>
                       </Link>
                     </div>
 

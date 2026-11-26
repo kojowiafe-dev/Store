@@ -1,7 +1,8 @@
 import React, { Suspense } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Store, BadgeCheck, Megaphone, MessageCircle, Plus } from 'lucide-react';
+import { Store, BadgeCheck, Megaphone, MessageCircle, Plus, Sparkles } from 'lucide-react';
+import { isFeaturedActive } from '@/lib/constants';
 import { getActiveCategories } from '@/repositories/category.repository';
 import { getMarketplaceListings } from '@/repositories/listing.repository';
 import { getApprovedStorefronts } from '@/repositories/seller.repository';
@@ -128,31 +129,64 @@ export default async function HomePage({ searchParams }: HomePageProps) {
           </div>
 
           <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-            {storefronts.map((store) => (
-              <Link
-                key={store.id}
-                href={`/store/${store.storefront_slug}`}
-                className="inline-flex items-center gap-2 bg-white hover:bg-neutral-50 border border-neutral-200/80 hover:border-ug-navy/30 rounded-full pl-1.5 pr-3 py-1 shrink-0 transition-colors shadow-2xs"
-              >
-                <div className="relative w-6 h-6 rounded-full bg-ug-navy text-white flex items-center justify-center text-[10px] font-medium overflow-hidden shrink-0">
-                  {store.storefront_image_url ? (
-                    <Image
-                      src={store.storefront_image_url}
-                      alt={store.store_name}
-                      fill
-                      sizes="24px"
-                      className="object-cover"
+            {storefronts.map((store) => {
+              const featured = isFeaturedActive(store.is_featured, store.featured_until);
+              const statusDotColor =
+                store.store_status === 'CLOSED'
+                  ? 'bg-neutral-400'
+                  : store.store_status === 'PRE_ORDER'
+                    ? 'bg-amber-500'
+                    : 'bg-emerald-500';
+
+              return (
+                <Link
+                  key={store.id}
+                  href={`/store/${store.storefront_slug}`}
+                  className={`inline-flex items-center gap-2 rounded-full pl-1.5 pr-3 py-1 shrink-0 transition-colors shadow-2xs border ${
+                    featured
+                      ? 'bg-amber-50/40 hover:bg-amber-50/70 border-amber-300/90'
+                      : 'bg-white hover:bg-neutral-50 border-neutral-200/80 hover:border-ug-navy/30'
+                  }`}
+                >
+                  <div className="relative w-6 h-6 shrink-0">
+                    <div className="relative w-6 h-6 rounded-full bg-ug-navy text-white flex items-center justify-center text-[10px] font-medium overflow-hidden">
+                      {store.storefront_image_url ? (
+                        <Image
+                          src={store.storefront_image_url}
+                          alt={store.store_name}
+                          fill
+                          sizes="24px"
+                          className="object-cover"
+                        />
+                      ) : (
+                        store.store_name.charAt(0).toUpperCase()
+                      )}
+                    </div>
+                    <span
+                      title={
+                        store.store_status === 'CLOSED'
+                          ? 'Closed'
+                          : store.store_status === 'PRE_ORDER'
+                            ? 'Pre-Order'
+                            : 'Open Now'
+                      }
+                      className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-white ${statusDotColor}`}
                     />
+                  </div>
+                  <span className="text-xs font-medium text-neutral-800 whitespace-nowrap">
+                    {store.store_name}
+                  </span>
+                  {featured ? (
+                    <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold uppercase tracking-wide text-amber-800 bg-amber-100/90 px-1.5 py-0.5 rounded-full">
+                      <Sparkles className="w-2.5 h-2.5 text-amber-600" />
+                      Featured
+                    </span>
                   ) : (
-                    store.store_name.charAt(0).toUpperCase()
+                    <BadgeCheck className="w-3.5 h-3.5 text-ug-navy shrink-0" />
                   )}
-                </div>
-                <span className="text-xs font-medium text-neutral-800 whitespace-nowrap">
-                  {store.store_name}
-                </span>
-                <BadgeCheck className="w-3.5 h-3.5 text-ug-navy shrink-0" />
-              </Link>
-            ))}
+                </Link>
+              );
+            })}
           </div>
         </section>
       )}

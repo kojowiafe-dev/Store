@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { formatPrice } from '../src/lib/utils.ts';
-import { isUgStudentEmail } from '../src/lib/constants.ts';
+import { isFeaturedActive, isUgStudentEmail } from '../src/lib/constants.ts';
+import { validateCronAuthorization } from '../src/lib/cron-auth.ts';
 
 test('formatPrice formats null and undefined gracefully', () => {
   assert.strictEqual(formatPrice(null, 'GHS', false), 'Contact for Price');
@@ -26,5 +27,63 @@ test('isUgStudentEmail detects @st.ug.edu.gh emails accurately', () => {
   assert.strictEqual(isUgStudentEmail('student@gmail.com'), false);
   assert.strictEqual(isUgStudentEmail(null), false);
   assert.strictEqual(isUgStudentEmail(undefined), false);
+});
+
+test('isFeaturedActive checks featured flag and optional expiration timestamp', () => {
+  const now = Date.UTC(2026, 10, 25, 12, 0, 0);
+  const future = new Date(now + 60_000).toISOString();
+  const past = new Date(now - 60_000).toISOString();
+
+  assert.strictEqual(isFeaturedActive(true, null, now), true);
+  assert.strictEqual(isFeaturedActive(true, future, now), true);
+  assert.strictEqual(isFeaturedActive(true, past, now), false);
+  assert.strictEqual(isFeaturedActive(false, future, now), false);
+  assert.strictEqual(isFeaturedActive(undefined, future, now), false);
+});
+
+test('validateCronAuthorization enforces CRON_SECRET in production and bearer matching', () => {
+  assert.deepStrictEqual(
+    validateCronAuthorization({
+      authHeader: null,
+      cronSecret: undefined,
+      isProduction: true,
+    }),
+    {
+      allowed: false,
+      status: 500,
+      error: 'CRON_SECRET is not configured in production.',
+    }
+  );
+
+  assert.deepStrictEqual(
+    validateCronAuthorization({
+      authHeader: 'Bearer wrong-token',
+      cronSecret: 'super-secret',
+      isProduction: true,
+    }),
+    {
+      allowed: false,
+      status: 401,
+      error: 'Unauthorized.',
+    }
+  );
+
+  assert.deepStrictEqual(
+    validateCronAuthorization({
+      authHeader: 'Bearer super-secret',
+      cronSecret: 'super-secret',
+      isProduction: true,
+    }),
+    { allowed: true }
+  );
+
+  assert.deepStrictEqual(
+    validateCronAuthorization({
+      authHeader: null,
+      cronSecret: undefined,
+      isProduction: false,
+    }),
+    { allowed: true }
+  );
 });
 

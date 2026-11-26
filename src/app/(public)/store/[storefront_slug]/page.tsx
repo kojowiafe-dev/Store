@@ -1,4 +1,5 @@
 import React from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
@@ -22,6 +23,43 @@ import { ShareButton } from '@/components/ui/ShareButton';
 
 interface StorefrontPageProps {
   params: Promise<{ storefront_slug: string }>;
+}
+
+export async function generateMetadata({ params }: StorefrontPageProps): Promise<Metadata> {
+  const { storefront_slug } = await params;
+  const storefront = await getStorefrontBySlug(storefront_slug);
+
+  if (!storefront) {
+    return { title: 'Storefront Not Found' };
+  }
+
+  const title = `${storefront.store_name} (${storefront.hall_name})`;
+  const parts = [
+    storefront.primary_pickup_spot ? `Pickup: ${storefront.primary_pickup_spot}` : storefront.hall_name,
+    storefront.operating_hours_note,
+    storefront.store_description,
+  ].filter(Boolean);
+  const description = parts.join(' · ').slice(0, 160);
+  const images = storefront.storefront_image_url
+    ? [{ url: storefront.storefront_image_url, alt: storefront.store_name }]
+    : undefined;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: 'website',
+      ...(images ? { images } : {}),
+    },
+    twitter: {
+      card: images ? 'summary_large_image' : 'summary',
+      title,
+      description,
+      ...(storefront.storefront_image_url ? { images: [storefront.storefront_image_url] } : {}),
+    },
+  };
 }
 
 export default async function StorefrontPage({ params }: StorefrontPageProps) {

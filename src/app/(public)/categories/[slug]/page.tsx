@@ -1,7 +1,9 @@
 import React, { Suspense } from 'react';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, Clock } from 'lucide-react';
+import { PILOT_HALL } from '@/lib/constants';
 import { getCategoryBySlug, getActiveCategories } from '@/repositories/category.repository';
 import { getMarketplaceListings } from '@/repositories/listing.repository';
 import { CategoryChips } from '@/components/search/CategoryChips';
@@ -10,6 +12,28 @@ import { ListingGrid } from '@/components/listings/ListingGrid';
 
 interface CategoryPageProps {
   params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({ params }: CategoryPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const category = await getCategoryBySlug(slug);
+
+  if (!category) {
+    return { title: 'Category Not Found' };
+  }
+
+  const title = `${category.name} — ${PILOT_HALL.name}`;
+  const description = `Browse ${category.name} sold by verified students in ${PILOT_HALL.name}, University of Ghana. Direct WhatsApp contact.`;
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      type: 'website',
+    },
+  };
 }
 
 export default async function CategoryPage({ params }: CategoryPageProps) {
