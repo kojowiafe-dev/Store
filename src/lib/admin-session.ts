@@ -1,0 +1,132 @@
+export const ADMIN_SESSION_COOKIE = 'campus_admin_session';
+
+export interface AdminSessionPayload {
+  email: string;
+  exp: number;
+}
+
+const DEFAULT_INTERIM_ADMIN_EMAIL = 'admin@campusstore.ug';
+const DEFAULT_INTERIM_ADMIN_PASSWORD = 'CampusAdmin#2026';
+const DEFAULT_SESSION_SECRET = 'campus-store-interim-admin-secret-2026';
+
+export function getInterimAdminCredentials() {
+  return {
+    email: (process.env.ADMIN_PORTAL_EMAIL ?? DEFAULT_INTERIM_ADMIN_EMAIL)
+      .trim()
+      .toLowerCase(),
+    password: process.env.ADMIN_PORTAL_PASSWORD ?? DEFAULT_INTERIM_ADMIN_PASSWORD,
+    enabled: process.env.DISABLE_INTERIM_ADMIN_LOGIN !== 'true',
+  };
+}
+
+function constantTimeStringEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+export function verifyInterimAdminCredentials(email: string, password: string): boolean {
+  const creds = getInterimAdminCredentials();
+  if (!creds.enabled) return false;
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!normalizedEmail || !password) return false;
+  return (
+    constantTimeStringEqual(normalizedEmail, creds.email) &&
+    constantTimeStringEqual(password, creds.password)
+  );
+}
+
+function getAdminSessionSecret(): string {
+  return (
+    process.env.ADMIN_SESSION_SECRET?.trim() ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
+    DEFAULT_SESSION_SECRET
+  );
+}
+
+function bytesToBase64Url(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function base64UrlToBytes(input: string): Uint8Array {
+  const padded = input.replace(/-/g, '+').replace(/_/g, '/');
+  const padLength = (4 - (padded.length % 4)) % 4;
+  const base64 = padded + '='.repeat(padLength);
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+async function signValue(payloadSegment: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(getAdminSessionSecret()),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(payloadSegment));
+  return bytesToBase64Url(new Uint8Array(signature));
+}
+
+export async function createAdminSessionToken(
+  email: string,
+  ttlSeconds = 60 * 60 * 24 * 7
+): Promise<string> {
+  const payload: AdminSessionPayload = {
+    email: email.trim().toLowerCase(),
+    exp: Math.floor(Date.now() / 1000) + ttlSeconds,
+  };
+  const encodedPayload = bytesToBase64Url(
+    new TextEncoder().encode(JSON.stringify(payload))
+  );
+  const sig = await signValue(encodedPayload);
+  return `${encodedPayload}.${sig}`;
+}
+
+export async function verifyAdminSessionToken(
+  token?: string | null
+): Promise<AdminSessionPayload | null> {
+  if (!token) return null;
+  const dotIdx = token.indexOf('.');
+  if (dotIdx <= 0) return null;
+
+  const encodedPayload = token.slice(0, dotIdx);
+  const providedSig = token.slice(dotIdx + 1);
+  if (!encodedPayload || !providedSig) return null;
+
+  try {
+    const expectedSig = await signValue(encodedPayload);
+    if (!constantTimeStringEqual(providedSig, expectedSig)) {
+      return null;
+    }
+
+    const json = new TextDecoder().decode(base64UrlToBytes(encodedPayload));
+    const parsed = JSON.parse(json) as Partial<AdminSessionPayload>;
+    if (
+      typeof parsed.email !== 'string' ||
+      typeof parsed.exp !== 'number' ||
+      parsed.exp <= Math.floor(Date.now() / 1000)
+    ) {
+      return null;
+    }
+
+    return {
+      email: parsed.email,
+      exp: parsed.exp,
+    };
+  } catch {
+    return null;
+  }
+}

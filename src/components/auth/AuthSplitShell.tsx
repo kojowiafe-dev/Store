@@ -79,7 +79,7 @@ export function AuthSplitShell({
       {/* Main Split Container */}
       <div className="rounded-[32px] bg-white border border-[#E7E3DA] shadow-float overflow-hidden grid grid-cols-1 lg:grid-cols-12">
         {/* Left Visual Showcase Panel */}
-        <div className="lg:col-span-5 hero-mesh text-white p-6 sm:p-8 flex flex-col justify-between gap-6 relative overflow-hidden">
+        <div className="lg:col-span-5 min-w-0 hero-mesh text-white p-6 sm:p-8 flex flex-col justify-between gap-6 relative overflow-hidden">
           {/* Atmospheric Background Photo + Gradient Scrim */}
           <div className="absolute inset-0 pointer-events-none">
             <Image
@@ -145,7 +145,7 @@ export function AuthSplitShell({
         </div>
 
         {/* Right Form Panel */}
-        <div className="lg:col-span-7 p-6 sm:p-9 lg:p-10 flex flex-col justify-center">
+        <div className="lg:col-span-7 min-w-0 p-6 sm:p-9 lg:p-10 flex flex-col justify-center">
           {children}
         </div>
       </div>

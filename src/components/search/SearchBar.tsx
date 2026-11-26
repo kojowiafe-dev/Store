@@ -55,7 +55,7 @@ export function SearchBar({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={placeholder}
-          className="w-full bg-transparent pl-12 pr-28 py-3.5 text-sm text-[#141413] rounded-full placeholder:text-[#8A847A] focus:outline-none font-normal"
+          className="w-full bg-transparent pl-10 pr-24 sm:pl-12 sm:pr-28 py-3 sm:py-3.5 text-sm text-[#141413] rounded-full placeholder:text-[#8A847A] focus:outline-none font-normal"
         />
         <div className="absolute right-1.5 flex items-center gap-1">
           {query && (

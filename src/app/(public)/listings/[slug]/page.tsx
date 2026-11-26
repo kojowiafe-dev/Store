@@ -245,7 +245,7 @@ export default async function ListingDetailPage({ params }: ListingPageProps) {
 
       {/* Sticky Mobile Floating Action Bar */}
       <div
-        className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#F6F4EF]/92 backdrop-blur-xl border-t border-[#E7E3DA] px-4 py-2.5 flex items-center justify-between gap-3 shadow-glass"
+        className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#F6F4EF]/95 backdrop-blur-xl border-t border-[#E7E3DA] px-4 py-2.5 flex items-center justify-between gap-3 shadow-glass"
         style={{ paddingBottom: 'max(0.6rem, env(safe-area-inset-bottom))' }}
       >
         <div className="min-w-0">

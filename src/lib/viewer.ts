@@ -1,5 +1,7 @@
+import { cookies } from 'next/headers';
 import { createClient, createServerDbClient } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/constants';
+import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from '@/lib/admin-session';
 
 export interface ViewerContext {
   isAuthenticated: boolean;
@@ -24,8 +26,21 @@ const GUEST_VIEWER: ViewerContext = {
 
 export async function getCurrentViewer(): Promise<ViewerContext> {
   try {
+    const cookieStore = await cookies();
+    const adminSession = await verifyAdminSessionToken(
+      cookieStore.get(ADMIN_SESSION_COOKIE)?.value
+    );
+
     if (!isSupabaseConfigured()) {
-      return GUEST_VIEWER;
+      return adminSession
+        ? {
+            isAuthenticated: false,
+            userId: null,
+            email: adminSession.email,
+            isAdmin: true,
+            seller: null,
+          }
+        : GUEST_VIEWER;
     }
 
     const supabase = await createClient();
@@ -35,7 +50,15 @@ export async function getCurrentViewer(): Promise<ViewerContext> {
     } = await supabase.auth.getUser();
 
     if (error || !user) {
-      return GUEST_VIEWER;
+      return adminSession
+        ? {
+            isAuthenticated: false,
+            userId: null,
+            email: adminSession.email,
+            isAdmin: true,
+            seller: null,
+          }
+        : GUEST_VIEWER;
     }
 
     const db = await createServerDbClient();
@@ -51,8 +74,8 @@ export async function getCurrentViewer(): Promise<ViewerContext> {
     return {
       isAuthenticated: true,
       userId: user.id,
-      email: user.email ?? null,
-      isAdmin: Boolean(profileRes.data?.is_admin),
+      email: user.email ?? adminSession?.email ?? null,
+      isAdmin: Boolean(profileRes.data?.is_admin) || Boolean(adminSession),
       seller: sellerRes.data
         ? {
             id: sellerRes.data.id,
@@ -66,4 +89,3 @@ export async function getCurrentViewer(): Promise<ViewerContext> {
     return GUEST_VIEWER;
   }
 }
-

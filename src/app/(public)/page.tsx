@@ -8,7 +8,9 @@ import {
   MessageCircle,
   Plus,
   Sparkles,
+  ArrowRight,
   ArrowUpRight,
+  CheckCircle2,
 } from 'lucide-react';
 import { isFeaturedActive } from '@/lib/constants';
 import { formatPrice } from '@/lib/utils';
@@ -62,15 +64,15 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   });
 
   return (
-    <div className="space-y-7 sm:space-y-9">
+    <div className="space-y-7 sm:space-y-9 min-w-0">
       {/* Asymmetric 12-Col Bento Hero on Default Explore View */}
       {isDefaultExplore ? (
         <section
           aria-label="Campus Store Discovery Hero"
-          className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch animate-fade-up"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch animate-fade-up min-w-0"
         >
           {/* Left 7 Cols: Editorial Typography + Integrated Search */}
-          <div className="lg:col-span-7 surface-card p-6 sm:p-8 lg:p-9 flex flex-col justify-between gap-6 relative overflow-hidden">
+          <div className="lg:col-span-7 min-w-0 surface-card p-5 sm:p-8 lg:p-9 flex flex-col justify-between gap-6 relative overflow-hidden">
             <div className="space-y-4">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-medium bg-[#F6F4EF] text-[#141413] border border-[#E7E3DA]">
                 <span className="relative flex h-2 w-2">
@@ -147,7 +149,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
           </div>
 
           {/* Right 5 Cols: Visual Bento Grid */}
-          <div className="lg:col-span-5 grid grid-cols-2 gap-3.5">
+          <div className="lg:col-span-5 min-w-0 grid grid-cols-2 gap-3.5">
             {/* Tall Spotlight Photo Tile */}
             {spotlightItem ? (
               <Link
@@ -167,7 +169,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                   <div className="w-full h-full hero-mesh" />
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-                <div className="absolute top-3 left-3 z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-white/88 backdrop-blur-md text-[#141413] shadow-sm">
+                <div className="absolute top-3 left-3 z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-white/90 backdrop-blur-md text-[#141413] shadow-sm">
                   <Sparkles className="w-3 h-3 text-amber-600" />
                   <span>Spotlight</span>
                 </div>
@@ -324,24 +326,24 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
       {/* Horizontal Verified Hall Stores Creator Strip */}
       {storefronts.length > 0 && isDefaultExplore && (
-        <section aria-label="Verified hall stores" className="space-y-3 animate-fade-up">
-          <div className="flex items-center justify-between">
-            <div className="flex items-baseline gap-2">
-              <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-[#141413]">
+        <section aria-label="Verified hall stores" className="space-y-3 animate-fade-up min-w-0 max-w-full">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-baseline gap-2 min-w-0">
+              <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-[#141413] truncate">
                 Hall Storefronts
               </h2>
-              <span className="text-xs text-[#8A847A]">Jean Nelson AKA</span>
+              <span className="text-xs text-[#8A847A] shrink-0">Jean Nelson AKA</span>
             </div>
             <Link
               href="/seller/promote"
-              className="text-xs text-[#141413] hover:text-[#0F7A5A] font-medium inline-flex items-center gap-1 transition-colors"
+              className="text-xs text-[#141413] hover:text-[#0F7A5A] font-medium inline-flex items-center gap-1 transition-colors shrink-0"
             >
               <Megaphone className="w-3.5 h-3.5 text-[#0F7A5A]" />
               <span>Feature your store</span>
             </Link>
           </div>
 
-          <div className="flex items-stretch gap-3 overflow-x-auto pb-2 no-scrollbar stagger-children">
+          <div className="flex items-stretch gap-3 w-full max-w-full overflow-x-auto pb-2 no-scrollbar stagger-children">
             {storefronts.map((store) => {
               const featured = isFeaturedActive(store.is_featured, store.featured_until);
               const statusDotColor =
@@ -427,83 +429,198 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         }
       />
 
-      {/* Editorial Split Bottom Banner */}
+      {/* Warm Editorial Bento Split Bottom Card */}
       {viewer.isAuthenticated ? (
-        <div className="mt-8 hero-mesh text-white rounded-[28px] p-6 sm:p-9 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-card">
-          <div className="space-y-2 max-w-xl">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
-              <Megaphone className="w-3.5 h-3.5" />
-              <span>Hall Growth &amp; Spotlights</span>
-            </span>
-            <h3 className="font-display text-xl sm:text-2xl font-bold tracking-tight">
-              Get more buyers for{' '}
-              <span className="font-serif italic font-normal text-emerald-300">
-                {viewer.seller?.store_name ?? 'your storefront'}
+        <section
+          aria-label="Grow your storefront"
+          className="mt-8 bg-white border border-[#E7E3DA] rounded-[30px] shadow-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-w-0"
+        >
+          <div className="lg:col-span-7 min-w-0 p-6 sm:p-9 lg:p-10 flex flex-col justify-between gap-6">
+            <div className="space-y-3">
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-medium bg-[#F6F4EF] text-[#141413] border border-[#E7E3DA]">
+                <Megaphone className="w-3.5 h-3.5 text-[#0F7A5A]" />
+                <span>Hall Growth &amp; Spotlights</span>
               </span>
-            </h3>
-            <p className="text-xs sm:text-sm text-white/75 leading-relaxed font-normal">
-              Pin your products to the top of Jean Nelson AKA Hall or spotlight your store in the Hall Storefronts bar.
-            </p>
+              <h3 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#141413] leading-[1.12]">
+                Get more buyers for{' '}
+                <span className="font-serif italic font-normal text-[#0F7A5A]">
+                  {viewer.seller?.store_name ?? 'your storefront'}
+                </span>
+              </h3>
+              <p className="text-xs sm:text-sm text-[#57534E] leading-relaxed font-normal max-w-xl">
+                Pin your products to the top of Jean Nelson AKA Hall or spotlight your store in the Hall Storefronts bar.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Link
+                href="/seller/promote"
+                className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-[#141413] hover:bg-[#2A2926] transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97] shadow-xs"
+              >
+                <Megaphone className="w-3.5 h-3.5" />
+                <span>View Ad Packages</span>
+              </Link>
+              <a
+                href={adminAdUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-[#0F8A68] to-[#0B6E52] hover:from-[#0B6E52] hover:to-[#075E54] transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97]"
+              >
+                <MessageCircle className="w-3.5 h-3.5" />
+                <span>Pay Admin</span>
+              </a>
+              <Link
+                href="/seller/listings/new"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-medium text-[#141413] bg-[#F6F4EF] hover:bg-[#EFECE4] border border-[#E7E3DA] transition-all duration-200"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Post Item</span>
+              </Link>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <Link
-              href="/seller/promote"
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-[#141413] bg-white hover:bg-[#F6F4EF] transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97]"
-            >
-              <Megaphone className="w-3.5 h-3.5" />
-              <span>View Ad Packages</span>
-            </Link>
-            <a
-              href={adminAdUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-[#0F8A68] to-[#0B6E52] hover:from-[#0B6E52] hover:to-[#075E54] transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97]"
-            >
-              <MessageCircle className="w-3.5 h-3.5" />
-              <span>Pay Admin</span>
-            </a>
-            <Link
-              href="/seller/listings/new"
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-medium text-white bg-white/10 hover:bg-white/20 border border-white/15 transition-all duration-200"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Post Item</span>
-            </Link>
+
+          <div className="lg:col-span-5 min-w-0 bg-[#EFECE4]/70 border-t lg:border-t-0 lg:border-l border-[#E7E3DA] p-6 sm:p-8 flex flex-col justify-center gap-3">
+            <div className="rounded-2xl bg-white border border-[#E7E3DA] p-4 shadow-2xs space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#141413]">
+                  <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Featured Product Boost</span>
+                </span>
+                <span className="text-[11px] font-semibold text-[#0F7A5A] bg-emerald-50 px-2.5 py-0.5 rounded-full">
+                  3 Days
+                </span>
+              </div>
+              <p className="text-xs text-[#57534E] leading-relaxed">
+                Keep your fastest-moving meals or gadgets pinned at the top of hall searches.
+              </p>
+            </div>
+
+            <div className="rounded-2xl bg-white border border-[#E7E3DA] p-4 shadow-2xs space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#141413]">
+                  <Store className="w-3.5 h-3.5 text-[#0F7A5A]" />
+                  <span>Top Storefront Spotlight</span>
+                </span>
+                <span className="text-[11px] font-semibold text-amber-900 bg-amber-100/80 px-2.5 py-0.5 rounded-full">
+                  7 Days
+                </span>
+              </div>
+              <p className="text-xs text-[#57534E] leading-relaxed">
+                Appear first in the verified Hall Storefronts strip across Jean Nelson AKA Hall.
+              </p>
+            </div>
           </div>
-        </div>
+        </section>
       ) : (
-        <div className="mt-8 hero-mesh text-white rounded-[28px] p-6 sm:p-9 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-card">
-          <div className="space-y-2 max-w-xl">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
-              <Store className="w-3.5 h-3.5" />
-              <span>Student Sellers</span>
-            </span>
-            <h3 className="font-display text-xl sm:text-2xl font-bold tracking-tight">
-              Selling in{' '}
-              <span className="font-serif italic font-normal text-emerald-300">
-                Jean Nelson AKA Hall?
+        <section
+          aria-label="Start selling in Jean Nelson AKA Hall"
+          className="mt-8 bg-white border border-[#E7E3DA] rounded-[30px] shadow-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-w-0"
+        >
+          <div className="lg:col-span-7 min-w-0 p-6 sm:p-9 lg:p-10 flex flex-col justify-between gap-6">
+            <div className="space-y-3.5">
+              <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-medium bg-[#F6F4EF] text-[#141413] border border-[#E7E3DA]">
+                <span className="relative flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                </span>
+                <span>Student Sellers &middot; Free Storefront</span>
               </span>
-            </h3>
-            <p className="text-xs sm:text-sm text-white/75 leading-relaxed font-normal">
-              Launch your clean storefront link in under two minutes, share a 9:16 WhatsApp Status flyer, and accept direct student orders.
-            </p>
+
+              <h3 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#141413] leading-[1.12]">
+                Selling in{' '}
+                <span className="font-serif italic font-normal text-[#0F7A5A]">
+                  Jean Nelson AKA Hall?
+                </span>
+              </h3>
+
+              <p className="text-xs sm:text-sm text-[#57534E] leading-relaxed font-normal max-w-xl">
+                Launch your clean storefront link in under two minutes, share a 9:16 WhatsApp Status flyer, and accept direct student orders.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                {['Free Store Link', '9:16 Status Flyers', '0% Commission'].map((perk) => (
+                  <span
+                    key={perk}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-[#F6F4EF] text-[#141413] border border-[#E7E3DA]"
+                  >
+                    <CheckCircle2 className="w-3 h-3 text-[#0F7A5A]" />
+                    <span>{perk}</span>
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Link
+                href="/seller/register"
+                className="group inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-[#141413] hover:bg-[#2A2926] transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97] shadow-xs"
+              >
+                <span>Open Your Storefront</span>
+                <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+              </Link>
+              <Link
+                href="/seller/promote"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-medium text-[#141413] bg-[#F6F4EF] hover:bg-[#EFECE4] border border-[#E7E3DA] transition-all duration-200"
+              >
+                <Megaphone className="w-3.5 h-3.5 text-[#0F7A5A]" />
+                <span>Ad Pricing</span>
+              </Link>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <Link
-              href="/seller/register"
-              className="inline-flex items-center justify-center px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-[#141413] bg-white hover:bg-[#F6F4EF] transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97]"
-            >
-              Open Your Storefront
-            </Link>
-            <Link
-              href="/seller/promote"
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-medium text-white bg-white/10 hover:bg-white/20 border border-white/15 transition-all duration-200"
-            >
-              <Megaphone className="w-3.5 h-3.5" />
-              <span>Ad Pricing</span>
-            </Link>
+
+          {/* Right 5 Cols: Warm Stone Preview Panel */}
+          <div className="lg:col-span-5 min-w-0 bg-[#EFECE4]/70 border-t lg:border-t-0 lg:border-l border-[#E7E3DA] p-6 sm:p-8 flex flex-col justify-between gap-4">
+            <div className="rounded-2xl bg-white border border-[#E7E3DA] p-4 shadow-2xs space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-[#141413] text-white flex items-center justify-center font-display font-bold text-xs shrink-0">
+                    JH
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-[#141413] truncate">
+                      Your Hall Store
+                    </p>
+                    <p className="text-[11px] font-mono text-[#8A847A] truncate">
+                      /store/you
+                    </p>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-[#0F7A5A] border border-emerald-200/80 shrink-0">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                  Open Now
+                </span>
+              </div>
+
+              <div className="rounded-xl bg-emerald-50/80 border border-emerald-200/70 p-3 space-y-1">
+                <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-[#0F7A5A]">
+                  <span className="inline-flex items-center gap-1">
+                    <MessageCircle className="w-3 h-3" />
+                    Direct Order Ping
+                  </span>
+                  <span className="text-[#8A847A] font-normal normal-case">WhatsApp</span>
+                </div>
+                <p className="text-xs text-[#141413] leading-snug">
+                  &ldquo;Hi! Is 1x Jollof + Zobo available at Porter&apos;s Lodge?&rdquo;
+                </p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="rounded-2xl bg-white border border-[#E7E3DA] px-4 py-3 shadow-2xs">
+                <p className="font-display text-lg font-bold text-[#141413] tabular-nums">
+                  &lt; 2 min
+                </p>
+                <p className="text-[11px] text-[#8A847A]">Storefront setup</p>
+              </div>
+              <div className="rounded-2xl bg-white border border-[#E7E3DA] px-4 py-3 shadow-2xs">
+                <p className="font-display text-lg font-bold text-[#0F7A5A] tabular-nums">
+                  100%
+                </p>
+                <p className="text-[11px] text-[#8A847A]">Direct WhatsApp</p>
+              </div>
+            </div>
           </div>
-        </div>
+        </section>
       )}
     </div>
   );

@@ -1,24 +1,33 @@
 import React from 'react';
 import Link from 'next/link';
 import {
-  ShieldCheck,
-  Store,
-  MessageCircle,
-  Flag,
+  Building2,
   Clock,
-  Sparkles,
+  Flag,
   GraduationCap,
+  Megaphone,
+  MessageCircle,
+  Plus,
+  ShieldCheck,
+  Sparkles,
+  Store,
 } from 'lucide-react';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { isFeaturedActive, isSupabaseConfigured, PILOT_HALL } from '@/lib/constants';
+import { getAdminShellSummary, isLiveAdminBackend } from '@/lib/admin-data';
+import { getAdminDemoState, syncDemoAdCampaigns } from '@/lib/admin-demo-store';
+import { syncAdCampaignStatuses } from '@/lib/cron-expiry';
+import { computeAdProgress, formatAdminDateTime } from '@/lib/ad-lifecycle';
+import { isFeaturedActive, PILOT_HALL } from '@/lib/constants';
 import { formatPrice } from '@/lib/utils';
-import { AdminNav } from '@/components/admin/AdminNav';
+import { AdminShell } from '@/components/admin/AdminShell';
 import {
   FeatureToggleButton,
   RunExpirySweepButton,
 } from '@/components/admin/AdminActionControls';
 import { StatusBadge } from '@/components/ui/Badge';
-import type { ListingAvailabilityStatus } from '@/types/database.types';
+import type { AdCampaignStatus, ListingAvailabilityStatus } from '@/types/database.types';
+
+export const dynamic = 'force-dynamic';
 
 interface AdminStoreRow {
   id: string;
@@ -42,20 +51,38 @@ interface AdminListingRow {
   seller_profiles: { store_name: string } | null;
 }
 
+interface OverviewCampaignRow {
+  id: string;
+  package_name: string;
+  seller_name: string;
+  storefront_slug: string;
+  amount_ghs: number;
+  status: AdCampaignStatus;
+  starts_at: string;
+  ends_at: string;
+}
+
 export default async function AdminOverviewPage() {
+  await syncAdCampaignStatuses();
+  const shell = await getAdminShellSummary();
+
   let availableCount = 0;
   let needsConfirmCount = 0;
   let expiredCount = 0;
   let contactTapsCount = 0;
   let approvedSellersCount = 0;
-  let pendingSellersCount = 0;
+  let pendingSellersCount = shell.pendingSellersCount;
   let ugVerifiedCount = 0;
-  let pendingReportsCount = 0;
+  let activeHallsCount = 1;
+  let totalHallsCount = 1;
+  let adRevenueGhs = 0;
+  let scheduledAdsCount = 0;
   let storefronts: AdminStoreRow[] = [];
   let recentListings: AdminListingRow[] = [];
-  let boostMigrationPending = false;
+  let recentCampaigns: OverviewCampaignRow[] = [];
+  let phase4MigrationPending = false;
 
-  if (isSupabaseConfigured() && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  if (isLiveAdminBackend()) {
     try {
       const admin = createAdminClient();
 
@@ -65,8 +92,9 @@ export default async function AdminOverviewPage() {
         expiredRes,
         tapsRes,
         approvedSellersRes,
-        pendingSellersRes,
-        reportsRes,
+        activeHallsRes,
+        totalHallsRes,
+        campaignsRes,
       ] = await Promise.all([
         admin
           .from('listings')
@@ -92,13 +120,17 @@ export default async function AdminOverviewPage() {
           .select('id', { count: 'exact', head: true })
           .eq('is_approved', true),
         admin
-          .from('seller_profiles')
+          .from('halls')
           .select('id', { count: 'exact', head: true })
-          .eq('is_approved', false),
+          .eq('is_active', true),
+        admin.from('halls').select('id', { count: 'exact', head: true }),
         admin
-          .from('reports')
-          .select('id', { count: 'exact', head: true })
-          .eq('status', 'pending'),
+          .from('ad_campaigns')
+          .select(
+            'id, package_name, seller_id, amount_ghs, status, starts_at, ends_at, seller_profiles(store_name, storefront_slug)'
+          )
+          .order('created_at', { ascending: false })
+          .limit(12),
       ]);
 
       availableCount = availableRes.count ?? 0;
@@ -106,8 +138,36 @@ export default async function AdminOverviewPage() {
       expiredCount = expiredRes.count ?? 0;
       contactTapsCount = tapsRes.count ?? 0;
       approvedSellersCount = approvedSellersRes.count ?? 0;
-      pendingSellersCount = pendingSellersRes.count ?? 0;
-      pendingReportsCount = reportsRes.count ?? 0;
+      activeHallsCount = activeHallsRes.count ?? 1;
+      totalHallsCount = totalHallsRes.count ?? 1;
+
+      if (campaignsRes.error) {
+        phase4MigrationPending = true;
+      } else {
+        const rows = (campaignsRes.data ?? []) as unknown as Array<{
+          id: string;
+          package_name: string;
+          amount_ghs: number;
+          status: AdCampaignStatus;
+          starts_at: string;
+          ends_at: string;
+          seller_profiles: { store_name: string; storefront_slug: string } | null;
+        }>;
+        adRevenueGhs = rows
+          .filter((r) => r.status !== 'reverted')
+          .reduce((sum, r) => sum + Number(r.amount_ghs || 0), 0);
+        scheduledAdsCount = rows.filter((r) => r.status === 'scheduled').length;
+        recentCampaigns = rows.slice(0, 5).map((r) => ({
+          id: r.id,
+          package_name: r.package_name,
+          seller_name: r.seller_profiles?.store_name ?? 'Storefront',
+          storefront_slug: r.seller_profiles?.storefront_slug ?? '',
+          amount_ghs: Number(r.amount_ghs || 0),
+          status: r.status,
+          starts_at: r.starts_at,
+          ends_at: r.ends_at,
+        }));
+      }
 
       const storeQuery = await admin
         .from('seller_profiles')
@@ -116,16 +176,15 @@ export default async function AdminOverviewPage() {
         )
         .eq('is_approved', true)
         .order('created_at', { ascending: false })
-        .limit(12);
+        .limit(10);
 
       if (storeQuery.error) {
-        boostMigrationPending = true;
         const legacyStores = await admin
           .from('seller_profiles')
           .select('id, store_name, storefront_slug, is_approved')
           .eq('is_approved', true)
           .order('created_at', { ascending: false })
-          .limit(12);
+          .limit(10);
         storefronts = (legacyStores.data ?? []) as unknown as AdminStoreRow[];
       } else {
         storefronts = (storeQuery.data ?? []) as unknown as AdminStoreRow[];
@@ -141,10 +200,9 @@ export default async function AdminOverviewPage() {
         .in('availability_status', ['AVAILABLE', 'NEEDS_CONFIRMATION'])
         .is('deleted_at', null)
         .order('created_at', { ascending: false })
-        .limit(15);
+        .limit(10);
 
       if (listingQuery.error) {
-        boostMigrationPending = true;
         const legacyListings = await admin
           .from('listings')
           .select(
@@ -153,64 +211,74 @@ export default async function AdminOverviewPage() {
           .in('availability_status', ['AVAILABLE', 'NEEDS_CONFIRMATION'])
           .is('deleted_at', null)
           .order('created_at', { ascending: false })
-          .limit(15);
+          .limit(10);
         recentListings = (legacyListings.data ?? []) as unknown as AdminListingRow[];
       } else {
         recentListings = (listingQuery.data ?? []) as unknown as AdminListingRow[];
       }
     } catch {
-      // Fallback safely to zeroed preview state
+      // Fallback safely to zeroed state
     }
   } else {
-    // Offline / preview demo data
-    availableCount = 6;
-    needsConfirmCount = 1;
-    expiredCount = 0;
-    contactTapsCount = 24;
-    approvedSellersCount = 4;
-    pendingSellersCount = 0;
-    ugVerifiedCount = 3;
-    pendingReportsCount = 0;
-    storefronts = [
-      {
-        id: 'bbbbbbbb-0000-0000-0000-000000000001',
-        store_name: "Ama's Kitchen",
-        storefront_slug: 'amas-kitchen',
-        is_approved: true,
-        ug_student_verified: true,
-        is_featured: true,
-      },
-      {
-        id: 'bbbbbbbb-0000-0000-0000-000000000002',
-        store_name: 'Vandals Chow',
-        storefront_slug: 'vandals-chow',
-        is_approved: true,
-        ug_student_verified: true,
-        is_featured: false,
-      },
-    ];
-    recentListings = [
-      {
-        id: 'cccccccc-0000-0000-0000-000000000001',
-        slug: 'hot-jollof-chicken-shito-8f1',
-        title: 'Hot Jollof Rice with Grilled Chicken & Shito',
-        price: 35,
-        currency: 'GHS',
-        availability_status: 'AVAILABLE',
-        is_featured: true,
-        seller_profiles: { store_name: "Ama's Kitchen" },
-      },
-      {
-        id: 'cccccccc-0000-0000-0000-000000000005',
-        slug: 'usb-c-fast-charger-65w-f3d',
-        title: 'Baseus 65W GaN Fast Charger (Type-C + USB)',
-        price: 180,
-        currency: 'GHS',
-        availability_status: 'AVAILABLE',
-        is_featured: false,
-        seller_profiles: { store_name: 'Legon Tech Hub' },
-      },
-    ];
+    syncDemoAdCampaigns();
+    const state = getAdminDemoState();
+    availableCount = state.listings.filter((l) => l.availability_status === 'AVAILABLE').length;
+    needsConfirmCount = state.listings.filter(
+      (l) => l.availability_status === 'NEEDS_CONFIRMATION'
+    ).length;
+    expiredCount = state.listings.filter((l) => l.availability_status === 'EXPIRED').length;
+    contactTapsCount = state.whatsappTaps;
+    approvedSellersCount = state.sellers.filter((s) => s.is_approved).length;
+    pendingSellersCount = state.sellers.filter((s) => !s.is_approved).length;
+    ugVerifiedCount = state.sellers.filter((s) => s.ug_student_verified).length;
+    activeHallsCount = state.halls.filter((h) => h.is_active).length;
+    totalHallsCount = state.halls.length;
+
+    adRevenueGhs = state.campaigns
+      .filter((c) => c.status !== 'reverted')
+      .reduce((sum, c) => sum + c.amount_ghs, 0);
+    scheduledAdsCount = state.campaigns.filter((c) => c.status === 'scheduled').length;
+
+    storefronts = state.sellers
+      .filter((s) => s.is_approved)
+      .map((s) => ({
+        id: s.id,
+        store_name: s.store_name,
+        storefront_slug: s.storefront_slug,
+        is_approved: s.is_approved,
+        ug_student_verified: s.ug_student_verified,
+        is_featured: s.is_featured,
+        featured_until: s.featured_until,
+      }));
+
+    recentListings = state.listings
+      .filter(
+        (l) =>
+          l.availability_status === 'AVAILABLE' ||
+          l.availability_status === 'NEEDS_CONFIRMATION'
+      )
+      .map((l) => ({
+        id: l.id,
+        slug: l.slug,
+        title: l.title,
+        price: l.price,
+        currency: l.currency,
+        availability_status: l.availability_status,
+        is_featured: l.is_featured,
+        featured_until: l.featured_until,
+        seller_profiles: { store_name: l.store_name },
+      }));
+
+    recentCampaigns = state.campaigns.slice(0, 5).map((c) => ({
+      id: c.id,
+      package_name: c.package_name,
+      seller_name: c.seller_name,
+      storefront_slug: c.storefront_slug,
+      amount_ghs: c.amount_ghs,
+      status: c.status,
+      starts_at: c.starts_at,
+      ends_at: c.ends_at,
+    }));
   }
 
   const totalMonitoredListings = availableCount + needsConfirmCount + expiredCount;
@@ -219,126 +287,244 @@ export default async function AdminOverviewPage() {
       ? Math.round((availableCount / totalMonitoredListings) * 100)
       : 100;
   const liveCount = availableCount + needsConfirmCount;
-  const avgTapsPerLive =
-    liveCount > 0 ? (contactTapsCount / liveCount).toFixed(1) : '0.0';
+  const avgTapsPerLive = liveCount > 0 ? (contactTapsCount / liveCount).toFixed(1) : '0.0';
 
   return (
-    <div className="max-w-5xl mx-auto space-y-5 animate-fade-up">
-      <AdminNav active="overview" />
-
-      {/* Header */}
+    <AdminShell
+      active="overview"
+      pendingSellersCount={pendingSellersCount}
+      activeAdsCount={shell.activeAdsCount}
+      pendingReportsCount={shell.pendingReportsCount}
+      isLiveBackend={shell.isLiveBackend}
+      adminEmail={shell.adminEmail}
+    >
+      {/* Executive Header */}
       <div className="surface-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-2xl bg-[#141413] text-white flex items-center justify-center shrink-0">
             <ShieldCheck className="w-5 h-5" strokeWidth={1.75} />
           </div>
-          <div>
+          <div className="min-w-0">
             <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#141413]">
-              Pilot Operations &amp; Metrics Console
+              Operations &amp; Revenue Overview
             </h1>
-            <p className="text-xs text-neutral-400 font-normal">
-              {PILOT_HALL.name} &middot; Marketplace health, expiry lifecycle &amp; sponsored boosts
+            <p className="text-xs text-[#8A847A] font-normal truncate">
+              {PILOT_HALL.name} &middot; {activeHallsCount}/{totalHallsCount} halls active &middot;{' '}
+              {contactTapsCount} WhatsApp taps ({avgTapsPerLive}/live item)
             </p>
           </div>
         </div>
 
-        <RunExpirySweepButton />
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Link
+            href="/admin/ads"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-[#0F7A5A] hover:bg-[#0B6E52] text-white transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Record Ad</span>
+          </Link>
+          <Link
+            href="/admin/halls"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium bg-[#F6F4EF] hover:bg-[#EFECE4] text-[#141413] border border-[#E7E3DA] transition-colors"
+          >
+            <Building2 className="w-3.5 h-3.5 text-[#0F7A5A]" />
+            <span>Add Hall</span>
+          </Link>
+          <RunExpirySweepButton />
+        </div>
       </div>
 
-      {boostMigrationPending && (
-        <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200/80 text-xs text-amber-900 leading-relaxed">
+      {phase4MigrationPending && (
+        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200/80 text-xs text-amber-900 leading-relaxed">
           <strong className="font-semibold">Database Migration Pending:</strong> Run{' '}
           <code className="font-mono bg-amber-100/80 px-1 py-0.5 rounded">
-            supabase/migrations/20261125000001_phase3_featured_boosts.sql
+            supabase/migrations/20261126000001_phase4_admin_ads_halls.sql
           </code>{' '}
-          in Supabase SQL Editor to persist Featured Product Boosts and Top Storefront Spotlights.
+          in Supabase SQL Editor to enable tracked ad campaign billing, start/end automation, and reversion logs.
         </div>
       )}
 
-      {/* Milestone 6 Pilot KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="surface-card p-4 space-y-1 hover:-translate-y-0.5 transition-transform duration-200">
-          <div className="flex items-center justify-between text-[11px] text-neutral-400">
-            <span>Listing Currency</span>
-            <Clock className="w-3.5 h-3.5 text-emerald-600" />
+      {/* Executive KPI Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 min-w-0">
+        <Link
+          href="/admin/ads"
+          className="surface-card p-4 space-y-1 hover:border-[#141413]/30 hover:-translate-y-0.5 transition-all duration-200 min-w-0"
+        >
+          <div className="flex items-center justify-between text-[11px] text-[#8A847A]">
+            <span>Ad Revenue</span>
+            <Megaphone className="w-3.5 h-3.5 text-[#0F7A5A]" />
           </div>
-          <p className="font-display text-2xl font-bold text-neutral-900 tabular-nums">{currencyPercent}%</p>
-          <p className="text-[11px] text-neutral-500">
-            {availableCount} live &middot; {needsConfirmCount} confirm &middot; {expiredCount} expired
+          <p className="font-display text-2xl font-bold text-[#0F7A5A] tabular-nums">
+            GH₵{adRevenueGhs.toFixed(0)}
           </p>
-        </div>
-
-        <div className="surface-card p-4 space-y-1 hover:-translate-y-0.5 transition-transform duration-200">
-          <div className="flex items-center justify-between text-[11px] text-neutral-400">
-            <span>WhatsApp Taps</span>
-            <MessageCircle className="w-3.5 h-3.5 text-[#128C7E]" />
-          </div>
-          <p className="font-display text-2xl font-bold text-emerald-700 tabular-nums">{contactTapsCount}</p>
-          <p className="text-[11px] text-neutral-500">
-            Avg {avgTapsPerLive} taps per live item
+          <p className="text-[11px] text-[#57534E]">
+            {shell.activeAdsCount} active &middot; {scheduledAdsCount} scheduled
           </p>
-        </div>
+        </Link>
 
-        <div className="surface-card p-4 space-y-1 hover:-translate-y-0.5 transition-transform duration-200">
-          <div className="flex items-center justify-between text-[11px] text-neutral-400">
+        <Link
+          href="/admin/sellers"
+          className="surface-card p-4 space-y-1 hover:border-[#141413]/30 hover:-translate-y-0.5 transition-all duration-200 min-w-0"
+        >
+          <div className="flex items-center justify-between text-[11px] text-[#8A847A]">
             <span>Hall Storefronts</span>
-            <Store className="w-3.5 h-3.5 text-ug-navy" />
+            <Store className="w-3.5 h-3.5 text-[#141413]" />
           </div>
-          <p className="font-display text-2xl font-bold text-neutral-900 tabular-nums">{approvedSellersCount}</p>
-          <p className="text-[11px] text-neutral-500">
+          <p className="font-display text-2xl font-bold text-[#141413] tabular-nums">
+            {approvedSellersCount}
+          </p>
+          <p className="text-[11px] text-[#57534E]">
             {pendingSellersCount} pending &middot; {ugVerifiedCount} UG verified
           </p>
-        </div>
+        </Link>
+
+        <Link
+          href="/admin/listings"
+          className="surface-card p-4 space-y-1 hover:border-[#141413]/30 hover:-translate-y-0.5 transition-all duration-200 min-w-0"
+        >
+          <div className="flex items-center justify-between text-[11px] text-[#8A847A]">
+            <span>Listing Currency</span>
+            <Clock className="w-3.5 h-3.5 text-[#0F7A5A]" />
+          </div>
+          <p className="font-display text-2xl font-bold text-[#141413] tabular-nums">
+            {currencyPercent}%
+          </p>
+          <p className="text-[11px] text-[#57534E]">
+            {availableCount} live &middot; {needsConfirmCount} confirm &middot; {expiredCount} exp
+          </p>
+        </Link>
 
         <Link
           href="/admin/reports"
-          className="surface-card hover:border-neutral-300 hover:-translate-y-0.5 p-4 space-y-1 transition-all duration-200"
+          className="surface-card hover:border-[#141413]/30 hover:-translate-y-0.5 p-4 space-y-1 transition-all duration-200 min-w-0"
         >
-          <div className="flex items-center justify-between text-[11px] text-neutral-400">
+          <div className="flex items-center justify-between text-[11px] text-[#8A847A]">
             <span>Open Reports</span>
             <Flag
               className={`w-3.5 h-3.5 ${
-                pendingReportsCount > 0 ? 'text-rose-600' : 'text-neutral-400'
+                shell.pendingReportsCount > 0 ? 'text-rose-600' : 'text-[#8A847A]'
               }`}
             />
           </div>
           <p
             className={`font-display text-2xl font-bold tabular-nums ${
-              pendingReportsCount > 0 ? 'text-rose-600' : 'text-neutral-900'
+              shell.pendingReportsCount > 0 ? 'text-rose-600' : 'text-[#141413]'
             }`}
           >
-            {pendingReportsCount}
+            {shell.pendingReportsCount}
           </p>
-          <p className="text-[11px] text-neutral-500">
-            {pendingReportsCount > 0 ? 'Review flagged items →' : 'Moderation queue clean'}
+          <p className="text-[11px] text-[#57534E]">
+            {shell.pendingReportsCount > 0 ? 'Review flagged items →' : 'Queue clean'}
           </p>
         </Link>
       </div>
 
-      {/* Sponsored Boost Controls */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* Top Storefront Spotlight Controls */}
-        <div className="surface-card p-5 space-y-3.5">
-          <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-amber-600" />
-              <div>
-                <h2 className="font-display text-sm font-bold text-neutral-900">
-                  Top Storefront Spotlights
+      {/* Live & Scheduled Ad Campaigns Summary */}
+      <section className="surface-card p-5 space-y-3.5">
+        <div className="flex items-center justify-between border-b border-[#E7E3DA] pb-3 gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Megaphone className="w-4 h-4 text-[#0F7A5A] shrink-0" />
+            <div className="min-w-0">
+              <h2 className="font-display text-sm font-bold text-[#141413]">
+                Paid Ad Campaigns &amp; Expiry Schedule
+              </h2>
+              <p className="text-[11px] text-[#8A847A]">
+                Automated start &amp; end tracking with instant admin revert
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/admin/ads"
+            className="text-xs font-semibold text-[#0F7A5A] hover:underline shrink-0"
+          >
+            Open Ads Console &rarr;
+          </Link>
+        </div>
+
+        {recentCampaigns.length === 0 ? (
+          <p className="text-xs text-[#8A847A] py-5 text-center">
+            No paid campaigns logged yet. Record your first seller ad payment in Ads &amp; Revenue.
+          </p>
+        ) : (
+          <div className="divide-y divide-[#E7E3DA]">
+            {recentCampaigns.map((camp) => {
+              const prog = computeAdProgress(camp.starts_at, camp.ends_at, camp.status);
+              return (
+                <div
+                  key={camp.id}
+                  className="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-semibold text-[#141413]">
+                        {camp.seller_name}
+                      </span>
+                      <span className="text-[11px] text-[#57534E]">
+                        &middot; {camp.package_name}
+                      </span>
+                      <span className="text-[10px] font-semibold text-[#0F7A5A] bg-emerald-50 px-2 py-0.5 rounded-full tabular-nums">
+                        GH₵{camp.amount_ghs.toFixed(0)}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[#8A847A]">
+                      {formatAdminDateTime(camp.starts_at)} &rarr;{' '}
+                      {formatAdminDateTime(camp.ends_at)}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span
+                      className={`text-[10px] font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full ${
+                        prog.effectiveStatus === 'active'
+                          ? prog.isExpiringSoon
+                            ? 'bg-amber-100 text-amber-900'
+                            : 'bg-emerald-50 text-[#0F7A5A]'
+                          : prog.effectiveStatus === 'scheduled'
+                            ? 'bg-blue-50 text-blue-800'
+                            : prog.effectiveStatus === 'reverted'
+                              ? 'bg-rose-50 text-rose-700'
+                              : 'bg-[#F6F4EF] text-[#57534E]'
+                      }`}
+                    >
+                      {prog.label}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Quick Featured Boost Controls */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 min-w-0">
+        <div className="surface-card p-5 space-y-3.5 min-w-0">
+          <div className="flex items-center justify-between border-b border-[#E7E3DA] pb-3 gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
+              <div className="min-w-0">
+                <h2 className="font-display text-sm font-bold text-[#141413]">
+                  Quick Storefront Spotlights
                 </h2>
-                <p className="text-[11px] text-neutral-400">
-                  Pin paid stores first in the homepage Hall Stores bar (7 days)
+                <p className="text-[11px] text-[#8A847A]">
+                  1-click 7-day boost toggle (or track payment in Ads)
                 </p>
               </div>
             </div>
+            <Link
+              href="/admin/sellers"
+              className="text-[11px] font-semibold text-[#0F7A5A] hover:underline shrink-0"
+            >
+              Sellers &rarr;
+            </Link>
           </div>
 
           {storefronts.length === 0 ? (
-            <p className="text-xs text-neutral-400 py-6 text-center">
+            <p className="text-xs text-[#8A847A] py-6 text-center">
               No approved storefronts found yet.
             </p>
           ) : (
-            <div className="divide-y divide-neutral-100">
+            <div className="divide-y divide-[#E7E3DA]">
               {storefronts.map((store) => {
                 const featured = isFeaturedActive(store.is_featured, store.featured_until);
                 return (
@@ -351,15 +537,15 @@ export default async function AdminOverviewPage() {
                         <Link
                           href={`/store/${store.storefront_slug}`}
                           target="_blank"
-                          className="text-xs font-medium text-neutral-900 hover:text-ug-navy truncate"
+                          className="text-xs font-medium text-[#141413] hover:text-[#0F7A5A] truncate"
                         >
                           {store.store_name}
                         </Link>
                         {store.ug_student_verified && (
-                          <GraduationCap className="w-3 h-3 text-ug-navy shrink-0" />
+                          <GraduationCap className="w-3.5 h-3.5 text-[#0F7A5A] shrink-0" />
                         )}
                       </div>
-                      <p className="text-[11px] text-neutral-400 font-mono truncate">
+                      <p className="text-[11px] text-[#8A847A] font-mono truncate">
                         /store/{store.storefront_slug}
                       </p>
                     </div>
@@ -377,28 +563,33 @@ export default async function AdminOverviewPage() {
           )}
         </div>
 
-        {/* Featured Product Boost Controls */}
-        <div className="surface-card p-5 space-y-3.5">
-          <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-ug-navy" />
-              <div>
-                <h2 className="font-display text-sm font-bold text-neutral-900">
-                  Featured Product Boosts
+        <div className="surface-card p-5 space-y-3.5 min-w-0">
+          <div className="flex items-center justify-between border-b border-[#E7E3DA] pb-3 gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <MessageCircle className="w-4 h-4 text-[#0F7A5A] shrink-0" />
+              <div className="min-w-0">
+                <h2 className="font-display text-sm font-bold text-[#141413]">
+                  Quick Product Boosts
                 </h2>
-                <p className="text-[11px] text-neutral-400">
-                  Pin boosted items to the top of the marketplace feed (3 days)
+                <p className="text-[11px] text-[#8A847A]">
+                  Pin active items to the top of discovery (3 days)
                 </p>
               </div>
             </div>
+            <Link
+              href="/admin/listings"
+              className="text-[11px] font-semibold text-[#0F7A5A] hover:underline shrink-0"
+            >
+              Listings &rarr;
+            </Link>
           </div>
 
           {recentListings.length === 0 ? (
-            <p className="text-xs text-neutral-400 py-6 text-center">
+            <p className="text-xs text-[#8A847A] py-6 text-center">
               No active listings available to boost.
             </p>
           ) : (
-            <div className="divide-y divide-neutral-100">
+            <div className="divide-y divide-[#E7E3DA]">
               {recentListings.map((item) => {
                 const featured = isFeaturedActive(item.is_featured, item.featured_until);
                 return (
@@ -410,12 +601,12 @@ export default async function AdminOverviewPage() {
                       <Link
                         href={`/listings/${item.slug}`}
                         target="_blank"
-                        className="text-xs font-medium text-neutral-900 hover:text-ug-navy truncate block"
+                        className="text-xs font-medium text-[#141413] hover:text-[#0F7A5A] truncate block"
                       >
                         {item.title}
                       </Link>
-                      <div className="flex items-center gap-1.5 text-[11px] text-neutral-400">
-                        <span className="font-medium text-emerald-700">
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#8A847A]">
+                        <span className="font-medium text-[#0F7A5A]">
                           {formatPrice(item.price, item.currency, false)}
                         </span>
                         <span>&middot;</span>
@@ -439,6 +630,6 @@ export default async function AdminOverviewPage() {
           )}
         </div>
       </div>
-    </div>
+    </AdminShell>
   );
 }

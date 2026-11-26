@@ -75,12 +75,12 @@ export default async function RootLayout({
 
   return (
     <html lang="en" className={`${plusJakarta.variable} ${bricolage.variable}`}>
-      <body className="min-h-screen flex flex-col bg-[#F6F4EF] text-[#141413] antialiased font-sans selection:bg-[#141413]/10 selection:text-[#141413] pb-24 sm:pb-0 overflow-x-hidden">
+      <body className="min-h-screen flex flex-col bg-[#F6F4EF] text-[#141413] antialiased font-sans selection:bg-[#141413]/10 selection:text-[#141413] pb-24 sm:pb-0 overflow-x-clip">
         <ToastProvider>
           {/* Warm Frosted Editorial Header */}
-          <header className="sticky top-0 z-30 bg-[#F6F4EF]/85 backdrop-blur-xl border-b border-[#E7E3DA]/80 px-4 sm:px-6 lg:px-8 py-3">
-            <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
-              <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
+          <header className="sticky top-0 z-30 bg-[#F6F4EF]/85 backdrop-blur-xl border-b border-[#E7E3DA]/80 px-4 sm:px-6 lg:px-8 py-3 overflow-x-clip">
+            <div className="max-w-6xl mx-auto flex items-center justify-between gap-2 sm:gap-3 min-w-0">
+              <Link href="/" className="flex items-center gap-2 sm:gap-2.5 shrink-0 group">
                 <span className="relative w-8 h-8 rounded-xl bg-[#141413] text-white flex items-center justify-center font-display font-bold text-xs tracking-tight shadow-xs group-hover:scale-105 transition-transform duration-200">
                   CS
                   <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#F6F4EF]" />
@@ -89,17 +89,17 @@ export default async function RootLayout({
                   <span className="font-display text-base sm:text-lg font-bold tracking-tight text-[#141413]">
                     Campus<span className="font-normal text-[#57534E]">Store</span>
                   </span>
-                  <span className="hidden xs:inline-flex text-[10px] uppercase tracking-wider font-semibold bg-white text-[#57534E] px-2.5 py-0.5 rounded-full border border-[#E7E3DA] shadow-2xs">
+                  <span className="hidden md:inline-flex text-[10px] uppercase tracking-wider font-semibold bg-white text-[#57534E] px-2.5 py-0.5 rounded-full border border-[#E7E3DA] shadow-2xs">
                     Jean Nelson &middot; UG
                   </span>
                 </div>
               </Link>
 
-              <div className="flex items-center gap-1.5 sm:gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                 {viewer.isAdmin && (
                   <Link
                     href="/admin"
-                    className="inline-flex items-center gap-1 text-xs font-medium text-amber-900 bg-amber-100/80 hover:bg-amber-100 border border-amber-200 px-3 py-1.5 rounded-full transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97]"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-amber-900 bg-amber-100/80 hover:bg-amber-100 border border-amber-200 px-2.5 sm:px-3 py-1.5 rounded-full transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97] shrink-0"
                   >
                     <ShieldCheck className="w-3.5 h-3.5 text-amber-700" />
                     <span className="hidden sm:inline">Admin</span>
@@ -117,7 +117,7 @@ export default async function RootLayout({
                     </Link>
                     <Link
                       href="/seller"
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#141413] px-3 sm:px-3.5 py-1.5 rounded-full border border-[#E7E3DA] bg-white hover:bg-[#EFECE4]/60 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97] max-w-[140px] sm:max-w-[190px] shadow-2xs"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#141413] px-2.5 sm:px-3.5 py-1.5 rounded-full border border-[#E7E3DA] bg-white hover:bg-[#EFECE4]/60 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97] max-w-[105px] sm:max-w-[190px] shadow-2xs"
                     >
                       <Store className="w-3.5 h-3.5 text-[#141413] shrink-0" />
                       <span className="truncate">
@@ -126,10 +126,11 @@ export default async function RootLayout({
                     </Link>
                     <Link
                       href="/seller/listings/new"
-                      className="inline-flex items-center gap-1 text-xs font-semibold bg-[#141413] hover:bg-[#2A2926] text-white px-3.5 sm:px-4 py-1.5 rounded-full transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97] shadow-xs shrink-0"
+                      className="inline-flex items-center gap-1 text-xs font-semibold bg-[#141413] hover:bg-[#2A2926] text-white px-3 sm:px-4 py-1.5 rounded-full transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97] shadow-xs shrink-0"
                     >
                       <Plus className="w-3.5 h-3.5" />
-                      <span>Post Item</span>
+                      <span className="sm:hidden">Post</span>
+                      <span className="hidden sm:inline">Post Item</span>
                     </Link>
                   </>
                 ) : (
@@ -143,15 +144,15 @@ export default async function RootLayout({
                     </Link>
                     <Link
                       href="/seller/login"
-                      className="text-xs font-medium text-[#141413] px-3 sm:px-3.5 py-1.5 rounded-full border border-[#E7E3DA] bg-white hover:bg-[#EFECE4]/60 transition-all duration-200 active:scale-[0.97] shadow-2xs"
+                      className="text-xs font-medium text-[#141413] px-3 sm:px-3.5 py-1.5 rounded-full border border-[#E7E3DA] bg-white hover:bg-[#EFECE4]/60 transition-all duration-200 active:scale-[0.97] shadow-2xs whitespace-nowrap shrink-0"
                     >
-                      Seller Login
+                      <span className="hidden sm:inline">Seller </span>Login
                     </Link>
                     <Link
                       href="/seller/register"
-                      className="text-xs font-semibold bg-[#141413] hover:bg-[#2A2926] text-white px-3.5 sm:px-4 py-1.5 rounded-full transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97] shadow-xs"
+                      className="text-xs font-semibold bg-[#141413] hover:bg-[#2A2926] text-white px-3 sm:px-4 py-1.5 rounded-full transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97] shadow-xs whitespace-nowrap shrink-0"
                     >
-                      Start Selling
+                      <span className="hidden sm:inline">Start </span>Selling
                     </Link>
                   </>
                 )}
@@ -160,7 +161,7 @@ export default async function RootLayout({
           </header>
 
           {/* Page Content */}
-          <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
+          <main className="flex-1 max-w-6xl w-full min-w-0 mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
             {children}
           </main>
 

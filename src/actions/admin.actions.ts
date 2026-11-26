@@ -1,17 +1,52 @@
 'use server';
 
+import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { createClient, createServerDbClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { getErrorMessage, isSupabaseConfigured } from '@/lib/constants';
+import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from '@/lib/admin-session';
+import {
+  createDemoHall,
+  getAdminDemoState,
+  syncDemoAdCampaigns,
+} from '@/lib/admin-demo-store';
+import { sanitizeHallSlug } from '@/lib/ad-lifecycle';
+import { getErrorMessage, isSupabaseConfigured, PILOT_HALL } from '@/lib/constants';
 import { executeListingExpirySweep, type ExpirySweepResult } from '@/lib/cron-expiry';
 import type { ActionResult } from '@/types/api.types';
+import type { AdTargetType } from '@/types/database.types';
+
+const UG_UNIVERSITY_ID = '00000000-0000-0000-0000-000000000001';
+
+function isLiveAdminBackendReady(): boolean {
+  return isSupabaseConfigured() && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+}
+
+function revalidateAllAdminAndPublic() {
+  revalidatePath('/admin');
+  revalidatePath('/admin/ads');
+  revalidatePath('/admin/halls');
+  revalidatePath('/admin/sellers');
+  revalidatePath('/admin/listings');
+  revalidatePath('/admin/reports');
+  revalidatePath('/');
+}
 
 async function verifyAdminUser(): Promise<
-  { ok: true; userId: string } | { ok: false; error: string }
+  | { ok: true; userId: string | null; email: string }
+  | { ok: false; error: string }
 > {
+  const cookieStore = await cookies();
+  const interimSession = await verifyAdminSessionToken(
+    cookieStore.get(ADMIN_SESSION_COOKIE)?.value
+  );
+
+  if (interimSession) {
+    return { ok: true, userId: null, email: interimSession.email };
+  }
+
   if (!isSupabaseConfigured()) {
-    return { ok: false, error: 'Supabase is not configured.' };
+    return { ok: false, error: 'Admin sign-in required.' };
   }
 
   const supabase = await createClient();
@@ -35,7 +70,7 @@ async function verifyAdminUser(): Promise<
     return { ok: false, error: 'Administrator access required.' };
   }
 
-  return { ok: true, userId: user.id };
+  return { ok: true, userId: user.id, email: user.email ?? 'admin@campusstore.ug' };
 }
 
 export async function approveSeller(
@@ -44,6 +79,15 @@ export async function approveSeller(
   try {
     const auth = await verifyAdminUser();
     if (!auth.ok) return { success: false, error: auth.error };
+
+    if (!isLiveAdminBackendReady()) {
+      const state = getAdminDemoState();
+      const seller = state.sellers.find((s) => s.id === sellerProfileId);
+      if (!seller) return { success: false, error: 'Storefront not found.' };
+      seller.is_approved = true;
+      revalidateAllAdminAndPublic();
+      return { success: true, data: { approved: true } };
+    }
 
     const adminClient = createAdminClient();
     const now = new Date().toISOString();
@@ -60,10 +104,7 @@ export async function approveSeller(
 
     if (updateError) return { success: false, error: updateError.message };
 
-    revalidatePath('/admin');
-    revalidatePath('/admin/sellers');
-    revalidatePath('/');
-
+    revalidateAllAdminAndPublic();
     return { success: true, data: { approved: true } };
   } catch (err: unknown) {
     return { success: false, error: getErrorMessage(err, 'Failed to approve seller.') };
@@ -78,6 +119,23 @@ export async function takedownListing(
     const auth = await verifyAdminUser();
     if (!auth.ok) return { success: false, error: auth.error };
 
+    if (!isLiveAdminBackendReady()) {
+      const state = getAdminDemoState();
+      const listing = state.listings.find((l) => l.id === listingId);
+      if (!listing) return { success: false, error: 'Listing not found.' };
+      listing.availability_status = 'REMOVED';
+      listing.is_featured = false;
+      listing.featured_until = null;
+      state.reports.forEach((r) => {
+        if (r.listing_id === listingId && r.status === 'pending') {
+          r.status = 'actioned';
+          r.reviewed_at = new Date().toISOString();
+        }
+      });
+      revalidateAllAdminAndPublic();
+      return { success: true, data: { removed: true } };
+    }
+
     const adminClient = createAdminClient();
     const now = new Date().toISOString();
 
@@ -85,6 +143,8 @@ export async function takedownListing(
       .from('listings')
       .update({
         availability_status: 'REMOVED',
+        is_featured: false,
+        featured_until: null,
         deleted_at: now,
         updated_at: now,
       })
@@ -105,17 +165,141 @@ export async function takedownListing(
       adminClient.from('listing_events').insert({
         listing_id: listingId,
         actor_id: auth.userId,
-        event_type: 'admin_takedown',
-        payload: { reason },
+        event_type: 'removed',
+        payload: { reason, source: 'admin_takedown' },
       }),
     ]);
 
-    revalidatePath('/admin');
-    revalidatePath('/admin/reports');
-    revalidatePath('/');
+    revalidateAllAdminAndPublic();
     return { success: true, data: { removed: true } };
   } catch (err: unknown) {
     return { success: false, error: getErrorMessage(err, 'Failed to takedown listing.') };
+  }
+}
+
+export async function restoreListing(
+  listingId: string
+): Promise<ActionResult<{ restored: boolean }>> {
+  try {
+    const auth = await verifyAdminUser();
+    if (!auth.ok) return { success: false, error: auth.error };
+
+    if (!isLiveAdminBackendReady()) {
+      const state = getAdminDemoState();
+      const listing = state.listings.find((l) => l.id === listingId);
+      if (!listing) return { success: false, error: 'Listing not found.' };
+      listing.availability_status = 'AVAILABLE';
+      revalidateAllAdminAndPublic();
+      return { success: true, data: { restored: true } };
+    }
+
+    const adminClient = createAdminClient();
+    const now = new Date().toISOString();
+
+    const { error: updateError } = await adminClient
+      .from('listings')
+      .update({
+        availability_status: 'AVAILABLE',
+        deleted_at: null,
+        updated_at: now,
+      })
+      .eq('id', listingId);
+
+    if (updateError) return { success: false, error: updateError.message };
+
+    await adminClient.from('listing_events').insert({
+      listing_id: listingId,
+      actor_id: auth.userId,
+      event_type: 'reactivated',
+      payload: { source: 'admin_restore' },
+    });
+
+    revalidateAllAdminAndPublic();
+    return { success: true, data: { restored: true } };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, 'Failed to restore listing.') };
+  }
+}
+
+export async function setSellerApprovalStatus(
+  sellerProfileId: string,
+  approved: boolean
+): Promise<ActionResult<{ approved: boolean }>> {
+  try {
+    const auth = await verifyAdminUser();
+    if (!auth.ok) return { success: false, error: auth.error };
+
+    if (!isLiveAdminBackendReady()) {
+      const state = getAdminDemoState();
+      const seller = state.sellers.find((s) => s.id === sellerProfileId);
+      if (!seller) return { success: false, error: 'Storefront not found.' };
+      seller.is_approved = approved;
+      revalidateAllAdminAndPublic();
+      return { success: true, data: { approved } };
+    }
+
+    const adminClient = createAdminClient();
+    const now = new Date().toISOString();
+
+    const { error: updateError } = await adminClient
+      .from('seller_profiles')
+      .update({
+        is_approved: approved,
+        approved_at: approved ? now : null,
+        approved_by: approved ? auth.userId : null,
+        updated_at: now,
+      })
+      .eq('id', sellerProfileId);
+
+    if (updateError) return { success: false, error: updateError.message };
+
+    revalidateAllAdminAndPublic();
+    return { success: true, data: { approved } };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: getErrorMessage(err, 'Failed to update storefront approval status.'),
+    };
+  }
+}
+
+export async function toggleSellerUgVerified(
+  sellerProfileId: string,
+  verified: boolean
+): Promise<ActionResult<{ ug_student_verified: boolean }>> {
+  try {
+    const auth = await verifyAdminUser();
+    if (!auth.ok) return { success: false, error: auth.error };
+
+    if (!isLiveAdminBackendReady()) {
+      const state = getAdminDemoState();
+      const seller = state.sellers.find((s) => s.id === sellerProfileId);
+      if (!seller) return { success: false, error: 'Storefront not found.' };
+      seller.ug_student_verified = verified;
+      revalidateAllAdminAndPublic();
+      return { success: true, data: { ug_student_verified: verified } };
+    }
+
+    const adminClient = createAdminClient();
+    const now = new Date().toISOString();
+
+    const { error: updateError } = await adminClient
+      .from('seller_profiles')
+      .update({
+        ug_student_verified: verified,
+        updated_at: now,
+      })
+      .eq('id', sellerProfileId);
+
+    if (updateError) return { success: false, error: updateError.message };
+
+    revalidateAllAdminAndPublic();
+    return { success: true, data: { ug_student_verified: verified } };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: getErrorMessage(err, 'Failed to update UG student verification.'),
+    };
   }
 }
 
@@ -125,6 +309,16 @@ export async function dismissReport(
   try {
     const auth = await verifyAdminUser();
     if (!auth.ok) return { success: false, error: auth.error };
+
+    if (!isLiveAdminBackendReady()) {
+      const state = getAdminDemoState();
+      const report = state.reports.find((r) => r.id === reportId);
+      if (!report) return { success: false, error: 'Report not found.' };
+      report.status = 'dismissed';
+      report.reviewed_at = new Date().toISOString();
+      revalidateAllAdminAndPublic();
+      return { success: true, data: { dismissed: true } };
+    }
 
     const adminClient = createAdminClient();
     const now = new Date().toISOString();
@@ -140,8 +334,7 @@ export async function dismissReport(
 
     if (updateError) return { success: false, error: updateError.message };
 
-    revalidatePath('/admin');
-    revalidatePath('/admin/reports');
+    revalidateAllAdminAndPublic();
     return { success: true, data: { dismissed: true } };
   } catch (err: unknown) {
     return { success: false, error: getErrorMessage(err, 'Failed to dismiss report.') };
@@ -157,12 +350,26 @@ export async function toggleFeaturedListing(
     const auth = await verifyAdminUser();
     if (!auth.ok) return { success: false, error: auth.error };
 
-    const adminClient = createAdminClient();
     const now = new Date();
     const featuredUntil = featured
       ? new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000).toISOString()
       : null;
 
+    if (!isLiveAdminBackendReady()) {
+      const state = getAdminDemoState();
+      const listing = state.listings.find((l) => l.id === listingId);
+      if (!listing) return { success: false, error: 'Listing not found.' };
+      listing.is_featured = featured;
+      listing.featured_starts_at = featured ? now.toISOString() : null;
+      listing.featured_until = featuredUntil;
+      revalidateAllAdminAndPublic();
+      return {
+        success: true,
+        data: { is_featured: featured, featured_until: featuredUntil },
+      };
+    }
+
+    const adminClient = createAdminClient();
     const { error: updateError } = await adminClient
       .from('listings')
       .update({
@@ -174,8 +381,7 @@ export async function toggleFeaturedListing(
 
     if (updateError) return { success: false, error: updateError.message };
 
-    revalidatePath('/');
-    revalidatePath('/admin');
+    revalidateAllAdminAndPublic();
     return {
       success: true,
       data: { is_featured: featured, featured_until: featuredUntil },
@@ -194,12 +400,26 @@ export async function toggleFeaturedStorefront(
     const auth = await verifyAdminUser();
     if (!auth.ok) return { success: false, error: auth.error };
 
-    const adminClient = createAdminClient();
     const now = new Date();
     const featuredUntil = featured
       ? new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000).toISOString()
       : null;
 
+    if (!isLiveAdminBackendReady()) {
+      const state = getAdminDemoState();
+      const seller = state.sellers.find((s) => s.id === sellerProfileId);
+      if (!seller) return { success: false, error: 'Storefront not found.' };
+      seller.is_featured = featured;
+      seller.featured_starts_at = featured ? now.toISOString() : null;
+      seller.featured_until = featuredUntil;
+      revalidateAllAdminAndPublic();
+      return {
+        success: true,
+        data: { is_featured: featured, featured_until: featuredUntil },
+      };
+    }
+
+    const adminClient = createAdminClient();
     const { error: updateError } = await adminClient
       .from('seller_profiles')
       .update({
@@ -211,8 +431,7 @@ export async function toggleFeaturedStorefront(
 
     if (updateError) return { success: false, error: updateError.message };
 
-    revalidatePath('/');
-    revalidatePath('/admin');
+    revalidateAllAdminAndPublic();
     return {
       success: true,
       data: { is_featured: featured, featured_until: featuredUntil },
@@ -228,10 +447,586 @@ export async function runAdminExpirySweep(): Promise<ActionResult<ExpirySweepRes
     if (!auth.ok) return { success: false, error: auth.error };
 
     const result = await executeListingExpirySweep();
-    revalidatePath('/admin');
-    revalidatePath('/');
+    revalidateAllAdminAndPublic();
     return { success: true, data: result };
   } catch (err: unknown) {
-    return { success: false, error: getErrorMessage(err, 'Failed to run expiry sweep.') };
+    return { success: false, error: getErrorMessage(err, 'Failed to run automation sweep.') };
+  }
+}
+
+/* ============================================================================
+ * Campus Halls Management Actions
+ * ========================================================================== */
+
+export async function createHall(input: {
+  name: string;
+  slug?: string;
+  isActive?: boolean;
+}): Promise<ActionResult<{ id: string; slug: string }>> {
+  try {
+    const auth = await verifyAdminUser();
+    if (!auth.ok) return { success: false, error: auth.error };
+
+    const cleanName = input.name.trim();
+    if (cleanName.length < 2) {
+      return { success: false, error: 'Hall name must be at least 2 characters.' };
+    }
+
+    const cleanSlug = sanitizeHallSlug(input.slug?.trim() || cleanName);
+    if (cleanSlug.length < 2) {
+      return { success: false, error: 'Hall URL slug must contain at least 2 characters.' };
+    }
+
+    if (!isLiveAdminBackendReady()) {
+      const created = createDemoHall({
+        name: cleanName,
+        slug: cleanSlug,
+        isActive: input.isActive ?? true,
+      });
+      if (created.error || !created.hall) {
+        return { success: false, error: created.error ?? 'Failed to add hall.' };
+      }
+      revalidateAllAdminAndPublic();
+      return { success: true, data: { id: created.hall.id, slug: created.hall.slug } };
+    }
+
+    const adminClient = createAdminClient();
+
+    await adminClient.from('universities').upsert(
+      {
+        id: UG_UNIVERSITY_ID,
+        name: 'University of Ghana',
+        slug: 'ug',
+        city: 'Accra',
+        country: 'GH',
+        is_active: true,
+      },
+      { onConflict: 'id' }
+    );
+
+    const { data, error } = await adminClient
+      .from('halls')
+      .insert({
+        university_id: UG_UNIVERSITY_ID,
+        name: cleanName,
+        slug: cleanSlug,
+        is_active: input.isActive ?? true,
+      })
+      .select('id, slug')
+      .single();
+
+    if (error) {
+      if (error.message.toLowerCase().includes('unique')) {
+        return { success: false, error: `A hall with slug "${cleanSlug}" already exists.` };
+      }
+      return { success: false, error: error.message };
+    }
+
+    revalidateAllAdminAndPublic();
+    return { success: true, data: { id: data.id, slug: data.slug } };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, 'Failed to create campus hall.') };
+  }
+}
+
+export async function toggleHallActiveStatus(
+  hallId: string,
+  isActive: boolean
+): Promise<ActionResult<{ is_active: boolean }>> {
+  try {
+    const auth = await verifyAdminUser();
+    if (!auth.ok) return { success: false, error: auth.error };
+
+    if (!isLiveAdminBackendReady()) {
+      const state = getAdminDemoState();
+      const hall = state.halls.find((h) => h.id === hallId);
+      if (!hall) return { success: false, error: 'Hall not found.' };
+      hall.is_active = isActive;
+      revalidateAllAdminAndPublic();
+      return { success: true, data: { is_active: isActive } };
+    }
+
+    const adminClient = createAdminClient();
+    const { error } = await adminClient
+      .from('halls')
+      .update({ is_active: isActive, updated_at: new Date().toISOString() })
+      .eq('id', hallId);
+
+    if (error) return { success: false, error: error.message };
+
+    revalidateAllAdminAndPublic();
+    return { success: true, data: { is_active: isActive } };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, 'Failed to update hall status.') };
+  }
+}
+
+export async function deleteHall(
+  hallId: string
+): Promise<ActionResult<{ deleted: boolean }>> {
+  try {
+    const auth = await verifyAdminUser();
+    if (!auth.ok) return { success: false, error: auth.error };
+
+    if (hallId === PILOT_HALL.id) {
+      return {
+        success: false,
+        error: 'The primary Jean Nelson AKA Hall pilot cannot be deleted.',
+      };
+    }
+
+    if (!isLiveAdminBackendReady()) {
+      const state = getAdminDemoState();
+      const hasSellers = state.sellers.some((s) => s.hall_id === hallId);
+      if (hasSellers) {
+        return {
+          success: false,
+          error: 'Pause this hall instead — it already has registered storefronts.',
+        };
+      }
+      state.halls = state.halls.filter((h) => h.id !== hallId);
+      revalidateAllAdminAndPublic();
+      return { success: true, data: { deleted: true } };
+    }
+
+    const adminClient = createAdminClient();
+    const { count } = await adminClient
+      .from('seller_profiles')
+      .select('id', { count: 'exact', head: true })
+      .eq('hall_id', hallId);
+
+    if (count && count > 0) {
+      return {
+        success: false,
+        error: 'This hall has existing storefronts. Pause it instead of deleting.',
+      };
+    }
+
+    const { error } = await adminClient.from('halls').delete().eq('id', hallId);
+    if (error) return { success: false, error: error.message };
+
+    revalidateAllAdminAndPublic();
+    return { success: true, data: { deleted: true } };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, 'Failed to delete hall.') };
+  }
+}
+
+/* ============================================================================
+ * Paid Ad Campaigns & Automated Lifecycle Actions
+ * ========================================================================== */
+
+export interface CreateAdCampaignInput {
+  packageId: string;
+  packageName: string;
+  targetType: AdTargetType;
+  sellerId: string;
+  listingId?: string | null;
+  amountGhs: number;
+  paymentMethod: string;
+  paymentReference?: string;
+  startsAtIso: string;
+  durationDays: number;
+  notes?: string;
+}
+
+export async function createAdCampaign(
+  input: CreateAdCampaignInput
+): Promise<ActionResult<{ id: string; status: 'scheduled' | 'active'; endsAt: string }>> {
+  try {
+    const auth = await verifyAdminUser();
+    if (!auth.ok) return { success: false, error: auth.error };
+
+    const durationDays = Math.min(90, Math.max(1, Math.round(input.durationDays)));
+    const amountGhs = Math.max(0, Number(input.amountGhs) || 0);
+    const parsedStartMs = Date.parse(input.startsAtIso);
+    if (!Number.isFinite(parsedStartMs)) {
+      return { success: false, error: 'Choose a valid ad start date and time.' };
+    }
+
+    if (input.targetType === 'listing' && !input.listingId) {
+      return {
+        success: false,
+        error: 'Select a specific listing for a Featured Product Boost.',
+      };
+    }
+
+    const nowMs = Date.now();
+    const startsAtIso = new Date(parsedStartMs).toISOString();
+    const endsAtIso = new Date(parsedStartMs + durationDays * 24 * 60 * 60 * 1000).toISOString();
+    const status: 'scheduled' | 'active' =
+      parsedStartMs > nowMs + 60_000 ? 'scheduled' : 'active';
+
+    if (!isLiveAdminBackendReady()) {
+      const state = getAdminDemoState();
+      const seller = state.sellers.find((s) => s.id === input.sellerId);
+      if (!seller) return { success: false, error: 'Selected seller storefront not found.' };
+
+      const listing = input.listingId
+        ? state.listings.find((l) => l.id === input.listingId)
+        : undefined;
+
+      const campaignId = `ad-${crypto.randomUUID()}`;
+      state.campaigns.unshift({
+        id: campaignId,
+        package_id: input.packageId,
+        package_name: input.packageName,
+        target_type: input.targetType,
+        seller_id: seller.id,
+        seller_name: seller.store_name,
+        storefront_slug: seller.storefront_slug,
+        seller_whatsapp: seller.whatsapp_number,
+        listing_id: listing?.id ?? null,
+        listing_title: listing?.title ?? null,
+        listing_slug: listing?.slug ?? null,
+        hall_id: seller.hall_id,
+        hall_name: seller.hall_name,
+        amount_ghs: amountGhs,
+        payment_method: input.paymentMethod.trim() || 'MTN MoMo',
+        payment_reference: input.paymentReference?.trim() || null,
+        status,
+        starts_at: startsAtIso,
+        ends_at: endsAtIso,
+        reverted_at: null,
+        revert_reason: null,
+        notes: input.notes?.trim() || null,
+        created_at: new Date(nowMs).toISOString(),
+      });
+
+      syncDemoAdCampaigns(nowMs);
+      revalidateAllAdminAndPublic();
+      return { success: true, data: { id: campaignId, status, endsAt: endsAtIso } };
+    }
+
+    const adminClient = createAdminClient();
+    const nowIso = new Date(nowMs).toISOString();
+
+    const { data: sellerRow } = await adminClient
+      .from('seller_profiles')
+      .select('id, hall_id')
+      .eq('id', input.sellerId)
+      .maybeSingle();
+
+    if (!sellerRow) {
+      return { success: false, error: 'Selected seller storefront not found.' };
+    }
+
+    // Activate immediate target featured flag when starting now
+    if (status === 'active') {
+      if (input.targetType === 'listing' && input.listingId) {
+        await adminClient
+          .from('listings')
+          .update({
+            is_featured: true,
+            featured_until: endsAtIso,
+            updated_at: nowIso,
+          })
+          .eq('id', input.listingId);
+      } else {
+        await adminClient
+          .from('seller_profiles')
+          .update({
+            is_featured: true,
+            featured_until: endsAtIso,
+            updated_at: nowIso,
+          })
+          .eq('id', input.sellerId);
+      }
+    }
+
+    const { data: inserted, error: insertError } = await adminClient
+      .from('ad_campaigns')
+      .insert({
+        package_id: input.packageId,
+        package_name: input.packageName,
+        target_type: input.targetType,
+        seller_id: input.sellerId,
+        listing_id: input.targetType === 'listing' ? (input.listingId ?? null) : null,
+        hall_id: sellerRow.hall_id,
+        amount_ghs: amountGhs,
+        payment_method: input.paymentMethod.trim() || 'MTN MoMo',
+        payment_reference: input.paymentReference?.trim() || null,
+        status,
+        starts_at: startsAtIso,
+        ends_at: endsAtIso,
+        notes: input.notes?.trim() || null,
+        created_by: auth.userId,
+      })
+      .select('id')
+      .single();
+
+    if (insertError) {
+      return {
+        success: false,
+        error: `Run Phase 4 SQL migration (20261126000001_phase4_admin_ads_halls.sql) to save campaign logs: ${insertError.message}`,
+      };
+    }
+
+    revalidateAllAdminAndPublic();
+    return {
+      success: true,
+      data: { id: inserted.id, status, endsAt: endsAtIso },
+    };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, 'Failed to record ad campaign.') };
+  }
+}
+
+export async function revertAdCampaign(
+  campaignId: string,
+  reason?: string
+): Promise<ActionResult<{ reverted: boolean }>> {
+  try {
+    const auth = await verifyAdminUser();
+    if (!auth.ok) return { success: false, error: auth.error };
+
+    const cleanReason = reason?.trim() || 'Reverted by admin';
+    const nowIso = new Date().toISOString();
+
+    if (!isLiveAdminBackendReady()) {
+      const state = getAdminDemoState();
+      const camp = state.campaigns.find((c) => c.id === campaignId);
+      if (!camp) return { success: false, error: 'Ad campaign not found.' };
+      camp.status = 'reverted';
+      camp.reverted_at = nowIso;
+      camp.revert_reason = cleanReason;
+
+      // Clear target featured flag if no other active campaign covers it
+      if (camp.target_type === 'listing' && camp.listing_id) {
+        const listing = state.listings.find((l) => l.id === camp.listing_id);
+        if (listing) {
+          listing.is_featured = false;
+          listing.featured_starts_at = null;
+          listing.featured_until = null;
+        }
+      } else {
+        const seller = state.sellers.find((s) => s.id === camp.seller_id);
+        if (seller) {
+          seller.is_featured = false;
+          seller.featured_starts_at = null;
+          seller.featured_until = null;
+        }
+      }
+
+      syncDemoAdCampaigns();
+      revalidateAllAdminAndPublic();
+      return { success: true, data: { reverted: true } };
+    }
+
+    const adminClient = createAdminClient();
+    const { data: camp, error: fetchError } = await adminClient
+      .from('ad_campaigns')
+      .select('id, target_type, seller_id, listing_id')
+      .eq('id', campaignId)
+      .maybeSingle();
+
+    if (fetchError || !camp) {
+      return { success: false, error: 'Ad campaign not found.' };
+    }
+
+    const { error: updateError } = await adminClient
+      .from('ad_campaigns')
+      .update({
+        status: 'reverted',
+        reverted_at: nowIso,
+        revert_reason: cleanReason,
+        updated_at: nowIso,
+      })
+      .eq('id', campaignId);
+
+    if (updateError) return { success: false, error: updateError.message };
+
+    if (camp.target_type === 'listing' && camp.listing_id) {
+      const { count } = await adminClient
+        .from('ad_campaigns')
+        .select('id', { count: 'exact', head: true })
+        .eq('listing_id', camp.listing_id)
+        .eq('status', 'active')
+        .gt('ends_at', nowIso);
+
+      if (!count || count === 0) {
+        await adminClient
+          .from('listings')
+          .update({ is_featured: false, featured_until: null, updated_at: nowIso })
+          .eq('id', camp.listing_id);
+      }
+    } else {
+      const { count } = await adminClient
+        .from('ad_campaigns')
+        .select('id', { count: 'exact', head: true })
+        .eq('seller_id', camp.seller_id)
+        .neq('target_type', 'listing')
+        .eq('status', 'active')
+        .gt('ends_at', nowIso);
+
+      if (!count || count === 0) {
+        await adminClient
+          .from('seller_profiles')
+          .update({ is_featured: false, featured_until: null, updated_at: nowIso })
+          .eq('id', camp.seller_id);
+      }
+    }
+
+    revalidateAllAdminAndPublic();
+    return { success: true, data: { reverted: true } };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, 'Failed to revert ad campaign.') };
+  }
+}
+
+export async function extendAdCampaign(
+  campaignId: string,
+  extraDays = 3
+): Promise<ActionResult<{ endsAt: string }>> {
+  try {
+    const auth = await verifyAdminUser();
+    if (!auth.ok) return { success: false, error: auth.error };
+
+    const days = Math.min(60, Math.max(1, Math.round(extraDays)));
+    const nowMs = Date.now();
+    const nowIso = new Date(nowMs).toISOString();
+
+    if (!isLiveAdminBackendReady()) {
+      const state = getAdminDemoState();
+      const camp = state.campaigns.find((c) => c.id === campaignId);
+      if (!camp) return { success: false, error: 'Ad campaign not found.' };
+      const baseMs = Math.max(nowMs, Date.parse(camp.ends_at) || nowMs);
+      const nextEndsIso = new Date(baseMs + days * 24 * 60 * 60 * 1000).toISOString();
+      camp.ends_at = nextEndsIso;
+      camp.reverted_at = null;
+      camp.revert_reason = null;
+      camp.status = Date.parse(camp.starts_at) > nowMs + 60_000 ? 'scheduled' : 'active';
+      syncDemoAdCampaigns(nowMs);
+      revalidateAllAdminAndPublic();
+      return { success: true, data: { endsAt: nextEndsIso } };
+    }
+
+    const adminClient = createAdminClient();
+    const { data: camp, error: fetchError } = await adminClient
+      .from('ad_campaigns')
+      .select('id, target_type, seller_id, listing_id, starts_at, ends_at')
+      .eq('id', campaignId)
+      .maybeSingle();
+
+    if (fetchError || !camp) {
+      return { success: false, error: 'Ad campaign not found.' };
+    }
+
+    const baseMs = Math.max(nowMs, Date.parse(camp.ends_at) || nowMs);
+    const nextEndsIso = new Date(baseMs + days * 24 * 60 * 60 * 1000).toISOString();
+    const nextStatus = Date.parse(camp.starts_at) > nowMs + 60_000 ? 'scheduled' : 'active';
+
+    const { error: updateError } = await adminClient
+      .from('ad_campaigns')
+      .update({
+        ends_at: nextEndsIso,
+        status: nextStatus,
+        reverted_at: null,
+        revert_reason: null,
+        updated_at: nowIso,
+      })
+      .eq('id', campaignId);
+
+    if (updateError) return { success: false, error: updateError.message };
+
+    if (nextStatus === 'active') {
+      if (camp.target_type === 'listing' && camp.listing_id) {
+        await adminClient
+          .from('listings')
+          .update({ is_featured: true, featured_until: nextEndsIso, updated_at: nowIso })
+          .eq('id', camp.listing_id);
+      } else {
+        await adminClient
+          .from('seller_profiles')
+          .update({ is_featured: true, featured_until: nextEndsIso, updated_at: nowIso })
+          .eq('id', camp.seller_id);
+      }
+    }
+
+    revalidateAllAdminAndPublic();
+    return { success: true, data: { endsAt: nextEndsIso } };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, 'Failed to extend ad campaign.') };
+  }
+}
+
+export async function reinstateAdCampaign(
+  campaignId: string
+): Promise<ActionResult<{ status: 'scheduled' | 'active' }>> {
+  try {
+    const auth = await verifyAdminUser();
+    if (!auth.ok) return { success: false, error: auth.error };
+
+    const nowMs = Date.now();
+    const nowIso = new Date(nowMs).toISOString();
+
+    if (!isLiveAdminBackendReady()) {
+      const state = getAdminDemoState();
+      const camp = state.campaigns.find((c) => c.id === campaignId);
+      if (!camp) return { success: false, error: 'Ad campaign not found.' };
+      if (Date.parse(camp.ends_at) <= nowMs) {
+        return {
+          success: false,
+          error: 'This campaign end date has already passed. Extend it instead.',
+        };
+      }
+      const nextStatus = Date.parse(camp.starts_at) > nowMs + 60_000 ? 'scheduled' : 'active';
+      camp.status = nextStatus;
+      camp.reverted_at = null;
+      camp.revert_reason = null;
+      syncDemoAdCampaigns(nowMs);
+      revalidateAllAdminAndPublic();
+      return { success: true, data: { status: nextStatus } };
+    }
+
+    const adminClient = createAdminClient();
+    const { data: camp, error: fetchError } = await adminClient
+      .from('ad_campaigns')
+      .select('id, target_type, seller_id, listing_id, starts_at, ends_at')
+      .eq('id', campaignId)
+      .maybeSingle();
+
+    if (fetchError || !camp) {
+      return { success: false, error: 'Ad campaign not found.' };
+    }
+
+    if (Date.parse(camp.ends_at) <= nowMs) {
+      return {
+        success: false,
+        error: 'Campaign end date has already passed. Click Extend (+3d) to reactivate.',
+      };
+    }
+
+    const nextStatus = Date.parse(camp.starts_at) > nowMs + 60_000 ? 'scheduled' : 'active';
+    const { error: updateError } = await adminClient
+      .from('ad_campaigns')
+      .update({
+        status: nextStatus,
+        reverted_at: null,
+        revert_reason: null,
+        updated_at: nowIso,
+      })
+      .eq('id', campaignId);
+
+    if (updateError) return { success: false, error: updateError.message };
+
+    if (nextStatus === 'active') {
+      if (camp.target_type === 'listing' && camp.listing_id) {
+        await adminClient
+          .from('listings')
+          .update({ is_featured: true, featured_until: camp.ends_at, updated_at: nowIso })
+          .eq('id', camp.listing_id);
+      } else {
+        await adminClient
+          .from('seller_profiles')
+          .update({ is_featured: true, featured_until: camp.ends_at, updated_at: nowIso })
+          .eq('id', camp.seller_id);
+      }
+    }
+
+    revalidateAllAdminAndPublic();
+    return { success: true, data: { status: nextStatus } };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, 'Failed to reinstate ad campaign.') };
   }
 }

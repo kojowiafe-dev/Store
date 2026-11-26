@@ -28,6 +28,10 @@ export type ReportStatus = 'pending' | 'reviewed' | 'dismissed' | 'actioned';
 
 export type StoreOperatingStatus = 'OPEN_NOW' | 'PRE_ORDER' | 'CLOSED';
 
+export type AdCampaignStatus = 'scheduled' | 'active' | 'expired' | 'reverted';
+
+export type AdTargetType = 'storefront' | 'listing' | 'hall_banner';
+
 export interface Database {
   public: {
     Tables: {
@@ -152,6 +156,7 @@ export interface Database {
           primary_pickup_spot: string | null;
           ug_student_verified: boolean;
           is_featured: boolean;
+          featured_starts_at: string | null;
           featured_until: string | null;
           is_approved: boolean;
           approved_at: string | null;
@@ -172,6 +177,7 @@ export interface Database {
           primary_pickup_spot?: string | null;
           ug_student_verified?: boolean;
           is_featured?: boolean;
+          featured_starts_at?: string | null;
           featured_until?: string | null;
           is_approved?: boolean;
           approved_at?: string | null;
@@ -192,6 +198,7 @@ export interface Database {
           primary_pickup_spot?: string | null;
           ug_student_verified?: boolean;
           is_featured?: boolean;
+          featured_starts_at?: string | null;
           featured_until?: string | null;
           is_approved?: boolean;
           approved_at?: string | null;
@@ -272,6 +279,7 @@ export interface Database {
           expired_notified_at: string | null;
           deleted_at: string | null;
           is_featured: boolean;
+          featured_starts_at: string | null;
           featured_until: string | null;
           search_vector: unknown | null;
           created_at: string;
@@ -293,6 +301,7 @@ export interface Database {
           expired_notified_at?: string | null;
           deleted_at?: string | null;
           is_featured?: boolean;
+          featured_starts_at?: string | null;
           featured_until?: string | null;
           search_vector?: unknown | null;
           created_at?: string;
@@ -314,6 +323,7 @@ export interface Database {
           expired_notified_at?: string | null;
           deleted_at?: string | null;
           is_featured?: boolean;
+          featured_starts_at?: string | null;
           featured_until?: string | null;
           search_vector?: unknown | null;
           created_at?: string;
@@ -446,6 +456,94 @@ export interface Database {
             columns: ['listing_id'];
             isOneToOne: false;
             referencedRelation: 'listings';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      ad_campaigns: {
+        Row: {
+          id: string;
+          package_id: string;
+          package_name: string;
+          target_type: AdTargetType;
+          seller_id: string;
+          listing_id: string | null;
+          hall_id: string | null;
+          amount_ghs: number;
+          payment_method: string;
+          payment_reference: string | null;
+          status: AdCampaignStatus;
+          starts_at: string;
+          ends_at: string;
+          reverted_at: string | null;
+          revert_reason: string | null;
+          notes: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          package_id: string;
+          package_name: string;
+          target_type: AdTargetType;
+          seller_id: string;
+          listing_id?: string | null;
+          hall_id?: string | null;
+          amount_ghs?: number;
+          payment_method?: string;
+          payment_reference?: string | null;
+          status?: AdCampaignStatus;
+          starts_at?: string;
+          ends_at: string;
+          reverted_at?: string | null;
+          revert_reason?: string | null;
+          notes?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          package_id?: string;
+          package_name?: string;
+          target_type?: AdTargetType;
+          seller_id?: string;
+          listing_id?: string | null;
+          hall_id?: string | null;
+          amount_ghs?: number;
+          payment_method?: string;
+          payment_reference?: string | null;
+          status?: AdCampaignStatus;
+          starts_at?: string;
+          ends_at?: string;
+          reverted_at?: string | null;
+          revert_reason?: string | null;
+          notes?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'ad_campaigns_seller_id_fkey';
+            columns: ['seller_id'];
+            isOneToOne: false;
+            referencedRelation: 'seller_profiles';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'ad_campaigns_listing_id_fkey';
+            columns: ['listing_id'];
+            isOneToOne: false;
+            referencedRelation: 'listings';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'ad_campaigns_hall_id_fkey';
+            columns: ['hall_id'];
+            isOneToOne: false;
+            referencedRelation: 'halls';
             referencedColumns: ['id'];
           },
         ];

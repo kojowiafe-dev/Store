@@ -1,0 +1,281 @@
+import React from 'react';
+import Link from 'next/link';
+import {
+  ArrowLeft,
+  Building2,
+  Flag,
+  LayoutDashboard,
+  Megaphone,
+  Package,
+  ShieldCheck,
+  Store,
+} from 'lucide-react';
+import { AdminSignOutButton } from '@/components/admin/AdminActionControls';
+
+export type AdminSectionKey =
+  | 'overview'
+  | 'ads'
+  | 'sellers'
+  | 'halls'
+  | 'listings'
+  | 'reports';
+
+interface AdminShellProps {
+  active: AdminSectionKey;
+  pendingSellersCount?: number;
+  activeAdsCount?: number;
+  pendingReportsCount?: number;
+  isLiveBackend?: boolean;
+  adminEmail?: string | null;
+  children: React.ReactNode;
+}
+
+export function AdminShell({
+  active,
+  pendingSellersCount = 0,
+  activeAdsCount = 0,
+  pendingReportsCount = 0,
+  isLiveBackend = false,
+  adminEmail,
+  children,
+}: AdminShellProps) {
+  const navGroups: Array<{
+    group: string;
+    items: Array<{
+      key: AdminSectionKey;
+      href: string;
+      label: string;
+      icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+      badgeCount?: number;
+      badgeTone?: 'amber' | 'emerald' | 'rose';
+    }>;
+  }> = [
+    {
+      group: 'Operations',
+      items: [
+        {
+          key: 'overview',
+          href: '/admin',
+          label: 'Overview',
+          icon: LayoutDashboard,
+        },
+        {
+          key: 'ads',
+          href: '/admin/ads',
+          label: 'Ads & Revenue',
+          icon: Megaphone,
+          badgeCount: activeAdsCount,
+          badgeTone: 'emerald',
+        },
+      ],
+    },
+    {
+      group: 'Marketplace',
+      items: [
+        {
+          key: 'sellers',
+          href: '/admin/sellers',
+          label: 'Sellers & Approvals',
+          icon: Store,
+          badgeCount: pendingSellersCount,
+          badgeTone: 'amber',
+        },
+        {
+          key: 'halls',
+          href: '/admin/halls',
+          label: 'Campus Halls',
+          icon: Building2,
+        },
+        {
+          key: 'listings',
+          href: '/admin/listings',
+          label: 'Listings',
+          icon: Package,
+        },
+        {
+          key: 'reports',
+          href: '/admin/reports',
+          label: 'Buyer Reports',
+          icon: Flag,
+          badgeCount: pendingReportsCount,
+          badgeTone: 'rose',
+        },
+      ],
+    },
+  ];
+
+  const flatItems = navGroups.flatMap((g) => g.items);
+
+  return (
+    <div className="flex flex-col lg:flex-row gap-6 items-start min-w-0">
+      {/* Desktop Executive Sidebar */}
+      <aside className="hidden lg:flex flex-col w-64 shrink-0 sticky top-20 space-y-4">
+        <div className="bg-[#141413] text-white rounded-3xl p-4 shadow-card space-y-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-4 h-4 text-emerald-300" />
+            </div>
+            <div className="min-w-0">
+              <p className="font-display text-sm font-bold leading-tight truncate">
+                Admin Console
+              </p>
+              <p className="text-[11px] text-white/70 truncate">
+                UG Pilot Operations
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/10 text-[11px]">
+            <span className="inline-flex items-center gap-1.5 text-white/90 font-medium">
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  isLiveBackend ? 'bg-emerald-400' : 'bg-amber-400'
+                }`}
+              />
+              {isLiveBackend ? 'Live Database' : 'Interactive Preview'}
+            </span>
+            <span className="text-white/60 text-[10px]">UG Legon</span>
+          </div>
+        </div>
+
+        <nav
+          aria-label="Admin sidebar navigation"
+          className="surface-card p-3 space-y-4"
+        >
+          {navGroups.map((section) => (
+            <div key={section.group} className="space-y-1">
+              <p className="px-2.5 text-[10px] font-semibold uppercase tracking-wider text-[#8A847A]">
+                {section.group}
+              </p>
+              <div className="space-y-0.5">
+                {section.items.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = item.key === active;
+                  const showBadge =
+                    typeof item.badgeCount === 'number' && item.badgeCount > 0;
+                  const badgeClass = isActive
+                    ? 'bg-emerald-400 text-[#141413]'
+                    : item.badgeTone === 'rose'
+                      ? 'bg-rose-100 text-rose-700'
+                      : item.badgeTone === 'emerald'
+                        ? 'bg-emerald-100 text-[#0F7A5A]'
+                        : 'bg-amber-100 text-amber-900';
+
+                  return (
+                    <Link
+                      key={item.key}
+                      href={item.href}
+                      className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs transition-colors ${
+                        isActive
+                          ? 'bg-[#141413] text-white font-semibold shadow-2xs'
+                          : 'text-[#57534E] hover:text-[#141413] hover:bg-[#F6F4EF] font-medium'
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-2 min-w-0">
+                        <Icon
+                          className={`w-4 h-4 shrink-0 ${
+                            isActive ? 'text-emerald-300' : 'text-[#8A847A]'
+                          }`}
+                          strokeWidth={1.8}
+                        />
+                        <span className="truncate">{item.label}</span>
+                      </span>
+
+                      {showBadge && (
+                        <span
+                          className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-bold tabular-nums ${badgeClass}`}
+                        >
+                          {item.badgeCount}
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+
+          <div className="pt-3 border-t border-[#E7E3DA] space-y-2.5">
+            {adminEmail && (
+              <p className="px-2 text-[11px] text-[#8A847A] truncate" title={adminEmail}>
+                Signed in: <span className="text-[#141413] font-medium">{adminEmail}</span>
+              </p>
+            )}
+            <Link
+              href="/"
+              className="flex items-center justify-center gap-1.5 w-full py-2 px-3 rounded-full text-xs font-medium text-[#141413] bg-white hover:bg-[#F6F4EF] border border-[#E7E3DA] transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Public Marketplace</span>
+            </Link>
+            <AdminSignOutButton fullWidth />
+          </div>
+        </nav>
+      </aside>
+
+      {/* Mobile & Tablet Horizontal Navigation */}
+      <div className="lg:hidden w-full space-y-3 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1 text-xs font-medium text-[#57534E] hover:text-[#141413]"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Storefront</span>
+            </Link>
+            <span className="text-[#E7E3DA]">/</span>
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#141413]">
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  isLiveBackend ? 'bg-emerald-500' : 'bg-amber-500'
+                }`}
+              />
+              {isLiveBackend ? 'Live DB' : 'Preview'}
+            </span>
+          </div>
+          <AdminSignOutButton />
+        </div>
+
+        <div className="w-full max-w-full overflow-x-auto no-scrollbar">
+          <div className="inline-flex items-center gap-1 bg-white border border-[#E7E3DA] rounded-2xl p-1 text-xs shadow-2xs min-w-max">
+            {flatItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = item.key === active;
+              const showBadge =
+                typeof item.badgeCount === 'number' && item.badgeCount > 0;
+              return (
+                <Link
+                  key={item.key}
+                  href={item.href}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl transition-colors whitespace-nowrap ${
+                    isActive
+                      ? 'font-semibold bg-[#141413] text-white'
+                      : 'font-medium text-[#57534E] hover:text-[#141413] hover:bg-[#F6F4EF]'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{item.label}</span>
+                  {showBadge && (
+                    <span
+                      className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-semibold tabular-nums ${
+                        isActive
+                          ? 'bg-emerald-400 text-[#141413]'
+                          : 'bg-amber-100 text-amber-900'
+                      }`}
+                    >
+                      {item.badgeCount}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Main Content Workspace */}
+      <div className="flex-1 min-w-0 w-full space-y-5 animate-fade-up">{children}</div>
+    </div>
+  );
+}

@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from '@/lib/admin-session';
 import type { Database } from '@/types/database.types';
 
 export async function middleware(request: NextRequest) {
@@ -9,11 +10,33 @@ export async function middleware(request: NextRequest) {
     },
   });
 
+  const pathname = request.nextUrl.pathname;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-  // If Supabase environment is not yet configured, allow public browsing to function
+  // Verify special interim admin cookie first (works in both offline preview & live Supabase)
+  const adminSession = await verifyAdminSessionToken(
+    request.cookies.get(ADMIN_SESSION_COOKIE)?.value
+  );
+
+  if (pathname.startsWith('/admin') && adminSession) {
+    if (pathname.startsWith('/admin/login')) {
+      const url = request.nextUrl.clone();
+      url.pathname = '/admin';
+      url.search = '';
+      return NextResponse.redirect(url);
+    }
+    return response;
+  }
+
+  // If Supabase environment is not yet configured, still guard /admin/* while allowing public browsing
   if (!supabaseUrl || !supabaseAnonKey) {
+    if (pathname.startsWith('/admin') && !pathname.startsWith('/admin/login')) {
+      const url = request.nextUrl.clone();
+      url.pathname = '/admin/login';
+      url.searchParams.set('next', pathname);
+      return NextResponse.redirect(url);
+    }
     return response;
   }
 
@@ -39,8 +62,6 @@ export async function middleware(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-
-  const pathname = request.nextUrl.pathname;
 
   // Redirect authenticated sellers away from login/register pages directly to dashboard
   if (
@@ -68,11 +89,29 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // Protect admin routes: must be authenticated and have is_admin = true
-  if (pathname.startsWith('/admin') && !pathname.startsWith('/admin/login')) {
+  // Protect admin routes: must have special admin session or Supabase user with is_admin = true
+  if (pathname.startsWith('/admin')) {
+    if (pathname.startsWith('/admin/login')) {
+      if (user) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('is_admin')
+          .eq('id', user.id)
+          .maybeSingle();
+
+        if (profile?.is_admin) {
+          const url = request.nextUrl.clone();
+          url.pathname = '/admin';
+          url.search = '';
+          return NextResponse.redirect(url);
+        }
+      }
+      return response;
+    }
+
     if (!user) {
       const url = request.nextUrl.clone();
-      url.pathname = '/seller/login';
+      url.pathname = '/admin/login';
       url.searchParams.set('next', pathname);
       return NextResponse.redirect(url);
     }
@@ -82,12 +121,13 @@ export async function middleware(request: NextRequest) {
       .from('profiles')
       .select('is_admin')
       .eq('id', user.id)
-      .single();
+      .maybeSingle();
 
     if (!profile?.is_admin) {
-      // Redirect non-admins to homepage silently
       const url = request.nextUrl.clone();
-      url.pathname = '/';
+      url.pathname = '/admin/login';
+      url.search = '';
+      url.searchParams.set('error', 'not_admin');
       return NextResponse.redirect(url);
     }
   }

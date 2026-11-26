@@ -224,7 +224,7 @@ export default async function SellerDashboardPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2">
             <StoreQRCodeModal
               storeName={seller.store_name}
               storefrontSlug={seller.storefront_slug}

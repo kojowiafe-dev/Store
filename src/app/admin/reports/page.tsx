@@ -1,16 +1,22 @@
 import React from 'react';
-import { Flag, CheckCircle2 } from 'lucide-react';
+import Link from 'next/link';
+import { Flag, CheckCircle2, History } from 'lucide-react';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { AdminNav } from '@/components/admin/AdminNav';
+import { getAdminShellSummary, isLiveAdminBackend } from '@/lib/admin-data';
+import { getAdminDemoState } from '@/lib/admin-demo-store';
+import { AdminShell } from '@/components/admin/AdminShell';
 import { DismissReportButton } from '@/components/admin/AdminActionControls';
 import { TakedownButton } from '@/components/admin/TakedownButton';
 
-interface PendingReportRow {
+export const dynamic = 'force-dynamic';
+
+interface ReportRow {
   id: string;
   reason: string;
   details: string | null;
   status: string;
   created_at: string;
+  reviewed_at: string | null;
   listings: {
     id: string;
     title: string;
@@ -20,96 +26,173 @@ interface PendingReportRow {
 }
 
 export default async function AdminReportsPage() {
-  let reports: PendingReportRow[] = [];
+  const shell = await getAdminShellSummary();
+  let pendingReports: ReportRow[] = [];
+  let resolvedReports: ReportRow[] = [];
 
-  if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  if (isLiveAdminBackend()) {
     try {
       const adminClient = createAdminClient();
-      const { data } = await adminClient
-        .from('reports')
-        .select(`
-          id,
-          reason,
-          details,
-          status,
-          created_at,
-          listings (
+      const [pendingRes, resolvedRes] = await Promise.all([
+        adminClient
+          .from('reports')
+          .select(`
             id,
-            title,
-            slug,
-            availability_status
-          )
-        `)
-        .eq('status', 'pending')
-        .order('created_at', { ascending: false });
+            reason,
+            details,
+            status,
+            created_at,
+            reviewed_at,
+            listings (
+              id,
+              title,
+              slug,
+              availability_status
+            )
+          `)
+          .eq('status', 'pending')
+          .order('created_at', { ascending: false }),
+        adminClient
+          .from('reports')
+          .select(`
+            id,
+            reason,
+            details,
+            status,
+            created_at,
+            reviewed_at,
+            listings (
+              id,
+              title,
+              slug,
+              availability_status
+            )
+          `)
+          .in('status', ['actioned', 'dismissed', 'reviewed'])
+          .order('reviewed_at', { ascending: false })
+          .limit(10),
+      ]);
 
-      reports = (data ?? []) as unknown as PendingReportRow[];
+      pendingReports = (pendingRes.data ?? []) as unknown as ReportRow[];
+      resolvedReports = (resolvedRes.data ?? []) as unknown as ReportRow[];
     } catch {
-      reports = [];
+      pendingReports = [];
+      resolvedReports = [];
     }
+  } else {
+    const state = getAdminDemoState();
+    pendingReports = state.reports
+      .filter((r) => r.status === 'pending')
+      .map((r) => ({
+        id: r.id,
+        reason: r.reason,
+        details: r.details,
+        status: r.status,
+        created_at: r.created_at,
+        reviewed_at: r.reviewed_at,
+        listings: {
+          id: r.listing_id,
+          title: r.listing_title,
+          slug: r.listing_slug,
+          availability_status: r.listing_status,
+        },
+      }));
+    resolvedReports = state.reports
+      .filter((r) => r.status !== 'pending')
+      .map((r) => ({
+        id: r.id,
+        reason: r.reason,
+        details: r.details,
+        status: r.status,
+        created_at: r.created_at,
+        reviewed_at: r.reviewed_at,
+        listings: {
+          id: r.listing_id,
+          title: r.listing_title,
+          slug: r.listing_slug,
+          availability_status: r.listing_status,
+        },
+      }));
   }
 
   return (
-    <div className="max-w-3xl mx-auto space-y-5">
-      <AdminNav active="reports" />
-
-      <div className="bg-white border border-neutral-200/80 rounded-2xl p-5 sm:p-7 shadow-2xs">
-        <div className="flex items-center justify-between pb-3.5 border-b border-neutral-100 mb-5">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-neutral-100 text-neutral-700 flex items-center justify-center">
-              <Flag className="w-4 h-4 text-neutral-600" strokeWidth={1.75} />
+    <AdminShell
+      active="reports"
+      pendingSellersCount={shell.pendingSellersCount}
+      activeAdsCount={shell.activeAdsCount}
+      pendingReportsCount={pendingReports.length}
+      isLiveBackend={shell.isLiveBackend}
+      adminEmail={shell.adminEmail}
+    >
+      {/* Pending Reports Queue */}
+      <section className="surface-card p-5 sm:p-7 space-y-4">
+        <div className="flex items-center justify-between pb-3.5 border-b border-[#E7E3DA]">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-2xl bg-[#141413] text-white flex items-center justify-center shrink-0">
+              <Flag className="w-5 h-5" strokeWidth={1.75} />
             </div>
-            <div>
-              <h1 className="text-base sm:text-lg font-semibold text-neutral-900">Buyer Reports</h1>
-              <p className="text-xs text-neutral-400 font-normal">
-                Pending Community Reports ({reports.length})
+            <div className="min-w-0">
+              <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#141413]">
+                Buyer Reports
+              </h1>
+              <p className="text-xs text-[#8A847A] font-normal">
+                Pending Community Reports ({pendingReports.length})
               </p>
             </div>
           </div>
         </div>
 
-        {reports.length === 0 ? (
-          <div className="py-10 text-center text-neutral-400">
-            <CheckCircle2 className="w-9 h-9 mx-auto text-emerald-500 mb-2" strokeWidth={1.5} />
-            <p className="text-xs sm:text-sm font-medium text-neutral-700">No pending reports</p>
-            <p className="text-xs text-neutral-400 mt-0.5 font-normal">
+        {pendingReports.length === 0 ? (
+          <div className="py-10 text-center text-[#8A847A]">
+            <CheckCircle2 className="w-9 h-9 mx-auto text-[#0F7A5A] mb-2" strokeWidth={1.5} />
+            <p className="text-xs sm:text-sm font-medium text-[#141413]">No pending reports</p>
+            <p className="text-xs text-[#8A847A] mt-0.5 font-normal">
               The community report queue is clean.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-neutral-100">
-            {reports.map((report) => {
+          <div className="divide-y divide-[#E7E3DA]">
+            {pendingReports.map((report) => {
               const listing = report.listings;
 
               return (
                 <div
                   key={report.id}
-                  className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium text-xs sm:text-sm text-neutral-900">
-                        {listing?.title ?? 'Listing'}
-                      </span>
-                      <span className="text-[10px] font-medium text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full uppercase">
-                        {report.reason}
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {listing ? (
+                        <Link
+                          href={`/listings/${listing.slug}`}
+                          target="_blank"
+                          className="font-semibold text-sm text-[#141413] hover:text-[#0F7A5A] truncate"
+                        >
+                          {listing.title}
+                        </Link>
+                      ) : (
+                        <span className="font-semibold text-sm text-[#141413]">Listing</span>
+                      )}
+                      <span className="text-[10px] font-semibold text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-full uppercase">
+                        {report.reason.replace('_', ' ')}
                       </span>
                     </div>
 
                     {report.details && (
-                      <p className="text-xs text-neutral-500 italic leading-relaxed font-normal">
+                      <p className="text-xs text-[#57534E] italic leading-relaxed font-normal">
                         &ldquo;{report.details}&rdquo;
                       </p>
                     )}
+
+                    <p className="text-[11px] text-[#8A847A]">
+                      Reported {new Date(report.created_at).toLocaleDateString('en-GH')}
+                    </p>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <DismissReportButton reportId={report.id} />
                     {listing && (
-                      <TakedownButton
-                        listingId={listing.id}
-                        reason={report.reason}
-                      />
+                      <TakedownButton listingId={listing.id} reason={report.reason} />
                     )}
                   </div>
                 </div>
@@ -117,7 +200,49 @@ export default async function AdminReportsPage() {
             })}
           </div>
         )}
-      </div>
-    </div>
+      </section>
+
+      {/* Resolved Audit History */}
+      {resolvedReports.length > 0 && (
+        <section className="surface-card p-5 sm:p-7 space-y-4">
+          <div className="flex items-center gap-2 pb-3 border-b border-[#E7E3DA]">
+            <History className="w-4 h-4 text-[#8A847A]" />
+            <h2 className="font-display text-sm sm:text-base font-bold text-[#141413]">
+              Recently Resolved ({resolvedReports.length})
+            </h2>
+          </div>
+
+          <div className="divide-y divide-[#E7E3DA]">
+            {resolvedReports.map((report) => (
+              <div
+                key={report.id}
+                className="py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <p className="font-medium text-[#141413] truncate">
+                    {report.listings?.title ?? 'Removed listing'}
+                  </p>
+                  <p className="text-[11px] text-[#8A847A]">
+                    Reason: {report.reason.replace('_', ' ')}
+                    {report.reviewed_at
+                      ? ` · Reviewed ${new Date(report.reviewed_at).toLocaleDateString('en-GH')}`
+                      : ''}
+                  </p>
+                </div>
+                <span
+                  className={`text-[10px] font-semibold uppercase tracking-wide px-2.5 py-0.5 rounded-full ${
+                    report.status === 'actioned'
+                      ? 'bg-rose-50 text-rose-700'
+                      : 'bg-[#F6F4EF] text-[#57534E] border border-[#E7E3DA]'
+                  }`}
+                >
+                  {report.status}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+    </AdminShell>
   );
 }

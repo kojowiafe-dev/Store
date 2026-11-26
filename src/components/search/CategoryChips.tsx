@@ -40,7 +40,7 @@ export function CategoryChips({ categories, activeCategory = 'all' }: CategoryCh
   ];
 
   return (
-    <div className="w-full overflow-x-auto pb-1 scrollbar-none -mx-4 px-4 sm:mx-0 sm:px-0 overscroll-x-contain">
+    <div className="w-full max-w-full overflow-x-auto pb-1.5 scrollbar-none overscroll-x-contain">
       <div className="flex items-center gap-2 min-w-max">
         {allItems.map((cat) => {
           const isActive =

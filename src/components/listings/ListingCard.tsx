@@ -82,7 +82,7 @@ export function ListingCard({ listing, whatsappNumber }: ListingCardProps) {
 
         {/* Bottom Location Pill */}
         <div className="absolute bottom-2.5 left-2.5 z-10 max-w-[85%]">
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-medium bg-white/88 backdrop-blur-md text-[#141413] shadow-sm">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-medium bg-white/90 backdrop-blur-md text-[#141413] shadow-sm">
             <MapPin className="w-2.5 h-2.5 text-[#0F7A5A] shrink-0" />
             <span className="truncate">{locationLabel}</span>
           </span>

@@ -1,16 +1,165 @@
 import { createAdminClient } from '@/lib/supabase/admin';
 import { isSupabaseConfigured } from '@/lib/constants';
+import { syncDemoAdCampaigns } from '@/lib/admin-demo-store';
+
+export interface AdSyncResult {
+  activatedCount: number;
+  expiredCount: number;
+  clearedTargetsCount: number;
+}
 
 export interface ExpirySweepResult {
   ok: boolean;
   method: 'offline' | 'database_rpc' | 'programmatic_fallback';
   expiredCount: number;
   needsConfirmationCount: number;
+  adsActivatedCount: number;
+  adsExpiredCount: number;
   ranAt: string;
+}
+
+export async function syncAdCampaignStatuses(): Promise<AdSyncResult> {
+  const nowIso = new Date().toISOString();
+
+  if (!isSupabaseConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return syncDemoAdCampaigns(Date.now());
+  }
+
+  let activatedCount = 0;
+  let expiredCount = 0;
+  let clearedTargetsCount = 0;
+
+  try {
+    const adminClient = createAdminClient();
+
+    // 1. Activate scheduled campaigns whose starts_at has arrived and ends_at is still in the future
+    const { data: dueToStart, error: dueStartError } = await adminClient
+      .from('ad_campaigns')
+      .select('id, target_type, seller_id, listing_id, starts_at, ends_at')
+      .eq('status', 'scheduled')
+      .lte('starts_at', nowIso)
+      .gt('ends_at', nowIso);
+
+    if (!dueStartError && dueToStart && dueToStart.length > 0) {
+      for (const camp of dueToStart) {
+        await adminClient
+          .from('ad_campaigns')
+          .update({ status: 'active', updated_at: nowIso })
+          .eq('id', camp.id);
+
+        if (camp.target_type === 'listing' && camp.listing_id) {
+          await adminClient
+            .from('listings')
+            .update({
+              is_featured: true,
+              featured_starts_at: camp.starts_at,
+              featured_until: camp.ends_at,
+              updated_at: nowIso,
+            })
+            .eq('id', camp.listing_id);
+        } else {
+          await adminClient
+            .from('seller_profiles')
+            .update({
+              is_featured: true,
+              featured_starts_at: camp.starts_at,
+              featured_until: camp.ends_at,
+              updated_at: nowIso,
+            })
+            .eq('id', camp.seller_id);
+        }
+        activatedCount += 1;
+      }
+    }
+
+    // 2. Expire active (or scheduled) campaigns whose ends_at has passed
+    const { data: dueToExpire, error: dueExpireError } = await adminClient
+      .from('ad_campaigns')
+      .select('id, target_type, seller_id, listing_id')
+      .in('status', ['active', 'scheduled'])
+      .lte('ends_at', nowIso);
+
+    if (!dueExpireError && dueToExpire && dueToExpire.length > 0) {
+      const expireIds = dueToExpire.map((c) => c.id);
+      await adminClient
+        .from('ad_campaigns')
+        .update({ status: 'expired', updated_at: nowIso })
+        .in('id', expireIds);
+
+      expiredCount = expireIds.length;
+
+      for (const camp of dueToExpire) {
+        if (camp.target_type === 'listing' && camp.listing_id) {
+          const { count } = await adminClient
+            .from('ad_campaigns')
+            .select('id', { count: 'exact', head: true })
+            .eq('listing_id', camp.listing_id)
+            .eq('status', 'active')
+            .gt('ends_at', nowIso);
+
+          if (!count || count === 0) {
+            await adminClient
+              .from('listings')
+              .update({
+                is_featured: false,
+                featured_until: null,
+                updated_at: nowIso,
+              })
+              .eq('id', camp.listing_id);
+            clearedTargetsCount += 1;
+          }
+        } else {
+          const { count } = await adminClient
+            .from('ad_campaigns')
+            .select('id', { count: 'exact', head: true })
+            .eq('seller_id', camp.seller_id)
+            .neq('target_type', 'listing')
+            .eq('status', 'active')
+            .gt('ends_at', nowIso);
+
+          if (!count || count === 0) {
+            await adminClient
+              .from('seller_profiles')
+              .update({
+                is_featured: false,
+                featured_until: null,
+                updated_at: nowIso,
+              })
+              .eq('id', camp.seller_id);
+            clearedTargetsCount += 1;
+          }
+        }
+      }
+    }
+
+    // 3. Clean up any standalone manual featured boosts whose featured_until has passed
+    const [clearedSellers, clearedListings] = await Promise.all([
+      adminClient
+        .from('seller_profiles')
+        .update({ is_featured: false, featured_until: null, updated_at: nowIso })
+        .eq('is_featured', true)
+        .lte('featured_until', nowIso)
+        .select('id'),
+      adminClient
+        .from('listings')
+        .update({ is_featured: false, featured_until: null, updated_at: nowIso })
+        .eq('is_featured', true)
+        .lte('featured_until', nowIso)
+        .select('id'),
+    ]);
+
+    clearedTargetsCount +=
+      (clearedSellers.data?.length ?? 0) + (clearedListings.data?.length ?? 0);
+  } catch {
+    // Graceful fallback if phase4 tables/columns are not migrated yet
+  }
+
+  return { activatedCount, expiredCount, clearedTargetsCount };
 }
 
 export async function executeListingExpirySweep(): Promise<ExpirySweepResult> {
   const nowIso = new Date().toISOString();
+  const adSync = await syncAdCampaignStatuses();
 
   if (!isSupabaseConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return {
@@ -18,6 +167,8 @@ export async function executeListingExpirySweep(): Promise<ExpirySweepResult> {
       method: 'offline',
       expiredCount: 0,
       needsConfirmationCount: 0,
+      adsActivatedCount: adSync.activatedCount,
+      adsExpiredCount: adSync.expiredCount,
       ranAt: nowIso,
     };
   }
@@ -39,6 +190,8 @@ export async function executeListingExpirySweep(): Promise<ExpirySweepResult> {
       method: 'database_rpc',
       expiredCount,
       needsConfirmationCount,
+      adsActivatedCount: adSync.activatedCount,
+      adsExpiredCount: adSync.expiredCount,
       ranAt:
         typeof record.executed_at === 'string' ? record.executed_at : nowIso,
     };
@@ -81,6 +234,8 @@ export async function executeListingExpirySweep(): Promise<ExpirySweepResult> {
     method: 'programmatic_fallback',
     expiredCount: expiredRows?.length ?? 0,
     needsConfirmationCount: confirmRows?.length ?? 0,
+    adsActivatedCount: adSync.activatedCount,
+    adsExpiredCount: adSync.expiredCount,
     ranAt: nowIso,
   };
 }

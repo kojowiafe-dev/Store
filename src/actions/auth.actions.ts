@@ -1,8 +1,14 @@
 'use server';
 
+import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { createClient, createServerDbClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
+import {
+  ADMIN_SESSION_COOKIE,
+  createAdminSessionToken,
+  verifyInterimAdminCredentials,
+} from '@/lib/admin-session';
 import {
   PILOT_HALL,
   getErrorMessage,
@@ -641,6 +647,136 @@ export async function loginSellerAccount(
     return {
       success: false,
       error: getErrorMessage(err, 'An unexpected error occurred during sign in.'),
+    };
+  }
+}
+
+export async function loginAdminAccount(
+  rawInput: LoginSellerInput
+): Promise<ActionResult<{ redirectTo: string }>> {
+  try {
+    const email = rawInput.email.trim().toLowerCase();
+    const password = rawInput.password;
+
+    if (!email || !password) {
+      return { success: false, error: 'Please enter both your admin email and password.' };
+    }
+
+    // 1. Special interim admin portal credentials (works immediately offline or alongside Supabase)
+    if (verifyInterimAdminCredentials(email, password)) {
+      const token = await createAdminSessionToken(email);
+      const cookieStore = await cookies();
+      cookieStore.set(ADMIN_SESSION_COOKIE, token, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        maxAge: 60 * 60 * 24 * 7,
+        path: '/',
+      });
+
+      revalidatePath('/admin');
+      revalidatePath('/', 'layout');
+      return { success: true, data: { redirectTo: '/admin' } };
+    }
+
+    if (!isSupabaseConfigured()) {
+      return {
+        success: false,
+        error: 'Invalid interim admin email or password.',
+      };
+    }
+
+    const supabase = await createClient();
+    let { data: signInData, error: signInError } =
+      await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+    if (signInError && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      const adminClient = createAdminClient();
+      const existingUser = await findAuthUserByEmail(adminClient, email);
+
+      if (!existingUser) {
+        return {
+          success: false,
+          error: 'No account found with this email address.',
+        };
+      }
+
+      if (!existingUser.email_confirmed_at) {
+        await adminClient.auth.admin.updateUserById(existingUser.id, {
+          email_confirm: true,
+        });
+
+        const retry = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+        signInData = retry.data;
+        signInError = retry.error;
+      }
+    }
+
+    if (signInError || !signInData.user) {
+      return {
+        success: false,
+        error: 'Invalid email or password. Please verify your credentials.',
+      };
+    }
+
+    const db = process.env.SUPABASE_SERVICE_ROLE_KEY
+      ? createAdminClient()
+      : await createServerDbClient();
+
+    const { data: profile } = await db
+      .from('profiles')
+      .select('is_admin')
+      .eq('id', signInData.user.id)
+      .maybeSingle();
+
+    if (!profile?.is_admin) {
+      return {
+        success: false,
+        error:
+          'This account does not have administrator privileges yet. Use the special admin login or set is_admin = true in Supabase.',
+      };
+    }
+
+    revalidatePath('/admin');
+    revalidatePath('/', 'layout');
+    return { success: true, data: { redirectTo: '/admin' } };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: getErrorMessage(err, 'An unexpected error occurred during admin sign in.'),
+    };
+  }
+}
+
+export async function logoutAdminAccount(): Promise<ActionResult<{ redirectTo: string }>> {
+  try {
+    const cookieStore = await cookies();
+    cookieStore.set(ADMIN_SESSION_COOKIE, '', {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: 0,
+      path: '/',
+    });
+
+    if (isSupabaseConfigured()) {
+      const supabase = await createClient();
+      await supabase.auth.signOut().catch(() => {});
+    }
+
+    revalidatePath('/admin');
+    revalidatePath('/', 'layout');
+    return { success: true, data: { redirectTo: '/admin/login' } };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: getErrorMessage(err, 'Failed to sign out of Admin Console.'),
     };
   }
 }
