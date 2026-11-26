@@ -223,17 +223,17 @@ export default async function AdminOverviewPage() {
     liveCount > 0 ? (contactTapsCount / liveCount).toFixed(1) : '0.0';
 
   return (
-    <div className="max-w-4xl mx-auto space-y-5">
+    <div className="max-w-5xl mx-auto space-y-5 animate-fade-up">
       <AdminNav active="overview" />
 
       {/* Header */}
-      <div className="bg-white border border-neutral-200/80 rounded-2xl p-5 sm:p-6 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="surface-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-ug-navy text-white flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-2xl bg-[#141413] text-white flex items-center justify-center shrink-0">
             <ShieldCheck className="w-5 h-5" strokeWidth={1.75} />
           </div>
           <div>
-            <h1 className="text-base sm:text-lg font-semibold text-neutral-900">
+            <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#141413]">
               Pilot Operations &amp; Metrics Console
             </h1>
             <p className="text-xs text-neutral-400 font-normal">
@@ -257,34 +257,34 @@ export default async function AdminOverviewPage() {
 
       {/* Milestone 6 Pilot KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-white border border-neutral-200/80 rounded-xl p-4 shadow-2xs space-y-1">
+        <div className="surface-card p-4 space-y-1 hover:-translate-y-0.5 transition-transform duration-200">
           <div className="flex items-center justify-between text-[11px] text-neutral-400">
             <span>Listing Currency</span>
             <Clock className="w-3.5 h-3.5 text-emerald-600" />
           </div>
-          <p className="text-xl font-bold text-neutral-900">{currencyPercent}%</p>
+          <p className="font-display text-2xl font-bold text-neutral-900 tabular-nums">{currencyPercent}%</p>
           <p className="text-[11px] text-neutral-500">
             {availableCount} live &middot; {needsConfirmCount} confirm &middot; {expiredCount} expired
           </p>
         </div>
 
-        <div className="bg-white border border-neutral-200/80 rounded-xl p-4 shadow-2xs space-y-1">
+        <div className="surface-card p-4 space-y-1 hover:-translate-y-0.5 transition-transform duration-200">
           <div className="flex items-center justify-between text-[11px] text-neutral-400">
             <span>WhatsApp Taps</span>
             <MessageCircle className="w-3.5 h-3.5 text-[#128C7E]" />
           </div>
-          <p className="text-xl font-bold text-emerald-700">{contactTapsCount}</p>
+          <p className="font-display text-2xl font-bold text-emerald-700 tabular-nums">{contactTapsCount}</p>
           <p className="text-[11px] text-neutral-500">
             Avg {avgTapsPerLive} taps per live item
           </p>
         </div>
 
-        <div className="bg-white border border-neutral-200/80 rounded-xl p-4 shadow-2xs space-y-1">
+        <div className="surface-card p-4 space-y-1 hover:-translate-y-0.5 transition-transform duration-200">
           <div className="flex items-center justify-between text-[11px] text-neutral-400">
             <span>Hall Storefronts</span>
             <Store className="w-3.5 h-3.5 text-ug-navy" />
           </div>
-          <p className="text-xl font-bold text-neutral-900">{approvedSellersCount}</p>
+          <p className="font-display text-2xl font-bold text-neutral-900 tabular-nums">{approvedSellersCount}</p>
           <p className="text-[11px] text-neutral-500">
             {pendingSellersCount} pending &middot; {ugVerifiedCount} UG verified
           </p>
@@ -292,7 +292,7 @@ export default async function AdminOverviewPage() {
 
         <Link
           href="/admin/reports"
-          className="bg-white border border-neutral-200/80 hover:border-neutral-300 rounded-xl p-4 shadow-2xs space-y-1 transition-colors"
+          className="surface-card hover:border-neutral-300 hover:-translate-y-0.5 p-4 space-y-1 transition-all duration-200"
         >
           <div className="flex items-center justify-between text-[11px] text-neutral-400">
             <span>Open Reports</span>
@@ -303,7 +303,7 @@ export default async function AdminOverviewPage() {
             />
           </div>
           <p
-            className={`text-xl font-bold ${
+            className={`font-display text-2xl font-bold tabular-nums ${
               pendingReportsCount > 0 ? 'text-rose-600' : 'text-neutral-900'
             }`}
           >
@@ -318,12 +318,12 @@ export default async function AdminOverviewPage() {
       {/* Sponsored Boost Controls */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Top Storefront Spotlight Controls */}
-        <div className="bg-white border border-neutral-200/80 rounded-2xl p-5 shadow-2xs space-y-3.5">
+        <div className="surface-card p-5 space-y-3.5">
           <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-amber-600" />
               <div>
-                <h2 className="text-sm font-semibold text-neutral-900">
+                <h2 className="font-display text-sm font-bold text-neutral-900">
                   Top Storefront Spotlights
                 </h2>
                 <p className="text-[11px] text-neutral-400">
@@ -378,12 +378,12 @@ export default async function AdminOverviewPage() {
         </div>
 
         {/* Featured Product Boost Controls */}
-        <div className="bg-white border border-neutral-200/80 rounded-2xl p-5 shadow-2xs space-y-3.5">
+        <div className="surface-card p-5 space-y-3.5">
           <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
             <div className="flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-ug-navy" />
               <div>
-                <h2 className="text-sm font-semibold text-neutral-900">
+                <h2 className="font-display text-sm font-bold text-neutral-900">
                   Featured Product Boosts
                 </h2>
                 <p className="text-[11px] text-neutral-400">

@@ -32,7 +32,7 @@ export function CategoryChips({ categories, activeCategory = 'all' }: CategoryCh
   const allItems = [
     {
       id: 'all',
-      name: 'All Items',
+      name: 'All Finds',
       slug: 'all',
       icon: null,
     },
@@ -40,8 +40,8 @@ export function CategoryChips({ categories, activeCategory = 'all' }: CategoryCh
   ];
 
   return (
-    <div className="w-full overflow-x-auto pb-1 scrollbar-none -mx-3.5 px-3.5 sm:mx-0 sm:px-0 overscroll-x-contain">
-      <div className="flex items-center gap-1.5 min-w-max">
+    <div className="w-full overflow-x-auto pb-1 scrollbar-none -mx-4 px-4 sm:mx-0 sm:px-0 overscroll-x-contain">
+      <div className="flex items-center gap-2 min-w-max">
         {allItems.map((cat) => {
           const isActive =
             cat.slug === activeCategory || (activeCategory === 'all' && cat.slug === 'all');
@@ -51,13 +51,16 @@ export function CategoryChips({ categories, activeCategory = 'all' }: CategoryCh
               key={cat.id}
               href={buildCategoryUrl(cat.slug)}
               className={cn(
-                'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs transition-all shrink-0 border select-none active:scale-[0.97]',
+                'inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs transition-all duration-200 shrink-0 border select-none active:scale-[0.97]',
                 isActive
-                  ? 'bg-ug-navy text-white border-ug-navy font-medium shadow-2xs'
-                  : 'bg-white text-neutral-600 border-neutral-200/80 hover:border-neutral-300 hover:text-neutral-900 font-normal'
+                  ? 'bg-[#141413] text-white border-[#141413] font-semibold shadow-md'
+                  : 'bg-white/90 text-[#44403C] border-[#E7E3DA] hover:bg-white hover:border-[#141413]/30 hover:-translate-y-0.5 font-medium shadow-2xs'
               )}
             >
-              <CategoryIcon slug={cat.slug} className={`w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-neutral-400'}`} />
+              <CategoryIcon
+                slug={cat.slug}
+                className={`w-3.5 h-3.5 transition-colors ${isActive ? 'text-emerald-300' : 'text-[#8A847A]'}`}
+              />
               <span>{cat.name}</span>
             </Link>
           );

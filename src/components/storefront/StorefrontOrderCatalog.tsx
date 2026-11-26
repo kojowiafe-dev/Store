@@ -126,18 +126,18 @@ export function StorefrontOrderCatalog({
   return (
     <div className={totalCount > 0 ? 'pb-24 sm:pb-20' : ''}>
       {/* Helper Tip */}
-      <div className="mb-3 flex items-center justify-between gap-2 text-[11px] text-neutral-500 bg-neutral-50/90 border border-neutral-200/70 rounded-xl px-3 py-2">
-        <span className="inline-flex items-center gap-1.5">
-          <ShoppingBag className="w-3.5 h-3.5 text-ug-navy shrink-0" />
+      <div className="mb-4 flex items-center justify-between gap-2 text-xs text-[#57534E] bg-white/85 border border-[#E7E3DA] rounded-2xl px-4 py-2.5 shadow-2xs">
+        <span className="inline-flex items-center gap-2">
+          <ShoppingBag className="w-3.5 h-3.5 text-[#0F7A5A] shrink-0" />
           <span>
-            Tap <strong className="font-medium text-neutral-700">+ Add</strong> on multiple items to build one combined WhatsApp order message.
+            Tap <strong className="font-semibold text-[#141413]">+ Add to enquiry</strong> on multiple items to send one combined WhatsApp order.
           </span>
         </span>
         {totalCount > 0 && (
           <button
             type="button"
             onClick={clearOrder}
-            className="text-neutral-400 hover:text-neutral-700 font-medium shrink-0 cursor-pointer"
+            className="text-[#8A847A] hover:text-[#141413] font-medium shrink-0 cursor-pointer"
           >
             Clear ({totalCount})
           </button>
@@ -145,96 +145,94 @@ export function StorefrontOrderCatalog({
       </div>
 
       {/* Product Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-7 sm:gap-x-5 sm:gap-y-8 stagger-children">
         {listings.map((listing) => {
           const qty = quantities[listing.id] ?? 0;
 
           return (
-            <div
-              key={listing.id}
-              className={`group flex flex-col bg-white border rounded-xl overflow-hidden transition-all duration-150 shadow-2xs ${
-                qty > 0
-                  ? 'border-ug-navy/50 ring-1 ring-ug-navy/15'
-                  : 'border-neutral-200/80 hover:border-neutral-300'
-              }`}
-            >
+            <article key={listing.id} className="group flex flex-col">
               {/* Thumbnail */}
               <Link
                 href={`/listings/${listing.slug}`}
-                className="relative block aspect-square bg-[#F7F7F7] overflow-hidden"
+                className={`relative block aspect-[4/5] rounded-[22px] bg-[#EAE6DD] overflow-hidden shadow-card group-hover:shadow-card-hover transition-all duration-300 ease-out ring-1 ${
+                  qty > 0 ? 'ring-2 ring-[#141413]' : 'ring-black/[0.05]'
+                }`}
               >
                 {listing.primary_image_path ? (
-                  <Image
-                    src={listing.primary_image_path}
-                    alt={listing.title}
-                    fill
-                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                    className="object-cover group-hover:scale-[1.02] transition-transform duration-200"
-                  />
+                  <>
+                    <Image
+                      src={listing.primary_image_path}
+                      alt={listing.title}
+                      fill
+                      sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                      className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                    />
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/25 to-transparent opacity-60 group-hover:opacity-90 transition-opacity duration-300" />
+                  </>
                 ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center text-neutral-400 bg-neutral-50/50 p-2 text-center select-none">
-                    <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white border border-neutral-200/60 flex items-center justify-center text-neutral-500 mb-1 shadow-2xs">
+                  <div className="w-full h-full flex flex-col items-center justify-center text-[#8A847A] bg-[#EFECE4] p-2 text-center select-none">
+                    <div className="w-10 h-10 rounded-full bg-white border border-[#E7E3DA] flex items-center justify-center mb-1 shadow-2xs">
                       <CategoryIcon
                         slug={listing.category_slug}
-                        className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-neutral-500"
+                        className="w-4 h-4 text-[#57534E]"
                       />
                     </div>
-                    <span className="text-[9px] sm:text-[10px] uppercase tracking-wider text-neutral-400 font-medium truncate max-w-[90%]">
+                    <span className="text-[10px] uppercase tracking-wider text-[#57534E] font-semibold truncate max-w-[90%]">
                       {listing.category_name}
                     </span>
                   </div>
                 )}
 
-                <div className="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 z-10">
+                <div className="absolute top-2.5 left-2.5 z-10">
                   <StatusBadge status={listing.availability_status} />
                 </div>
-                <div className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 z-10">
+                <div className="absolute top-2.5 right-2.5 z-10">
                   <BookmarkButton listingId={listing.id} />
                 </div>
               </Link>
 
               {/* Card Body */}
-              <div className="flex-1 flex flex-col p-2.5 sm:p-3.5 min-w-0">
-                <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-neutral-400 mb-1 gap-1 min-w-0">
-                  <span className="font-normal text-neutral-500 truncate flex-1 min-w-0">
+              <div className="flex-1 flex flex-col pt-3 px-0.5 space-y-1.5 min-w-0">
+                <div className="flex items-center justify-between text-[11px] text-[#8A847A] gap-1 min-w-0">
+                  <span className="font-medium text-[#57534E] truncate flex-1 min-w-0">
                     {listing.category_name}
                   </span>
-                  <span className="inline-flex items-center gap-0.5 text-neutral-400 shrink-0 text-[10px]">
-                    <MapPin className="w-2.5 h-2.5 text-neutral-400 shrink-0" />
+                  <span className="inline-flex items-center gap-0.5 text-[#8A847A] shrink-0 text-[10px]">
+                    <MapPin className="w-2.5 h-2.5 shrink-0" />
                     <span className="truncate max-w-[65px] sm:max-w-[85px]">{shortHallName}</span>
                   </span>
                 </div>
 
                 <Link href={`/listings/${listing.slug}`} className="block">
-                  <h3 className="font-medium text-neutral-900 text-xs sm:text-sm line-clamp-2 leading-tight min-h-[2rem] sm:min-h-[2.3rem] group-hover:text-ug-navy transition-colors">
+                  <h3 className="font-semibold text-[#141413] text-xs sm:text-sm line-clamp-2 leading-snug min-h-[2.1rem] sm:min-h-[2.45rem] group-hover:text-[#0F7A5A] transition-colors">
                     {listing.title}
                   </h3>
                 </Link>
 
-                <div className="mt-1.5 mb-2.5">
-                  <p className="text-sm sm:text-[15px] font-semibold text-emerald-700 tracking-tight">
+                <div>
+                  <p className="font-display text-base sm:text-lg font-bold text-[#141413] tracking-tight tabular-nums">
                     {formatPrice(listing.price, listing.currency, listing.price_negotiable)}
                   </p>
                 </div>
 
                 {/* Multi-Item Order Builder Control */}
-                <div className="mt-auto pt-2 border-t border-neutral-100 flex items-center justify-between gap-2">
+                <div className="mt-auto pt-1 flex items-center justify-between gap-2">
                   {qty === 0 ? (
                     <button
                       type="button"
                       onClick={() => increment(listing.id)}
-                      className="w-full inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-ug-navy bg-ug-navy/5 hover:bg-ug-navy/10 border border-ug-navy/15 transition-colors cursor-pointer active:scale-[0.98]"
+                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold text-[#141413] bg-white hover:bg-[#141413] hover:text-white border border-[#E7E3DA] transition-all duration-200 cursor-pointer active:scale-[0.98] shadow-2xs"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Add to enquiry</span>
                     </button>
                   ) : (
-                    <div className="w-full flex items-center justify-between gap-1 bg-ug-navy text-white rounded-lg p-1">
+                    <div className="w-full flex items-center justify-between gap-1 bg-[#141413] text-white rounded-full p-1 shadow-xs">
                       <button
                         type="button"
                         onClick={() => decrement(listing.id)}
                         aria-label={`Remove one ${listing.title}`}
-                        className="w-6 h-6 rounded-md bg-white/15 hover:bg-white/25 flex items-center justify-center transition-colors cursor-pointer"
+                        className="w-6 h-6 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition-colors cursor-pointer"
                       >
                         <Minus className="w-3 h-3" />
                       </button>
@@ -245,7 +243,7 @@ export function StorefrontOrderCatalog({
                         type="button"
                         onClick={() => increment(listing.id)}
                         aria-label={`Add one more ${listing.title}`}
-                        className="w-6 h-6 rounded-md bg-white/15 hover:bg-white/25 flex items-center justify-center transition-colors cursor-pointer"
+                        className="w-6 h-6 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition-colors cursor-pointer"
                       >
                         <Plus className="w-3 h-3" />
                       </button>
@@ -253,15 +251,15 @@ export function StorefrontOrderCatalog({
                   )}
                 </div>
               </div>
-            </div>
+            </article>
           );
         })}
       </div>
 
       {/* Floating WhatsApp Multi-Item Order Summary Bar */}
       {totalCount > 0 && (
-        <div className="fixed left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-full sm:max-w-xl bottom-[68px] sm:bottom-5 z-40">
-          <div className="bg-ug-navy text-white rounded-2xl shadow-xl border border-white/10 overflow-hidden">
+        <div className="fixed left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-full sm:max-w-xl bottom-[82px] sm:bottom-6 z-40 animate-scale-in">
+          <div className="bg-[#141413]/95 backdrop-blur-xl text-white rounded-3xl shadow-glass border border-white/15 overflow-hidden">
             {/* Expandable Order Line-Items */}
             {drawerOpen && (
               <div className="px-4 pt-3 pb-2 border-b border-white/10 max-h-52 overflow-y-auto space-y-2 bg-ug-navy-dark/50">
@@ -328,7 +326,7 @@ export function StorefrontOrderCatalog({
                 href={orderWhatsAppUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-[#128C7E] hover:bg-[#075E54] text-white transition-colors shadow-xs shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold bg-gradient-to-r from-[#0F8A68] to-[#0B6E52] hover:from-[#0B6E52] hover:to-[#075E54] text-white transition-all shadow-xs shrink-0"
               >
                 <MessageCircle className="w-4 h-4" />
                 <span>Order on WhatsApp</span>

@@ -10,7 +10,7 @@ interface SearchBarProps {
 }
 
 export function SearchBar({
-  placeholder = 'Search food, clothes, electronics in Jean Nelson AKA Hall...',
+  placeholder = 'Search jollof, vintage denim, chargers, room services...',
   className = '',
 }: SearchBarProps) {
   const router = useRouter();
@@ -44,25 +44,37 @@ export function SearchBar({
   };
 
   return (
-    <form onSubmit={handleSubmit} className={`relative w-full ${className}`}>
-      <div className="relative flex items-center">
-        <Search className="absolute left-3.5 w-4 h-4 text-neutral-400 pointer-events-none" strokeWidth={1.75} />
+    <form onSubmit={handleSubmit} className={`relative w-full group ${className}`}>
+      <div className="relative flex items-center rounded-full bg-white border border-[#E5E0D6] shadow-card focus-within:border-[#141413]/40 focus-within:ring-4 focus-within:ring-[#141413]/5 transition-all duration-200">
+        <Search
+          className="absolute left-4 w-4 h-4 text-[#8A847A] group-focus-within:text-[#141413] transition-colors duration-200 pointer-events-none"
+          strokeWidth={1.9}
+        />
         <input
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={placeholder}
-          className="w-full pl-10 pr-9 py-2.5 bg-white text-sm text-neutral-800 border border-neutral-200/80 rounded-xl placeholder:text-neutral-400 focus:outline-none focus:border-ug-navy focus:ring-1 focus:ring-ug-navy/15 transition-all shadow-2xs font-normal"
+          className="w-full bg-transparent pl-12 pr-28 py-3.5 text-sm text-[#141413] rounded-full placeholder:text-[#8A847A] focus:outline-none font-normal"
         />
-        {query && (
+        <div className="absolute right-1.5 flex items-center gap-1">
+          {query && (
+            <button
+              type="button"
+              onClick={handleClear}
+              aria-label="Clear search"
+              className="p-1.5 text-[#8A847A] hover:text-[#141413] hover:bg-[#F6F4EF] rounded-full transition-colors cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          )}
           <button
-            type="button"
-            onClick={handleClear}
-            className="absolute right-2.5 p-1 text-neutral-400 hover:text-neutral-600 rounded-md"
+            type="submit"
+            className="px-4 py-2 rounded-full text-xs font-semibold bg-[#141413] hover:bg-[#2A2926] text-white transition-all duration-200 active:scale-[0.97] cursor-pointer"
           >
-            <X className="w-3.5 h-3.5" />
+            Search
           </button>
-        )}
+        </div>
       </div>
     </form>
   );

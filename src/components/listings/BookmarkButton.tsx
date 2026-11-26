@@ -25,14 +25,13 @@ export function BookmarkButton({ listingId, className = '' }: BookmarkButtonProp
       onClick={handleClick}
       aria-label={saved ? 'Remove from saved items' : 'Save item'}
       aria-pressed={saved}
-      className={`w-7 h-7 rounded-full flex items-center justify-center border transition-all active:scale-95 cursor-pointer ${
+      className={`w-8 h-8 rounded-full flex items-center justify-center border transition-all duration-200 hover:scale-105 active:scale-90 cursor-pointer ${
         saved
-          ? 'bg-ug-navy text-white border-ug-navy shadow-xs'
-          : 'bg-white/90 backdrop-blur-xs text-neutral-600 border-neutral-200/80 hover:text-ug-navy'
+          ? 'bg-[#141413] text-white border-[#141413] shadow-sm'
+          : 'bg-white/88 backdrop-blur-md text-[#141413] border-white/70 hover:bg-white shadow-sm'
       } ${className}`}
     >
-      <Bookmark className="w-3.5 h-3.5" fill={saved ? 'currentColor' : 'none'} strokeWidth={1.75} />
+      <Bookmark className="w-3.5 h-3.5" fill={saved ? 'currentColor' : 'none'} strokeWidth={1.9} />
     </button>
   );
 }
-

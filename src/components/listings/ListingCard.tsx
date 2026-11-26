@@ -24,92 +24,77 @@ export function ListingCard({ listing, whatsappNumber }: ListingCardProps) {
     storeName: listing.seller_store_name,
   });
 
-  // Shorten hall display for compact mobile cards (e.g. "Jean Nelson AKA" instead of repeating "Hall")
   const locationLabel = listing.primary_pickup_spot
     ? listing.primary_pickup_spot.replace(/^Jean Nelson\s+/i, '')
     : listing.hall_name.replace(/\s+Hall$/i, '');
   const featured = isFeaturedActive(listing.is_featured, listing.featured_until);
   const storeDotClass =
     listing.store_status === 'CLOSED'
-      ? 'bg-neutral-300'
+      ? 'bg-neutral-400'
       : listing.store_status === 'PRE_ORDER'
         ? 'bg-amber-500'
         : 'bg-emerald-500';
 
   return (
-    <div
-      className={`group flex flex-col bg-white border rounded-xl overflow-hidden hover:border-neutral-300 transition-all duration-150 shadow-2xs ${
-        featured ? 'border-amber-200/90' : 'border-neutral-200/80'
-      }`}
-    >
-      {/* Thumbnail Container */}
-      <Link href={`/listings/${listing.slug}`} className="relative block aspect-square bg-[#F7F7F7] overflow-hidden">
+    <article className="group flex flex-col">
+      {/* Photography-First Container */}
+      <Link
+        href={`/listings/${listing.slug}`}
+        className={`relative block aspect-[4/5] rounded-[22px] bg-[#EAE6DD] overflow-hidden shadow-card group-hover:shadow-card-hover transition-all duration-300 ease-out ring-1 ${
+          featured ? 'ring-amber-300/80' : 'ring-black/[0.05]'
+        }`}
+      >
         {listing.primary_image_path ? (
-          <Image
-            src={listing.primary_image_path}
-            alt={listing.title}
-            fill
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            className="object-cover group-hover:scale-[1.02] transition-transform duration-200"
-          />
+          <>
+            <Image
+              src={listing.primary_image_path}
+              alt={listing.title}
+              fill
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+              className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+            />
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/35 via-black/10 to-transparent opacity-70 group-hover:opacity-90 transition-opacity duration-300" />
+          </>
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center text-neutral-400 bg-neutral-50/50 p-2 text-center select-none">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-white border border-neutral-200/60 flex items-center justify-center text-neutral-500 mb-1 shadow-2xs">
-              <CategoryIcon slug={listing.category_slug} className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-neutral-500" />
+          <div className="w-full h-full flex flex-col items-center justify-center text-[#8A847A] bg-[#EFECE4] p-3 text-center select-none">
+            <div className="w-10 h-10 rounded-full bg-white border border-[#E7E3DA] flex items-center justify-center mb-1.5 shadow-2xs">
+              <CategoryIcon slug={listing.category_slug} className="w-4 h-4 text-[#57534E]" />
             </div>
-            <span className="text-[9px] sm:text-[10px] uppercase tracking-wider text-neutral-400 font-medium truncate max-w-[90%]">
+            <span className="text-[10px] uppercase tracking-wider text-[#57534E] font-semibold truncate max-w-[90%]">
               {listing.category_name}
             </span>
           </div>
         )}
 
-        {/* Status Badge & Save Button */}
-        <div className="absolute top-1.5 left-1.5 sm:top-2 sm:left-2 z-10 flex flex-wrap items-center gap-1">
+        {/* Top Floating Status & Bookmark */}
+        <div className="absolute top-2.5 left-2.5 z-10 flex flex-wrap items-center gap-1.5">
           <StatusBadge status={listing.availability_status} />
           {featured && (
-            <span className="inline-flex items-center gap-0.5 text-[9px] sm:text-[10px] font-semibold text-amber-800 bg-amber-50/95 border border-amber-200/80 px-1.5 py-0.5 rounded-full shadow-2xs">
+            <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-amber-950 bg-amber-100/95 backdrop-blur-md border border-amber-200/80 px-2 py-0.5 rounded-full shadow-sm">
               <Sparkles className="w-2.5 h-2.5 text-amber-600" />
               <span>Featured</span>
             </span>
           )}
         </div>
-        <div className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 z-10">
+        <div className="absolute top-2.5 right-2.5 z-10">
           <BookmarkButton listingId={listing.id} />
+        </div>
+
+        {/* Bottom Location Pill */}
+        <div className="absolute bottom-2.5 left-2.5 z-10 max-w-[85%]">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-medium bg-white/88 backdrop-blur-md text-[#141413] shadow-sm">
+            <MapPin className="w-2.5 h-2.5 text-[#0F7A5A] shrink-0" />
+            <span className="truncate">{locationLabel}</span>
+          </span>
         </div>
       </Link>
 
-      {/* Content */}
-      <div className="flex-1 flex flex-col p-2.5 sm:p-3.5 min-w-0">
-        {/* Category tag & Hall with guaranteed non-overflow flex */}
-        <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-neutral-400 mb-1 gap-1 min-w-0">
-          <span className="font-normal text-neutral-500 truncate flex-1 min-w-0">
-            {listing.category_name}
-          </span>
-          <span className="inline-flex items-center gap-0.5 text-neutral-400 shrink-0 text-[10px]">
-            <MapPin className="w-2.5 h-2.5 text-neutral-400 shrink-0" />
-            <span className="truncate max-w-[72px] sm:max-w-[95px]">{locationLabel}</span>
-          </span>
-        </div>
-
-        {/* Title */}
-        <Link href={`/listings/${listing.slug}`} className="block">
-          <h3 className="font-medium text-neutral-900 text-xs sm:text-sm line-clamp-2 leading-tight min-h-[2rem] sm:min-h-[2.3rem] group-hover:text-ug-navy transition-colors">
-            {listing.title}
-          </h3>
-        </Link>
-
-        {/* Price */}
-        <div className="mt-1.5 mb-2.5">
-          <p className="text-sm sm:text-[15px] font-semibold text-emerald-700 tracking-tight">
-            {formatPrice(listing.price, listing.currency, listing.price_negotiable)}
-          </p>
-        </div>
-
-        {/* Seller Info & WhatsApp CTA */}
-        <div className="mt-auto pt-2 border-t border-neutral-100 flex items-center justify-between gap-2 min-w-0">
+      {/* Airy Editorial Info Stack */}
+      <div className="pt-3 px-0.5 flex-1 flex flex-col space-y-1.5 min-w-0">
+        <div className="flex items-center justify-between gap-2 text-[11px] text-[#8A847A] min-w-0">
           <Link
             href={`/store/${listing.storefront_slug}`}
-            className="text-[11px] text-neutral-500 hover:text-ug-navy font-normal inline-flex items-center gap-1.5 min-w-0 flex-1 transition-colors"
+            className="inline-flex items-center gap-1.5 font-medium text-[#57534E] hover:text-[#141413] truncate min-w-0 transition-colors"
           >
             <span
               className={`w-1.5 h-1.5 rounded-full shrink-0 ${storeDotClass}`}
@@ -123,16 +108,31 @@ export function ListingCard({ listing, whatsappNumber }: ListingCardProps) {
             />
             <span className="truncate">{listing.seller_store_name}</span>
           </Link>
+          <span className="text-[10px] uppercase tracking-wider font-medium text-[#8A847A] shrink-0 hidden sm:inline">
+            {listing.category_name.split('&')[0].trim()}
+          </span>
+        </div>
+
+        <Link href={`/listings/${listing.slug}`} className="block">
+          <h3 className="font-semibold text-[#141413] text-xs sm:text-sm line-clamp-2 leading-snug min-h-[2.1rem] sm:min-h-[2.45rem] group-hover:text-[#0F7A5A] transition-colors">
+            {listing.title}
+          </h3>
+        </Link>
+
+        <div className="mt-auto pt-1 flex items-center justify-between gap-2">
+          <p className="font-display text-base sm:text-lg font-bold text-[#141413] tracking-tight tabular-nums truncate">
+            {formatPrice(listing.price, listing.currency, listing.price_negotiable)}
+          </p>
 
           <WhatsAppContactButton
             listingId={listing.id}
             whatsappUrl={whatsappUrl}
             size="sm"
             label="Chat"
-            className="shrink-0 active:scale-[0.98] transition-transform"
+            className="shrink-0"
           />
         </div>
       </div>
-    </div>
+    </article>
   );
 }

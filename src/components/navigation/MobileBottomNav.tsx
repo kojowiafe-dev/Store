@@ -70,10 +70,10 @@ export function MobileBottomNav({ isAuthenticated = false }: MobileBottomNavProp
   return (
     <nav
       aria-label="Mobile navigation"
-      className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-neutral-200/80 px-3 py-2 shadow-xs"
-      style={{ paddingBottom: 'max(0.5rem, env(safe-area-inset-bottom))' }}
+      className="sm:hidden fixed bottom-0 left-0 right-0 z-40 px-4 pointer-events-none"
+      style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
     >
-      <div className="flex items-center justify-around max-w-sm mx-auto">
+      <div className="pointer-events-auto flex items-center justify-around max-w-sm mx-auto bg-[#141413]/92 text-white backdrop-blur-xl border border-white/10 rounded-full px-2.5 py-1.5 shadow-glass">
         {navItems.map((item) => {
           const Icon = item.icon;
           return (
@@ -81,20 +81,20 @@ export function MobileBottomNav({ isAuthenticated = false }: MobileBottomNavProp
               key={item.href}
               href={item.href}
               className={cn(
-                'flex flex-col items-center justify-center py-1 px-2.5 min-w-[60px] rounded-lg transition-colors select-none',
+                'flex items-center justify-center gap-1.5 py-2 px-3.5 rounded-full transition-all duration-200 select-none active:scale-95',
                 item.isActive
-                  ? 'text-ug-navy font-medium'
-                  : 'text-neutral-400 hover:text-neutral-700 font-normal'
+                  ? 'bg-white text-[#141413] font-semibold shadow-sm'
+                  : 'text-white/70 hover:text-white font-medium'
               )}
             >
               <Icon
                 className={cn(
-                  'w-5 h-5 mb-0.5',
-                  item.isActive ? 'text-ug-navy' : 'text-neutral-400'
+                  'w-4 h-4 shrink-0 transition-transform duration-200',
+                  item.isActive ? 'text-[#141413]' : 'text-white/70'
                 )}
-                strokeWidth={item.isActive ? 2 : 1.5}
+                strokeWidth={item.isActive ? 2.1 : 1.75}
               />
-              <span className="text-[10px] tracking-tight">{item.label}</span>
+              <span className="text-[11px] tracking-tight">{item.label}</span>
             </Link>
           );
         })}

@@ -83,7 +83,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               <div
                 key={item.id}
                 role="alert"
-                className={`pointer-events-auto flex items-start gap-2.5 p-3.5 rounded-xl border shadow-lg text-xs leading-relaxed ${styles}`}
+                className={`pointer-events-auto animate-scale-in flex items-start gap-2.5 p-3.5 rounded-2xl border backdrop-blur-md shadow-glass text-xs leading-relaxed ${styles}`}
               >
                 {item.variant === 'error' && (
                   <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />

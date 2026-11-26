@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, Lock } from 'lucide-react';
 
 interface PasswordInputProps {
   value: string;
@@ -11,6 +11,7 @@ interface PasswordInputProps {
   required?: boolean;
   autoComplete?: string;
   id?: string;
+  showIcon?: boolean;
 }
 
 export function PasswordInput({
@@ -21,11 +22,18 @@ export function PasswordInput({
   required = true,
   autoComplete,
   id,
+  showIcon = true,
 }: PasswordInputProps) {
   const [visible, setVisible] = useState(false);
 
   return (
-    <div className="relative flex items-center">
+    <div className="relative flex items-center group">
+      {showIcon && (
+        <Lock
+          className="absolute left-3.5 w-4 h-4 text-[#8A847A] group-focus-within:text-[#141413] transition-colors pointer-events-none"
+          strokeWidth={1.75}
+        />
+      )}
       <input
         id={id}
         type={visible ? 'text' : 'password'}
@@ -35,7 +43,9 @@ export function PasswordInput({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full text-xs sm:text-sm pl-3.5 pr-20 py-2.5 rounded-xl border border-neutral-200/90 focus:outline-none focus:border-ug-navy focus:ring-1 focus:ring-ug-navy/15 transition-all shadow-2xs font-normal placeholder:text-neutral-400 [&::-ms-reveal]:hidden [&::-ms-clear]:hidden"
+        className={`w-full text-xs sm:text-sm ${
+          showIcon ? 'pl-10' : 'pl-3.5'
+        } pr-20 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413] focus:ring-4 focus:ring-[#141413]/5 transition-all font-normal placeholder:text-[#8A847A] [&::-ms-reveal]:hidden [&::-ms-clear]:hidden`}
       />
       <button
         type="button"
@@ -43,16 +53,16 @@ export function PasswordInput({
         onClick={() => setVisible((prev) => !prev)}
         aria-label={visible ? 'Hide password' : 'Show password'}
         aria-pressed={visible}
-        className="absolute right-2 z-10 inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium text-neutral-600 hover:text-ug-navy bg-neutral-100/90 hover:bg-neutral-200/70 transition-colors cursor-pointer select-none"
+        className="absolute right-2 z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white border border-[#E7E3DA] hover:border-[#141413]/30 text-[#57534E] hover:text-[#141413] transition-colors cursor-pointer select-none shadow-2xs"
       >
         {visible ? (
           <>
-            <EyeOff className="w-3.5 h-3.5" />
+            <EyeOff className="w-3 h-3" />
             <span>Hide</span>
           </>
         ) : (
           <>
-            <Eye className="w-3.5 h-3.5" />
+            <Eye className="w-3 h-3" />
             <span>Show</span>
           </>
         )}

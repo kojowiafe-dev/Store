@@ -367,11 +367,11 @@ export function StatusFlyerModal({
 
       {open && (
         <div
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in"
           onClick={() => setOpen(false)}
         >
           <div
-            className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-neutral-200/80 space-y-4"
+            className="bg-white rounded-3xl max-w-sm w-full p-5 shadow-glass border border-neutral-200/80 space-y-4 animate-scale-in"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}

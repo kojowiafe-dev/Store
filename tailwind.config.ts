@@ -9,16 +9,53 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['var(--font-outfit)', 'system-ui', '-apple-system', 'sans-serif'],
+        sans: ['var(--font-sans)', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['var(--font-display)', 'var(--font-sans)', 'system-ui', 'sans-serif'],
+        serif: ['Georgia', 'Cambria', '"Times New Roman"', 'serif'],
       },
       boxShadow: {
-        '2xs': '0 1px 2px 0 rgb(0 0 0 / 0.03)',
-        xs: '0 1px 2px 0 rgb(0 0 0 / 0.05)',
+        '2xs': '0 1px 2px 0 rgb(20 20 19 / 0.03)',
+        xs: '0 1px 2px 0 rgb(20 20 19 / 0.05)',
+        card: '0 2px 12px -2px rgb(20 20 19 / 0.05), 0 1px 3px -1px rgb(20 20 19 / 0.04)',
+        'card-hover': '0 18px 34px -12px rgb(20 20 19 / 0.14), 0 4px 12px -4px rgb(20 20 19 / 0.06)',
+        glass: '0 12px 32px rgb(20 20 19 / 0.12)',
+        float: '0 20px 44px -16px rgb(20 20 19 / 0.18)',
+      },
+      keyframes: {
+        'fade-up': {
+          '0%': { opacity: '0', transform: 'translateY(10px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        'fade-in': {
+          '0%': { opacity: '0' },
+          '100%': { opacity: '1' },
+        },
+        'scale-in': {
+          '0%': { opacity: '0', transform: 'scale(0.96) translateY(6px)' },
+          '100%': { opacity: '1', transform: 'scale(1) translateY(0)' },
+        },
+        'float-slow': {
+          '0%, 100%': { transform: 'translateY(0px)' },
+          '50%': { transform: 'translateY(-6px)' },
+        },
+      },
+      animation: {
+        'fade-up': 'fade-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) both',
+        'fade-in': 'fade-in 0.25s ease-out both',
+        'scale-in': 'scale-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) both',
+        'float-slow': 'float-slow 6s ease-in-out infinite',
       },
       backdropBlur: {
         xs: '2px',
       },
       colors: {
+        canvas: '#F6F4EF',
+        'stone-border': '#E7E3DA',
+        ink: {
+          DEFAULT: '#141413',
+          muted: '#57534E',
+          subtle: '#8A847A',
+        },
         ug: {
           navy: '#001F3F',
           'navy-light': '#002E5D',

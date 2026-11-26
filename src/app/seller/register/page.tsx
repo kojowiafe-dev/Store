@@ -3,11 +3,27 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Store, AlertCircle, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import {
+  Store,
+  AlertCircle,
+  CheckCircle2,
+  ArrowRight,
+  Phone,
+  Mail,
+  AtSign,
+  GraduationCap,
+} from 'lucide-react';
 import { registerSellerAccount } from '@/actions/auth.actions';
-import { getErrorMessage } from '@/lib/constants';
+import { getErrorMessage, isUgStudentEmail } from '@/lib/constants';
+import {
+  AuthSplitShell,
+  LiveStorefrontPreviewCard,
+} from '@/components/auth/AuthSplitShell';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { useToast } from '@/components/ui/Toast';
+
+const REGISTER_HERO_IMAGE =
+  'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=900&q=80';
 
 export default function SellerRegisterPage() {
   const router = useRouter();
@@ -102,50 +118,67 @@ export default function SellerRegisterPage() {
     }
   };
 
+  const ugEmailDetected = isUgStudentEmail(email);
+
   if (isSuccess) {
     return (
-      <div className="min-h-[75vh] flex flex-col justify-center max-w-sm mx-auto px-4 py-6">
-        <div className="bg-white border border-neutral-200/80 rounded-2xl p-6 sm:p-7 text-center shadow-2xs">
-          <div className="w-11 h-11 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-3">
-            <CheckCircle2 className="w-6 h-6" />
-          </div>
-          <h2 className="text-base font-semibold text-neutral-900 mb-1.5">
-            Storefront Registered
-          </h2>
-          <p className="text-xs text-neutral-600 leading-relaxed mb-4 font-normal">
-            <span className="font-medium text-neutral-900">{storeName}</span> has been registered in{' '}
-            <span className="font-medium text-neutral-900">Jean Nelson AKA Hall</span> for{' '}
-            <span className="font-medium text-neutral-800">{email.trim()}</span>.
-          </p>
-          <div className="p-3 bg-neutral-50 rounded-xl text-xs text-neutral-500 mb-5 text-left border border-neutral-200/70 font-normal leading-relaxed">
-            <span className="font-medium text-neutral-700 block mb-0.5">What happens next?</span>
-            Your storefront link is <span className="font-mono text-neutral-700">/store/{storefrontSlug}</span>. Once the hall coordinator approves your store, your listings go live to all buyers.
+      <div className="min-h-[75vh] flex flex-col justify-center max-w-md mx-auto px-4 py-8 animate-fade-up">
+        <div className="surface-card overflow-hidden">
+          <div className="hero-mesh text-white p-6 text-center space-y-2">
+            <div className="w-12 h-12 rounded-full bg-white/15 backdrop-blur-md text-emerald-300 flex items-center justify-center mx-auto">
+              <CheckCircle2 className="w-6 h-6" />
+            </div>
+            <h2 className="font-display text-2xl font-bold tracking-tight">
+              Storefront Registered
+            </h2>
+            <p className="text-xs text-white/80">
+              Welcome to Campus Store, {storeName}
+            </p>
           </div>
 
-          <div className="space-y-2">
-            {autoSignedIn ? (
-              <>
-                <Link
-                  href="/seller"
-                  className="inline-flex w-full justify-center py-2.5 rounded-xl text-xs font-medium text-white bg-ug-navy hover:bg-ug-navy-light transition-colors"
-                >
-                  Go to Seller Dashboard
-                </Link>
+          <div className="p-6 sm:p-7 space-y-5 text-center">
+            <p className="text-xs sm:text-sm text-[#57534E] leading-relaxed font-normal">
+              <span className="font-semibold text-[#141413]">{storeName}</span> has been registered in{' '}
+              <span className="font-semibold text-[#141413]">Jean Nelson AKA Hall</span> for{' '}
+              <span className="font-medium text-[#141413]">{email.trim()}</span>.
+            </p>
+
+            <div className="p-4 bg-[#F6F4EF] rounded-2xl text-xs text-[#57534E] text-left border border-[#E7E3DA] font-normal leading-relaxed space-y-1">
+              <span className="font-semibold text-[#141413] block">What happens next?</span>
+              <p>
+                Your storefront link is{' '}
+                <span className="font-mono font-semibold text-[#141413]">
+                  /store/{storefrontSlug}
+                </span>
+                . Once the hall coordinator approves your store, your listings go live to all buyers.
+              </p>
+            </div>
+
+            <div className="space-y-2.5">
+              {autoSignedIn ? (
+                <>
+                  <Link
+                    href="/seller"
+                    className="inline-flex w-full justify-center py-3 rounded-full text-xs sm:text-sm font-semibold text-white bg-[#141413] hover:bg-[#2A2926] transition-colors"
+                  >
+                    Go to Seller Dashboard
+                  </Link>
+                  <Link
+                    href="/seller/login"
+                    className="inline-flex w-full justify-center py-2.5 rounded-full text-xs font-medium text-[#57534E] hover:text-[#141413] border border-[#E7E3DA] hover:bg-[#F6F4EF] transition-colors"
+                  >
+                    Seller Login
+                  </Link>
+                </>
+              ) : (
                 <Link
                   href="/seller/login"
-                  className="inline-flex w-full justify-center py-2 rounded-xl text-xs font-medium text-neutral-600 hover:text-neutral-900 border border-neutral-200/80 hover:bg-neutral-50 transition-colors"
+                  className="inline-flex w-full justify-center py-3 rounded-full text-xs sm:text-sm font-semibold text-white bg-[#141413] hover:bg-[#2A2926] transition-colors"
                 >
-                  Seller Login
+                  Go to Seller Login
                 </Link>
-              </>
-            ) : (
-              <Link
-                href="/seller/login"
-                className="inline-flex w-full justify-center py-2.5 rounded-xl text-xs font-medium text-white bg-ug-navy hover:bg-ug-navy-light transition-colors"
-              >
-                Go to Seller Login
-              </Link>
-            )}
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -153,154 +186,218 @@ export default function SellerRegisterPage() {
   }
 
   return (
-    <div className="min-h-[75vh] flex flex-col justify-center max-w-md mx-auto px-4 py-6">
-      <Link
-        href="/"
-        className="inline-flex items-center gap-1.5 text-xs text-neutral-400 hover:text-neutral-700 mb-5 transition-colors font-normal"
-      >
-        <ArrowLeft className="w-3.5 h-3.5" />
-        <span>Back to Campus Store</span>
-      </Link>
-
-      <div className="bg-white border border-neutral-200/80 rounded-2xl p-6 sm:p-7 shadow-2xs">
-        <div className="text-center mb-5">
-          <div className="w-10 h-10 rounded-xl bg-ug-navy text-white flex items-center justify-center mx-auto mb-2.5 shadow-2xs">
-            <Store className="w-5 h-5 text-white" strokeWidth={1.75} />
-          </div>
-          <h1 className="text-lg font-semibold text-neutral-900">Open Your Storefront</h1>
-          <p className="text-xs text-neutral-400 mt-0.5 font-normal">
-            Pilot launch: Jean Nelson AKA Hall student sellers
+    <AuthSplitShell
+      mode="register"
+      eyebrow="2-Minute Storefront Launch"
+      headline={
+        <>
+          Turn your hall hustle into a{' '}
+          <span className="font-serif italic font-normal text-emerald-300">
+            verified
+          </span>{' '}
+          storefront.
+        </>
+      }
+      subtitle="Create your clean campus catalog, share your link in hall WhatsApp groups, and receive structured student orders."
+      heroImageUrl={REGISTER_HERO_IMAGE}
+      heroImageAlt="Campus food and fashion storefront preview"
+      visualCard={
+        <LiveStorefrontPreviewCard
+          storeName={storeName}
+          storefrontSlug={storefrontSlug}
+          email={email}
+          storeDescription={storeDescription}
+        />
+      }
+      highlights={[
+        {
+          title: 'Personal Storefront Link',
+          description: 'Share /store/your-name across hall groups and Status.',
+        },
+        {
+          title: 'Multi-Item Order Builder',
+          description: 'Buyers send clean itemized WhatsApp orders with GH₵ totals.',
+        },
+        {
+          title: 'UG Student Verified Badge',
+          description: 'Automatic badge when you register with @st.ug.edu.gh.',
+        },
+      ]}
+    >
+      <div className="space-y-5">
+        <div className="space-y-1">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#141413]">
+            Open Your Storefront
+          </h1>
+          <p className="text-xs sm:text-sm text-[#57534E] font-normal">
+            Pilot launch for Jean Nelson AKA Hall student sellers.
           </p>
         </div>
 
         {errorMessage && (
-          <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200/80 flex items-start gap-2 text-xs text-rose-700">
-            <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+          <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200/80 flex items-start gap-2.5 text-xs text-rose-700">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{errorMessage}</span>
           </div>
         )}
 
-        <form onSubmit={handleRegister} className="space-y-3.5">
-          <div>
-            <label className="block text-xs font-medium text-neutral-700 mb-1">
-              Store Name <span className="text-rose-500">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              value={storeName}
-              onChange={(e) => handleStoreNameChange(e.target.value)}
-              placeholder="e.g. Ama's Kitchen or Legon Tech"
-              className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-neutral-200/90 focus:outline-none focus:border-ug-navy focus:ring-1 focus:ring-ug-navy/15 transition-all shadow-2xs font-normal placeholder:text-neutral-400"
-            />
+        <form onSubmit={handleRegister} className="space-y-4">
+          {/* Row 1: Store Name + WhatsApp */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="block text-xs font-semibold text-[#141413] mb-1.5">
+                Store Name <span className="text-rose-500">*</span>
+              </label>
+              <div className="relative flex items-center group">
+                <Store
+                  className="absolute left-3.5 w-4 h-4 text-[#8A847A] group-focus-within:text-[#141413] transition-colors pointer-events-none"
+                  strokeWidth={1.75}
+                />
+                <input
+                  type="text"
+                  required
+                  value={storeName}
+                  onChange={(e) => handleStoreNameChange(e.target.value)}
+                  placeholder="e.g. Ama's Kitchen"
+                  className="w-full text-xs sm:text-sm pl-10 pr-3.5 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413] focus:ring-4 focus:ring-[#141413]/5 transition-all font-normal placeholder:text-[#8A847A]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#141413] mb-1.5">
+                WhatsApp Number <span className="text-rose-500">*</span>
+              </label>
+              <div className="relative flex items-center group">
+                <Phone
+                  className="absolute left-3.5 w-4 h-4 text-[#8A847A] group-focus-within:text-[#141413] transition-colors pointer-events-none"
+                  strokeWidth={1.75}
+                />
+                <input
+                  type="tel"
+                  required
+                  value={whatsappNumber}
+                  onChange={(e) => setWhatsappNumber(e.target.value)}
+                  placeholder="+233501234567 or 0501234567"
+                  className="w-full text-xs sm:text-sm pl-10 pr-3.5 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413] focus:ring-4 focus:ring-[#141413]/5 transition-all font-normal placeholder:text-[#8A847A]"
+                />
+              </div>
+            </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-medium text-neutral-700 mb-1">
-              Store URL Handle <span className="text-rose-500">*</span>
-            </label>
-            <div className="flex items-center text-xs text-neutral-500 bg-neutral-50/70 rounded-xl border border-neutral-200/90 px-3.5 py-2.5 focus-within:border-ug-navy focus-within:ring-1 focus-within:ring-ug-navy/15">
-              <span className="shrink-0 font-mono text-neutral-400">campusstore.ug/store/</span>
+          {/* Row 2: Store Handle + Hall */}
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
+            <div className="sm:col-span-7">
+              <label className="block text-xs font-semibold text-[#141413] mb-1.5">
+                Store URL Handle <span className="text-rose-500">*</span>
+              </label>
+              <div className="flex items-center text-xs text-[#57534E] bg-[#F6F4EF]/60 rounded-xl border border-[#E2DDD3] px-3 py-2.5 focus-within:bg-white focus-within:border-[#141413] focus-within:ring-4 focus-within:ring-[#141413]/5 transition-all">
+                <AtSign className="w-3.5 h-3.5 text-[#8A847A] mr-1.5 shrink-0" />
+                <span className="shrink-0 font-mono text-[#8A847A]">/store/</span>
+                <input
+                  type="text"
+                  required
+                  value={storefrontSlug}
+                  onChange={(e) =>
+                    setStorefrontSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))
+                  }
+                  placeholder="amas-kitchen"
+                  className="w-full bg-transparent text-[#141413] text-xs font-semibold focus:outline-none ml-0.5"
+                />
+              </div>
+            </div>
+
+            <div className="sm:col-span-5">
+              <label className="block text-xs font-semibold text-[#141413] mb-1.5">
+                Campus Hall
+              </label>
               <input
                 type="text"
-                required
-                value={storefrontSlug}
-                onChange={(e) => setStorefrontSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
-                className="w-full bg-transparent text-neutral-800 text-xs font-medium focus:outline-none ml-0.5"
+                disabled
+                value="Jean Nelson AKA Hall"
+                className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#E7E3DA] bg-[#F6F4EF] text-[#57534E] font-medium cursor-not-allowed"
               />
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-medium text-neutral-700 mb-1">
-              Hall of Residence
-            </label>
-            <input
-              type="text"
-              disabled
-              value="Jean Nelson AKA Hall (Pilot)"
-              className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-500 font-normal cursor-not-allowed"
-            />
+          {/* Row 3: Email + Password */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="block text-xs font-semibold text-[#141413] mb-1.5">
+                Student Email <span className="text-rose-500">*</span>
+              </label>
+              <div className="relative flex items-center group">
+                <Mail
+                  className="absolute left-3.5 w-4 h-4 text-[#8A847A] group-focus-within:text-[#141413] transition-colors pointer-events-none"
+                  strokeWidth={1.75}
+                />
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="kwame@st.ug.edu.gh"
+                  className="w-full text-xs sm:text-sm pl-10 pr-3.5 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413] focus:ring-4 focus:ring-[#141413]/5 transition-all font-normal placeholder:text-[#8A847A]"
+                />
+              </div>
+              {ugEmailDetected && (
+                <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[#0F7A5A]">
+                  <GraduationCap className="w-3.5 h-3.5" />
+                  <span>UG Student Verified badge unlocked</span>
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#141413] mb-1.5">
+                Password <span className="text-rose-500">*</span>
+              </label>
+              <PasswordInput
+                id="register-password"
+                value={password}
+                onChange={setPassword}
+                minLength={8}
+                placeholder="Min 8 characters"
+                autoComplete="new-password"
+              />
+            </div>
           </div>
 
+          {/* Store Bio */}
           <div>
-            <label className="block text-xs font-medium text-neutral-700 mb-1">
-              WhatsApp Contact Number <span className="text-rose-500">*</span>
-            </label>
-            <input
-              type="tel"
-              required
-              value={whatsappNumber}
-              onChange={(e) => setWhatsappNumber(e.target.value)}
-              placeholder="+233501234567 or 0501234567"
-              className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-neutral-200/90 focus:outline-none focus:border-ug-navy focus:ring-1 focus:ring-ug-navy/15 transition-all shadow-2xs font-normal placeholder:text-neutral-400"
-            />
-            <p className="text-[11px] text-neutral-400 mt-1 font-normal">
-              Enter +233... or local 050... format. Buyers will message you here.
-            </p>
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-neutral-700 mb-1">
-              Student Email <span className="text-rose-500">*</span>
-            </label>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="e.g. kwame@st.ug.edu.gh"
-              className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-neutral-200/90 focus:outline-none focus:border-ug-navy focus:ring-1 focus:ring-ug-navy/15 transition-all shadow-2xs font-normal placeholder:text-neutral-400"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-neutral-700 mb-1">
-              Password <span className="text-rose-500">*</span>
-            </label>
-            <PasswordInput
-              id="register-password"
-              value={password}
-              onChange={setPassword}
-              minLength={8}
-              placeholder="Minimum 8 characters"
-              autoComplete="new-password"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-neutral-700 mb-1">
-              Store Bio (Optional)
+            <label className="block text-xs font-semibold text-[#141413] mb-1.5">
+              Store Bio <span className="text-[#8A847A] font-normal">(Optional)</span>
             </label>
             <textarea
               rows={2}
               maxLength={500}
               value={storeDescription}
               onChange={(e) => setStoreDescription(e.target.value)}
-              placeholder="Describe your offerings and pickup spots in Jean Nelson AKA Hall..."
-              className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-neutral-200/90 focus:outline-none focus:border-ug-navy focus:ring-1 focus:ring-ug-navy/15 transition-all shadow-2xs resize-none font-normal placeholder:text-neutral-400"
+              placeholder="Describe what you sell, pickup spots in Jean Nelson AKA Hall, or order hours..."
+              className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413] focus:ring-4 focus:ring-[#141413]/5 transition-all resize-none font-normal placeholder:text-[#8A847A]"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 rounded-xl text-xs sm:text-sm font-medium text-white bg-ug-navy hover:bg-ug-navy-light transition-colors shadow-xs disabled:opacity-50 cursor-pointer mt-1"
+            className="group w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-full text-xs sm:text-sm font-semibold text-white bg-[#141413] hover:bg-[#2A2926] transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] shadow-xs disabled:opacity-50 cursor-pointer"
           >
-            {loading ? 'Creating Storefront...' : 'Register Storefront'}
+            <span>{loading ? 'Creating Storefront...' : 'Launch My Storefront'}</span>
+            <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
           </button>
         </form>
 
-        <div className="mt-5 pt-4 border-t border-neutral-100 text-center text-xs text-neutral-500 font-normal">
+        <div className="pt-3 border-t border-[#E7E3DA] text-center text-xs text-[#57534E] font-normal">
           <span>Already registered? </span>
           <Link
             href="/seller/login"
-            className="font-medium text-ug-navy hover:underline"
+            className="font-semibold text-[#141413] hover:underline"
           >
-            Sign in
+            Sign in to your dashboard
           </Link>
         </div>
       </div>
-    </div>
+    </AuthSplitShell>
   );
 }
