@@ -1,12 +1,24 @@
-import { PILOT_HALL } from '@/lib/constants';
-import { sanitizeHallSlug } from '@/lib/ad-lifecycle';
+import { PILOT_HALL } from './constants.ts';
+import { sanitizeHallSlug } from './ad-lifecycle.ts';
 import type {
   AdCampaignStatus,
   AdTargetType,
+  AdminRole,
   ListingAvailabilityStatus,
   ReportReason,
   ReportStatus,
 } from '@/types/database.types';
+
+export interface DemoAdminMember {
+  id: string;
+  email: string;
+  display_name: string;
+  whatsapp_number: string;
+  role: AdminRole;
+  password: string;
+  is_primary?: boolean;
+  created_at: string;
+}
 
 export interface DemoHall {
   id: string;
@@ -94,6 +106,7 @@ interface AdminDemoState {
   listings: DemoListing[];
   campaigns: DemoAdCampaign[];
   reports: DemoReport[];
+  admins: DemoAdminMember[];
   whatsappTaps: number;
 }
 
@@ -359,6 +372,28 @@ function createInitialState(): AdminDemoState {
       },
     ],
     whatsappTaps: 42,
+    admins: [
+      {
+        id: 'admin-super-primary',
+        email: (process.env.ADMIN_PORTAL_EMAIL ?? 'admin@campusstore.ug').trim().toLowerCase(),
+        display_name: 'Campus Store Super Admin',
+        whatsapp_number: process.env.NEXT_PUBLIC_ADMIN_WHATSAPP ?? '+233240000000',
+        role: 'super_admin',
+        password: process.env.ADMIN_PORTAL_PASSWORD ?? 'CampusAdmin#2026',
+        is_primary: true,
+        created_at: new Date(now - 30 * DAY_MS).toISOString(),
+      },
+      {
+        id: 'admin-hall-coord-1',
+        email: 'coordinator@campusstore.ug',
+        display_name: 'Jean Nelson Hall Coordinator',
+        whatsapp_number: '+233501234500',
+        role: 'admin',
+        password: 'HallCoord#2026',
+        is_primary: false,
+        created_at: new Date(now - 10 * DAY_MS).toISOString(),
+      },
+    ],
   };
 }
 
@@ -460,4 +495,18 @@ export function createDemoHall(input: { name: string; slug?: string; isActive?: 
   };
   state.halls.unshift(hall);
   return { hall };
+}
+
+export function verifyDemoAdminCredentials(
+  email: string,
+  password: string
+): DemoAdminMember | null {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized || !password) return null;
+  const state = getAdminDemoState();
+  return (
+    state.admins.find(
+      (a) => a.email.trim().toLowerCase() === normalized && a.password === password
+    ) ?? null
+  );
 }

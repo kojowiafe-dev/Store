@@ -14,12 +14,23 @@ import { sanitizeHallSlug } from '@/lib/ad-lifecycle';
 import { getErrorMessage, isSupabaseConfigured, PILOT_HALL } from '@/lib/constants';
 import { executeListingExpirySweep, type ExpirySweepResult } from '@/lib/cron-expiry';
 import type { ActionResult } from '@/types/api.types';
-import type { AdTargetType } from '@/types/database.types';
+import type { AdTargetType, AdminRole } from '@/types/database.types';
 
 const UG_UNIVERSITY_ID = '00000000-0000-0000-0000-000000000001';
 
 function isLiveAdminBackendReady(): boolean {
   return isSupabaseConfigured() && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+}
+
+function normalizeGhanaPhone(raw: string): string {
+  const cleaned = raw.replace(/[\s\-()]/g, '').trim();
+  if (/^0\d{9}$/.test(cleaned)) {
+    return `+233${cleaned.slice(1)}`;
+  }
+  if (/^233\d{9}$/.test(cleaned)) {
+    return `+${cleaned}`;
+  }
+  return cleaned;
 }
 
 function revalidateAllAdminAndPublic() {
@@ -29,11 +40,12 @@ function revalidateAllAdminAndPublic() {
   revalidatePath('/admin/sellers');
   revalidatePath('/admin/listings');
   revalidatePath('/admin/reports');
+  revalidatePath('/admin/team');
   revalidatePath('/');
 }
 
 async function verifyAdminUser(): Promise<
-  | { ok: true; userId: string | null; email: string }
+  | { ok: true; userId: string | null; email: string; isSuperAdmin: boolean }
   | { ok: false; error: string }
 > {
   const cookieStore = await cookies();
@@ -42,7 +54,12 @@ async function verifyAdminUser(): Promise<
   );
 
   if (interimSession) {
-    return { ok: true, userId: null, email: interimSession.email };
+    return {
+      ok: true,
+      userId: null,
+      email: interimSession.email,
+      isSuperAdmin: interimSession.role === 'super_admin',
+    };
   }
 
   if (!isSupabaseConfigured()) {
@@ -60,17 +77,49 @@ async function verifyAdminUser(): Promise<
   }
 
   const db = await createServerDbClient();
-  const { data: profile } = await db
+  const { data: profile, error: profError } = await db
     .from('profiles')
-    .select('is_admin')
+    .select('is_admin, is_super_admin')
     .eq('id', user.id)
-    .single();
+    .maybeSingle();
 
-  if (!profile?.is_admin) {
+  let isAdmin = false;
+  let isSuperAdmin = false;
+
+  if (profError) {
+    const legacy = await db
+      .from('profiles')
+      .select('is_admin')
+      .eq('id', user.id)
+      .maybeSingle();
+    isAdmin = Boolean(legacy.data?.is_admin);
+  } else {
+    isSuperAdmin = Boolean(profile?.is_super_admin);
+    isAdmin = Boolean(profile?.is_admin) || isSuperAdmin;
+  }
+
+  if (!isAdmin) {
     return { ok: false, error: 'Administrator access required.' };
   }
 
-  return { ok: true, userId: user.id, email: user.email ?? 'admin@campusstore.ug' };
+  return {
+    ok: true,
+    userId: user.id,
+    email: user.email ?? 'admin@campusstore.ug',
+    isSuperAdmin,
+  };
+}
+
+async function verifySuperAdminUser() {
+  const auth = await verifyAdminUser();
+  if (!auth.ok) return auth;
+  if (!auth.isSuperAdmin) {
+    return {
+      ok: false as const,
+      error: 'Super Admin privileges are required to manage administrator accounts.',
+    };
+  }
+  return auth;
 }
 
 export async function approveSeller(
@@ -1028,5 +1077,291 @@ export async function reinstateAdCampaign(
     return { success: true, data: { status: nextStatus } };
   } catch (err: unknown) {
     return { success: false, error: getErrorMessage(err, 'Failed to reinstate ad campaign.') };
+  }
+}
+
+/* ============================================================================
+ * Super Admin — Admin Team & Role Management Actions
+ * ========================================================================== */
+
+export interface AddAdminInput {
+  email: string;
+  displayName: string;
+  whatsappNumber: string;
+  password?: string;
+  role: AdminRole;
+}
+
+export async function addAdminAccount(
+  input: AddAdminInput
+): Promise<
+  ActionResult<{
+    id: string;
+    email: string;
+    role: AdminRole;
+    createdNewAuthUser: boolean;
+  }>
+> {
+  try {
+    const auth = await verifySuperAdminUser();
+    if (!auth.ok) return { success: false, error: auth.error };
+
+    const cleanEmail = input.email.trim().toLowerCase();
+    const cleanName = input.displayName.trim();
+    const cleanPhone = normalizeGhanaPhone(input.whatsappNumber);
+    const role: AdminRole = input.role === 'super_admin' ? 'super_admin' : 'admin';
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return { success: false, error: 'Enter a valid email address.' };
+    }
+    if (cleanName.length < 2 || cleanName.length > 60) {
+      return { success: false, error: 'Full name must be between 2 and 60 characters.' };
+    }
+    if (!/^\+[1-9]\d{7,14}$/.test(cleanPhone)) {
+      return {
+        success: false,
+        error: 'Enter a valid WhatsApp number (e.g. 0241234567 or +233241234567).',
+      };
+    }
+
+    if (!isLiveAdminBackendReady()) {
+      const state = getAdminDemoState();
+      if (state.admins.some((a) => a.email.trim().toLowerCase() === cleanEmail)) {
+        return {
+          success: false,
+          error: `An administrator with "${cleanEmail}" already exists.`,
+        };
+      }
+      if (!input.password || input.password.length < 8) {
+        return {
+          success: false,
+          error: 'Set an initial password of at least 8 characters for the new admin.',
+        };
+      }
+
+      const id = `admin-${crypto.randomUUID()}`;
+      state.admins.push({
+        id,
+        email: cleanEmail,
+        display_name: cleanName,
+        whatsapp_number: cleanPhone,
+        role,
+        password: input.password,
+        is_primary: false,
+        created_at: new Date().toISOString(),
+      });
+
+      revalidateAllAdminAndPublic();
+      return {
+        success: true,
+        data: { id, email: cleanEmail, role, createdNewAuthUser: true },
+      };
+    }
+
+    const adminClient = createAdminClient();
+    const nowIso = new Date().toISOString();
+
+    let existingUser: { id: string; email?: string } | null = null;
+    for (let page = 1; page <= 10; page += 1) {
+      const { data, error } = await adminClient.auth.admin.listUsers({
+        page,
+        perPage: 200,
+      });
+      if (error || !data?.users?.length) break;
+      const found = data.users.find(
+        (u) => (u.email ?? '').trim().toLowerCase() === cleanEmail
+      );
+      if (found) {
+        existingUser = found;
+        break;
+      }
+      if (data.users.length < 200) break;
+    }
+
+    let userId: string;
+    let createdNewAuthUser = false;
+
+    if (existingUser) {
+      userId = existingUser.id;
+    } else {
+      if (!input.password || input.password.length < 8) {
+        return {
+          success: false,
+          error: 'New accounts require an initial password of at least 8 characters.',
+        };
+      }
+
+      const { data: created, error: createError } =
+        await adminClient.auth.admin.createUser({
+          email: cleanEmail,
+          password: input.password,
+          email_confirm: true,
+          user_metadata: { display_name: cleanName },
+        });
+
+      if (createError || !created.user) {
+        return {
+          success: false,
+          error: createError?.message ?? 'Failed to create auth account for admin.',
+        };
+      }
+
+      userId = created.user.id;
+      createdNewAuthUser = true;
+    }
+
+    const { error: upsertError } = await adminClient.from('profiles').upsert(
+      {
+        id: userId,
+        display_name: cleanName,
+        whatsapp_number: cleanPhone,
+        is_admin: true,
+        is_super_admin: role === 'super_admin',
+        is_active: true,
+        updated_at: nowIso,
+      },
+      { onConflict: 'id' }
+    );
+
+    if (upsertError) {
+      if (
+        upsertError.message.toLowerCase().includes('is_super_admin') &&
+        role !== 'super_admin'
+      ) {
+        const { error: legacyUpsertError } = await adminClient.from('profiles').upsert(
+          {
+            id: userId,
+            display_name: cleanName,
+            whatsapp_number: cleanPhone,
+            is_admin: true,
+            is_active: true,
+            updated_at: nowIso,
+          },
+          { onConflict: 'id' }
+        );
+        if (legacyUpsertError) {
+          return { success: false, error: legacyUpsertError.message };
+        }
+      } else {
+        return { success: false, error: upsertError.message };
+      }
+    }
+
+    revalidateAllAdminAndPublic();
+    return {
+      success: true,
+      data: { id: userId, email: cleanEmail, role, createdNewAuthUser },
+    };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, 'Failed to add administrator.') };
+  }
+}
+
+export async function updateAdminRole(
+  targetId: string,
+  role: AdminRole
+): Promise<ActionResult<{ role: AdminRole }>> {
+  try {
+    const auth = await verifySuperAdminUser();
+    if (!auth.ok) return { success: false, error: auth.error };
+
+    if (!isLiveAdminBackendReady()) {
+      const state = getAdminDemoState();
+      const member = state.admins.find((a) => a.id === targetId);
+      if (!member) return { success: false, error: 'Administrator not found.' };
+      if (member.is_primary || member.email.toLowerCase() === auth.email.toLowerCase()) {
+        return {
+          success: false,
+          error: 'You cannot change the role of your own or primary Super Admin account.',
+        };
+      }
+      member.role = role;
+      revalidateAllAdminAndPublic();
+      return { success: true, data: { role } };
+    }
+
+    if (auth.userId && auth.userId === targetId) {
+      return { success: false, error: 'You cannot change your own Super Admin role.' };
+    }
+
+    const adminClient = createAdminClient();
+    const { error: updateError } = await adminClient
+      .from('profiles')
+      .update({
+        is_admin: true,
+        is_super_admin: role === 'super_admin',
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', targetId);
+
+    if (updateError) {
+      return {
+        success: false,
+        error: updateError.message.includes('is_super_admin')
+          ? 'Run Phase 5 migration (20261127000001_phase5_super_admin_roles.sql) to switch between Admin and Super Admin roles.'
+          : updateError.message,
+      };
+    }
+
+    revalidateAllAdminAndPublic();
+    return { success: true, data: { role } };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, 'Failed to update admin role.') };
+  }
+}
+
+export async function revokeAdminAccess(
+  targetId: string
+): Promise<ActionResult<{ revoked: boolean }>> {
+  try {
+    const auth = await verifySuperAdminUser();
+    if (!auth.ok) return { success: false, error: auth.error };
+
+    if (!isLiveAdminBackendReady()) {
+      const state = getAdminDemoState();
+      const member = state.admins.find((a) => a.id === targetId);
+      if (!member) return { success: false, error: 'Administrator not found.' };
+      if (member.is_primary || member.email.toLowerCase() === auth.email.toLowerCase()) {
+        return {
+          success: false,
+          error: 'You cannot revoke your own or primary Super Admin access.',
+        };
+      }
+      state.admins = state.admins.filter((a) => a.id !== targetId);
+      revalidateAllAdminAndPublic();
+      return { success: true, data: { revoked: true } };
+    }
+
+    if (auth.userId && auth.userId === targetId) {
+      return { success: false, error: 'You cannot revoke your own administrator access.' };
+    }
+
+    const adminClient = createAdminClient();
+    const nowIso = new Date().toISOString();
+    const { error: updateError } = await adminClient
+      .from('profiles')
+      .update({
+        is_admin: false,
+        is_super_admin: false,
+        updated_at: nowIso,
+      })
+      .eq('id', targetId);
+
+    if (updateError) {
+      if (updateError.message.includes('is_super_admin')) {
+        const { error: legacyErr } = await adminClient
+          .from('profiles')
+          .update({ is_admin: false, updated_at: nowIso })
+          .eq('id', targetId);
+        if (legacyErr) return { success: false, error: legacyErr.message };
+      } else {
+        return { success: false, error: updateError.message };
+      }
+    }
+
+    revalidateAllAdminAndPublic();
+    return { success: true, data: { revoked: true } };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, 'Failed to revoke admin access.') };
   }
 }

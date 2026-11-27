@@ -32,6 +32,8 @@ export type AdCampaignStatus = 'scheduled' | 'active' | 'expired' | 'reverted';
 
 export type AdTargetType = 'storefront' | 'listing' | 'hall_banner';
 
+export type AdminRole = 'super_admin' | 'admin';
+
 export interface Database {
   public: {
     Tables: {
@@ -114,6 +116,7 @@ export interface Database {
           avatar_url: string | null;
           bio: string | null;
           is_admin: boolean;
+          is_super_admin: boolean;
           is_active: boolean;
           created_at: string;
           updated_at: string;
@@ -125,6 +128,7 @@ export interface Database {
           avatar_url?: string | null;
           bio?: string | null;
           is_admin?: boolean;
+          is_super_admin?: boolean;
           is_active?: boolean;
           created_at?: string;
           updated_at?: string;
@@ -136,6 +140,7 @@ export interface Database {
           avatar_url?: string | null;
           bio?: string | null;
           is_admin?: boolean;
+          is_super_admin?: boolean;
           is_active?: boolean;
           created_at?: string;
           updated_at?: string;

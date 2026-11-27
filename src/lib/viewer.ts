@@ -8,6 +8,7 @@ export interface ViewerContext {
   userId: string | null;
   email: string | null;
   isAdmin: boolean;
+  isSuperAdmin: boolean;
   seller: {
     id: string;
     store_name: string;
@@ -21,6 +22,7 @@ const GUEST_VIEWER: ViewerContext = {
   userId: null,
   email: null,
   isAdmin: false,
+  isSuperAdmin: false,
   seller: null,
 };
 
@@ -38,6 +40,7 @@ export async function getCurrentViewer(): Promise<ViewerContext> {
             userId: null,
             email: adminSession.email,
             isAdmin: true,
+            isSuperAdmin: adminSession.role === 'super_admin',
             seller: null,
           }
         : GUEST_VIEWER;
@@ -56,14 +59,16 @@ export async function getCurrentViewer(): Promise<ViewerContext> {
             userId: null,
             email: adminSession.email,
             isAdmin: true,
+            isSuperAdmin: adminSession.role === 'super_admin',
             seller: null,
           }
         : GUEST_VIEWER;
     }
 
     const db = await createServerDbClient();
+
     const [profileRes, sellerRes] = await Promise.all([
-      db.from('profiles').select('is_admin').eq('id', user.id).maybeSingle(),
+      db.from('profiles').select('is_admin, is_super_admin').eq('id', user.id).maybeSingle(),
       db
         .from('seller_profiles')
         .select('id, store_name, storefront_slug, is_approved')
@@ -71,11 +76,30 @@ export async function getCurrentViewer(): Promise<ViewerContext> {
         .maybeSingle(),
     ]);
 
+    let dbIsAdmin = false;
+    let dbIsSuperAdmin = false;
+
+    if (profileRes.error) {
+      const legacyProfile = await db
+        .from('profiles')
+        .select('is_admin')
+        .eq('id', user.id)
+        .maybeSingle();
+      dbIsAdmin = Boolean(legacyProfile.data?.is_admin);
+    } else {
+      dbIsSuperAdmin = Boolean(profileRes.data?.is_super_admin);
+      dbIsAdmin = Boolean(profileRes.data?.is_admin) || dbIsSuperAdmin;
+    }
+
+    const isSuperAdmin = dbIsSuperAdmin || adminSession?.role === 'super_admin';
+    const isAdmin = dbIsAdmin || isSuperAdmin || Boolean(adminSession);
+
     return {
       isAuthenticated: true,
       userId: user.id,
       email: user.email ?? adminSession?.email ?? null,
-      isAdmin: Boolean(profileRes.data?.is_admin) || Boolean(adminSession),
+      isAdmin,
+      isSuperAdmin,
       seller: sellerRes.data
         ? {
             id: sellerRes.data.id,

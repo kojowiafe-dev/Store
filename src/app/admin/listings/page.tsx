@@ -136,7 +136,9 @@ export default async function AdminListingsPage({
       pendingSellersCount={shell.pendingSellersCount}
       activeAdsCount={shell.activeAdsCount}
       pendingReportsCount={shell.pendingReportsCount}
+      adminTeamCount={shell.adminTeamCount}
       isLiveBackend={shell.isLiveBackend}
+      isSuperAdmin={shell.isSuperAdmin}
       adminEmail={shell.adminEmail}
     >
       <section className="surface-card p-5 sm:p-7 space-y-4">

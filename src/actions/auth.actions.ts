@@ -9,6 +9,7 @@ import {
   createAdminSessionToken,
   verifyInterimAdminCredentials,
 } from '@/lib/admin-session';
+import { verifyDemoAdminCredentials } from '@/lib/admin-demo-store';
 import {
   PILOT_HALL,
   getErrorMessage,
@@ -662,9 +663,9 @@ export async function loginAdminAccount(
       return { success: false, error: 'Please enter both your admin email and password.' };
     }
 
-    // 1. Special interim admin portal credentials (works immediately offline or alongside Supabase)
+    // 1. Special interim Super Admin credentials (works immediately offline or alongside Supabase)
     if (verifyInterimAdminCredentials(email, password)) {
-      const token = await createAdminSessionToken(email);
+      const token = await createAdminSessionToken(email, 60 * 60 * 24 * 7, 'super_admin');
       const cookieStore = await cookies();
       cookieStore.set(ADMIN_SESSION_COOKIE, token, {
         httpOnly: true,
@@ -679,11 +680,35 @@ export async function loginAdminAccount(
       return { success: true, data: { redirectTo: '/admin' } };
     }
 
-    if (!isSupabaseConfigured()) {
-      return {
-        success: false,
-        error: 'Invalid interim admin email or password.',
-      };
+    // 2. Demo Admin Team credentials added in Interactive Preview mode
+    if (!isSupabaseConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      const demoAdmin = verifyDemoAdminCredentials(email, password);
+      if (demoAdmin) {
+        const token = await createAdminSessionToken(
+          demoAdmin.email,
+          60 * 60 * 24 * 7,
+          demoAdmin.role
+        );
+        const cookieStore = await cookies();
+        cookieStore.set(ADMIN_SESSION_COOKIE, token, {
+          httpOnly: true,
+          sameSite: 'lax',
+          secure: process.env.NODE_ENV === 'production',
+          maxAge: 60 * 60 * 24 * 7,
+          path: '/',
+        });
+
+        revalidatePath('/admin');
+        revalidatePath('/', 'layout');
+        return { success: true, data: { redirectTo: '/admin' } };
+      }
+
+      if (!isSupabaseConfigured()) {
+        return {
+          success: false,
+          error: 'Invalid admin email or password.',
+        };
+      }
     }
 
     const supabase = await createClient();
@@ -729,17 +754,29 @@ export async function loginAdminAccount(
       ? createAdminClient()
       : await createServerDbClient();
 
-    const { data: profile } = await db
+    const { data: profile, error: profError } = await db
       .from('profiles')
-      .select('is_admin')
+      .select('is_admin, is_super_admin')
       .eq('id', signInData.user.id)
       .maybeSingle();
 
-    if (!profile?.is_admin) {
+    let hasAdminAccess = false;
+    if (profError) {
+      const legacy = await db
+        .from('profiles')
+        .select('is_admin')
+        .eq('id', signInData.user.id)
+        .maybeSingle();
+      hasAdminAccess = Boolean(legacy.data?.is_admin);
+    } else {
+      hasAdminAccess = Boolean(profile?.is_admin || profile?.is_super_admin);
+    }
+
+    if (!hasAdminAccess) {
       return {
         success: false,
         error:
-          'This account does not have administrator privileges yet. Use the special admin login or set is_admin = true in Supabase.',
+          'This account does not have administrator privileges yet. Ask a Super Admin to grant access or use the special admin login.',
       };
     }
 

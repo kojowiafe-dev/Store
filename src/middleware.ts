@@ -26,6 +26,13 @@ export async function middleware(request: NextRequest) {
       url.search = '';
       return NextResponse.redirect(url);
     }
+    if (pathname.startsWith('/admin/team') && adminSession.role !== 'super_admin') {
+      const url = request.nextUrl.clone();
+      url.pathname = '/admin';
+      url.search = '';
+      url.searchParams.set('error', 'super_admin_required');
+      return NextResponse.redirect(url);
+    }
     return response;
   }
 
@@ -89,17 +96,29 @@ export async function middleware(request: NextRequest) {
     }
   }
 
-  // Protect admin routes: must have special admin session or Supabase user with is_admin = true
+  // Protect admin routes: must have special admin session or Supabase user with is_admin / is_super_admin
   if (pathname.startsWith('/admin')) {
     if (pathname.startsWith('/admin/login')) {
       if (user) {
-        const { data: profile } = await supabase
+        const { data: profile, error: profErr } = await supabase
           .from('profiles')
-          .select('is_admin')
+          .select('is_admin, is_super_admin')
           .eq('id', user.id)
           .maybeSingle();
 
-        if (profile?.is_admin) {
+        let hasAdmin = false;
+        if (profErr) {
+          const legacy = await supabase
+            .from('profiles')
+            .select('is_admin')
+            .eq('id', user.id)
+            .maybeSingle();
+          hasAdmin = Boolean(legacy.data?.is_admin);
+        } else {
+          hasAdmin = Boolean(profile?.is_admin || profile?.is_super_admin);
+        }
+
+        if (hasAdmin) {
           const url = request.nextUrl.clone();
           url.pathname = '/admin';
           url.search = '';
@@ -116,18 +135,39 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(url);
     }
 
-    // Verify admin role in profiles table
-    const { data: profile } = await supabase
+    const { data: profile, error: profErr } = await supabase
       .from('profiles')
-      .select('is_admin')
+      .select('is_admin, is_super_admin')
       .eq('id', user.id)
       .maybeSingle();
 
-    if (!profile?.is_admin) {
+    let isAdmin = false;
+    let isSuperAdmin = false;
+    if (profErr) {
+      const legacy = await supabase
+        .from('profiles')
+        .select('is_admin')
+        .eq('id', user.id)
+        .maybeSingle();
+      isAdmin = Boolean(legacy.data?.is_admin);
+    } else {
+      isSuperAdmin = Boolean(profile?.is_super_admin);
+      isAdmin = Boolean(profile?.is_admin) || isSuperAdmin;
+    }
+
+    if (!isAdmin) {
       const url = request.nextUrl.clone();
       url.pathname = '/admin/login';
       url.search = '';
       url.searchParams.set('error', 'not_admin');
+      return NextResponse.redirect(url);
+    }
+
+    if (pathname.startsWith('/admin/team') && !isSuperAdmin) {
+      const url = request.nextUrl.clone();
+      url.pathname = '/admin';
+      url.search = '';
+      url.searchParams.set('error', 'super_admin_required');
       return NextResponse.redirect(url);
     }
   }

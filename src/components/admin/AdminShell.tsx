@@ -3,12 +3,14 @@ import Link from 'next/link';
 import {
   ArrowLeft,
   Building2,
+  Crown,
   Flag,
   LayoutDashboard,
   Megaphone,
   Package,
   ShieldCheck,
   Store,
+  UserCog,
 } from 'lucide-react';
 import { AdminSignOutButton } from '@/components/admin/AdminActionControls';
 
@@ -18,14 +20,17 @@ export type AdminSectionKey =
   | 'sellers'
   | 'halls'
   | 'listings'
-  | 'reports';
+  | 'reports'
+  | 'team';
 
 interface AdminShellProps {
   active: AdminSectionKey;
   pendingSellersCount?: number;
   activeAdsCount?: number;
   pendingReportsCount?: number;
+  adminTeamCount?: number;
   isLiveBackend?: boolean;
+  isSuperAdmin?: boolean;
   adminEmail?: string | null;
   children: React.ReactNode;
 }
@@ -35,39 +40,55 @@ export function AdminShell({
   pendingSellersCount = 0,
   activeAdsCount = 0,
   pendingReportsCount = 0,
+  adminTeamCount = 0,
   isLiveBackend = false,
+  isSuperAdmin = false,
   adminEmail,
   children,
 }: AdminShellProps) {
+  const operationsItems: Array<{
+    key: AdminSectionKey;
+    href: string;
+    label: string;
+    icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+    badgeCount?: number;
+    badgeTone?: 'amber' | 'emerald' | 'rose';
+  }> = [
+    {
+      key: 'overview',
+      href: '/admin',
+      label: 'Overview',
+      icon: LayoutDashboard,
+    },
+    {
+      key: 'ads',
+      href: '/admin/ads',
+      label: 'Ads & Revenue',
+      icon: Megaphone,
+      badgeCount: activeAdsCount,
+      badgeTone: 'emerald',
+    },
+    ...(isSuperAdmin
+      ? [
+          {
+            key: 'team' as const,
+            href: '/admin/team',
+            label: 'Admin Team',
+            icon: UserCog,
+            badgeCount: adminTeamCount,
+            badgeTone: 'amber' as const,
+          },
+        ]
+      : []),
+  ];
+
   const navGroups: Array<{
     group: string;
-    items: Array<{
-      key: AdminSectionKey;
-      href: string;
-      label: string;
-      icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
-      badgeCount?: number;
-      badgeTone?: 'amber' | 'emerald' | 'rose';
-    }>;
+    items: typeof operationsItems;
   }> = [
     {
       group: 'Operations',
-      items: [
-        {
-          key: 'overview',
-          href: '/admin',
-          label: 'Overview',
-          icon: LayoutDashboard,
-        },
-        {
-          key: 'ads',
-          href: '/admin/ads',
-          label: 'Ads & Revenue',
-          icon: Megaphone,
-          badgeCount: activeAdsCount,
-          badgeTone: 'emerald',
-        },
-      ],
+      items: operationsItems,
     },
     {
       group: 'Marketplace',
@@ -111,18 +132,33 @@ export function AdminShell({
       {/* Desktop Executive Sidebar */}
       <aside className="hidden lg:flex flex-col w-64 shrink-0 sticky top-20 space-y-4">
         <div className="bg-[#141413] text-white rounded-3xl p-4 shadow-card space-y-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
-              <ShieldCheck className="w-4 h-4 text-emerald-300" />
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center shrink-0">
+                {isSuperAdmin ? (
+                  <Crown className="w-4 h-4 text-amber-300" />
+                ) : (
+                  <ShieldCheck className="w-4 h-4 text-emerald-300" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <p className="font-display text-sm font-bold leading-tight truncate">
+                  Admin Console
+                </p>
+                <p className="text-[11px] text-white/70 truncate">
+                  {isSuperAdmin ? 'Super Admin' : 'Hall Admin'}
+                </p>
+              </div>
             </div>
-            <div className="min-w-0">
-              <p className="font-display text-sm font-bold leading-tight truncate">
-                Admin Console
-              </p>
-              <p className="text-[11px] text-white/70 truncate">
-                UG Pilot Operations
-              </p>
-            </div>
+            <span
+              className={`text-[9px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0 ${
+                isSuperAdmin
+                  ? 'bg-amber-400/20 text-amber-200 border border-amber-300/30'
+                  : 'bg-white/10 text-white/80'
+              }`}
+            >
+              {isSuperAdmin ? 'Super' : 'Staff'}
+            </span>
           </div>
 
           <div className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/10 text-[11px]">
@@ -231,7 +267,7 @@ export function AdminShell({
                   isLiveBackend ? 'bg-emerald-500' : 'bg-amber-500'
                 }`}
               />
-              {isLiveBackend ? 'Live DB' : 'Preview'}
+              {isSuperAdmin ? 'Super Admin' : 'Hall Admin'}
             </span>
           </div>
           <AdminSignOutButton />

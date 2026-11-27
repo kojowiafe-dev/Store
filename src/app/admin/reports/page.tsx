@@ -121,7 +121,9 @@ export default async function AdminReportsPage() {
       pendingSellersCount={shell.pendingSellersCount}
       activeAdsCount={shell.activeAdsCount}
       pendingReportsCount={pendingReports.length}
+      adminTeamCount={shell.adminTeamCount}
       isLiveBackend={shell.isLiveBackend}
+      isSuperAdmin={shell.isSuperAdmin}
       adminEmail={shell.adminEmail}
     >
       {/* Pending Reports Queue */}

@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Sparkles,
   Store,
+  UserCog,
 } from 'lucide-react';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getAdminShellSummary, isLiveAdminBackend } from '@/lib/admin-data';
@@ -62,7 +63,12 @@ interface OverviewCampaignRow {
   ends_at: string;
 }
 
-export default async function AdminOverviewPage() {
+export default async function AdminOverviewPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const resolvedSearch = await searchParams;
   await syncAdCampaignStatuses();
   const shell = await getAdminShellSummary();
 
@@ -295,9 +301,16 @@ export default async function AdminOverviewPage() {
       pendingSellersCount={pendingSellersCount}
       activeAdsCount={shell.activeAdsCount}
       pendingReportsCount={shell.pendingReportsCount}
+      adminTeamCount={shell.adminTeamCount}
       isLiveBackend={shell.isLiveBackend}
+      isSuperAdmin={shell.isSuperAdmin}
       adminEmail={shell.adminEmail}
     >
+      {resolvedSearch.error === 'super_admin_required' && (
+        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200/80 text-xs text-amber-900 leading-relaxed">
+          <strong className="font-semibold">Super Admin Access Required:</strong> Managing admin team accounts is restricted to Super Admins.
+        </div>
+      )}
       {/* Executive Header */}
       <div className="surface-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
@@ -330,6 +343,15 @@ export default async function AdminOverviewPage() {
             <Building2 className="w-3.5 h-3.5 text-[#0F7A5A]" />
             <span>Add Hall</span>
           </Link>
+          {shell.isSuperAdmin && (
+            <Link
+              href="/admin/team"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 transition-colors"
+            >
+              <UserCog className="w-3.5 h-3.5 text-amber-700" />
+              <span>Add Admin</span>
+            </Link>
+          )}
           <RunExpirySweepButton />
         </div>
       </div>

@@ -8,7 +8,9 @@ export interface AdminShellSummary {
   pendingSellersCount: number;
   activeAdsCount: number;
   pendingReportsCount: number;
+  adminTeamCount: number;
   isLiveBackend: boolean;
+  isSuperAdmin: boolean;
   adminEmail: string | null;
 }
 
@@ -34,7 +36,9 @@ export async function getAdminShellSummary(): Promise<AdminShellSummary> {
       pendingSellersCount,
       activeAdsCount,
       pendingReportsCount,
+      adminTeamCount: state.admins.length,
       isLiveBackend: false,
+      isSuperAdmin: viewer.isSuperAdmin,
       adminEmail: viewer.email,
     };
   }
@@ -43,27 +47,34 @@ export async function getAdminShellSummary(): Promise<AdminShellSummary> {
     const admin = createAdminClient();
     const nowIso = new Date().toISOString();
 
-    const [pendingSellersRes, pendingReportsRes, activeAdsRes] = await Promise.all([
-      admin
-        .from('seller_profiles')
-        .select('id', { count: 'exact', head: true })
-        .eq('is_approved', false),
-      admin
-        .from('reports')
-        .select('id', { count: 'exact', head: true })
-        .eq('status', 'pending'),
-      admin
-        .from('ad_campaigns')
-        .select('id', { count: 'exact', head: true })
-        .eq('status', 'active')
-        .gt('ends_at', nowIso),
-    ]);
+    const [pendingSellersRes, pendingReportsRes, activeAdsRes, adminCountRes] =
+      await Promise.all([
+        admin
+          .from('seller_profiles')
+          .select('id', { count: 'exact', head: true })
+          .eq('is_approved', false),
+        admin
+          .from('reports')
+          .select('id', { count: 'exact', head: true })
+          .eq('status', 'pending'),
+        admin
+          .from('ad_campaigns')
+          .select('id', { count: 'exact', head: true })
+          .eq('status', 'active')
+          .gt('ends_at', nowIso),
+        admin
+          .from('profiles')
+          .select('id', { count: 'exact', head: true })
+          .eq('is_admin', true),
+      ]);
 
     return {
       pendingSellersCount: pendingSellersRes.count ?? 0,
       activeAdsCount: activeAdsRes.error ? 0 : (activeAdsRes.count ?? 0),
       pendingReportsCount: pendingReportsRes.count ?? 0,
+      adminTeamCount: adminCountRes.count ?? 0,
       isLiveBackend: true,
+      isSuperAdmin: viewer.isSuperAdmin,
       adminEmail: viewer.email,
     };
   } catch {
@@ -71,7 +82,9 @@ export async function getAdminShellSummary(): Promise<AdminShellSummary> {
       pendingSellersCount: 0,
       activeAdsCount: 0,
       pendingReportsCount: 0,
+      adminTeamCount: 0,
       isLiveBackend: true,
+      isSuperAdmin: viewer.isSuperAdmin,
       adminEmail: viewer.email,
     };
   }

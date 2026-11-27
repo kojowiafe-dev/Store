@@ -1,0 +1,139 @@
+import React from 'react';
+import Link from 'next/link';
+import { ShieldAlert } from 'lucide-react';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { getAdminShellSummary, isLiveAdminBackend } from '@/lib/admin-data';
+import { getAdminDemoState } from '@/lib/admin-demo-store';
+import { AdminShell } from '@/components/admin/AdminShell';
+import {
+  AdminTeamManager,
+  type AdminTeamMemberRow,
+} from '@/components/admin/AdminTeamManager';
+
+export const dynamic = 'force-dynamic';
+
+export default async function AdminTeamPage() {
+  const shell = await getAdminShellSummary();
+
+  if (!shell.isSuperAdmin) {
+    return (
+      <AdminShell
+        active="team"
+        pendingSellersCount={shell.pendingSellersCount}
+        activeAdsCount={shell.activeAdsCount}
+        pendingReportsCount={shell.pendingReportsCount}
+        adminTeamCount={shell.adminTeamCount}
+        isLiveBackend={shell.isLiveBackend}
+        isSuperAdmin={false}
+        adminEmail={shell.adminEmail}
+      >
+        <div className="surface-card p-8 text-center space-y-3">
+          <ShieldAlert className="w-10 h-10 text-amber-600 mx-auto" />
+          <h1 className="font-display text-lg font-bold text-[#141413]">
+            Super Admin Access Required
+          </h1>
+          <p className="text-xs sm:text-sm text-[#57534E] max-w-md mx-auto">
+            Only Super Admins can add, promote, or revoke Campus Store administrators.
+          </p>
+          <Link
+            href="/admin"
+            className="inline-flex items-center justify-center px-5 py-2.5 rounded-full text-xs font-semibold bg-[#141413] text-white"
+          >
+            Back to Overview
+          </Link>
+        </div>
+      </AdminShell>
+    );
+  }
+
+  let members: AdminTeamMemberRow[] = [];
+  let migrationPending = false;
+
+  if (isLiveAdminBackend()) {
+    try {
+      const admin = createAdminClient();
+      const profRes = await admin
+        .from('profiles')
+        .select('id, display_name, whatsapp_number, is_admin, is_super_admin, created_at')
+        .or('is_admin.eq.true,is_super_admin.eq.true')
+        .order('created_at', { ascending: true });
+
+      let rawProfiles: Array<{
+        id: string;
+        display_name: string;
+        whatsapp_number: string;
+        is_admin: boolean;
+        is_super_admin?: boolean;
+        created_at: string;
+      }> = [];
+
+      if (profRes.error) {
+        migrationPending = true;
+        const legacy = await admin
+          .from('profiles')
+          .select('id, display_name, whatsapp_number, is_admin, created_at')
+          .eq('is_admin', true)
+          .order('created_at', { ascending: true });
+        rawProfiles = (legacy.data ?? []) as unknown as typeof rawProfiles;
+      } else {
+        rawProfiles = (profRes.data ?? []) as unknown as typeof rawProfiles;
+      }
+
+      const authEmailMap = new Map<string, string>();
+      const usersRes = await admin.auth.admin.listUsers({ page: 1, perPage: 500 });
+      for (const u of usersRes.data?.users ?? []) {
+        if (u.id && u.email) {
+          authEmailMap.set(u.id, u.email);
+        }
+      }
+
+      members = rawProfiles.map((p) => ({
+        id: p.id,
+        email: authEmailMap.get(p.id) ?? 'admin@campusstore.ug',
+        display_name: p.display_name,
+        whatsapp_number: p.whatsapp_number,
+        role: p.is_super_admin ? 'super_admin' : 'admin',
+        is_primary: false,
+        created_at: p.created_at,
+      }));
+    } catch {
+      members = [];
+    }
+  } else {
+    const state = getAdminDemoState();
+    members = state.admins.map((a) => ({
+      id: a.id,
+      email: a.email,
+      display_name: a.display_name,
+      whatsapp_number: a.whatsapp_number,
+      role: a.role,
+      is_primary: a.is_primary,
+      created_at: a.created_at,
+    }));
+  }
+
+  return (
+    <AdminShell
+      active="team"
+      pendingSellersCount={shell.pendingSellersCount}
+      activeAdsCount={shell.activeAdsCount}
+      pendingReportsCount={shell.pendingReportsCount}
+      adminTeamCount={members.length}
+      isLiveBackend={shell.isLiveBackend}
+      isSuperAdmin={shell.isSuperAdmin}
+      adminEmail={shell.adminEmail}
+    >
+      {migrationPending && (
+        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200/80 text-xs text-amber-900 leading-relaxed">
+          <strong className="font-semibold">Phase 5 Migration Pending:</strong> Run{' '}
+          <code className="font-mono bg-amber-100/80 px-1 py-0.5 rounded">
+            supabase/migrations/20261127000001_phase5_super_admin_roles.sql
+          </code>{' '}
+          in Supabase SQL Editor to distinguish Super Admins from Hall Admins cleanly.
+        </div>
+      )}
+
+      <AdminTeamManager members={members} currentAdminEmail={shell.adminEmail} />
+    </AdminShell>
+  );
+}

@@ -5,6 +5,7 @@ import {
   verifyAdminSessionToken,
   verifyInterimAdminCredentials,
 } from '../src/lib/admin-session.ts';
+import { verifyDemoAdminCredentials } from '../src/lib/admin-demo-store.ts';
 import { computeAdProgress, sanitizeHallSlug } from '../src/lib/ad-lifecycle.ts';
 
 test('verifyInterimAdminCredentials matches default special admin login', () => {
@@ -13,17 +14,35 @@ test('verifyInterimAdminCredentials matches default special admin login', () => 
   assert.equal(verifyInterimAdminCredentials('admin@campusstore.ug', 'wrong-pass'), false);
 });
 
-test('admin session tokens sign, verify, reject tampering, and reject expiry', async () => {
-  const token = await createAdminSessionToken('admin@campusstore.ug', 3600);
-  const verified = await verifyAdminSessionToken(token);
-  assert.ok(verified);
-  assert.equal(verified.email, 'admin@campusstore.ug');
+test('admin session tokens sign, verify, preserve roles, reject tampering, and reject expiry', async () => {
+  const superToken = await createAdminSessionToken('admin@campusstore.ug', 3600, 'super_admin');
+  const verifiedSuper = await verifyAdminSessionToken(superToken);
+  assert.ok(verifiedSuper);
+  assert.equal(verifiedSuper.email, 'admin@campusstore.ug');
+  assert.equal(verifiedSuper.role, 'super_admin');
 
-  const tampered = `${token.slice(0, -2)}xx`;
+  const staffToken = await createAdminSessionToken('coordinator@campusstore.ug', 3600, 'admin');
+  const verifiedStaff = await verifyAdminSessionToken(staffToken);
+  assert.ok(verifiedStaff);
+  assert.equal(verifiedStaff.role, 'admin');
+
+  const tampered = `${superToken.slice(0, -2)}xx`;
   assert.equal(await verifyAdminSessionToken(tampered), null);
 
   const expiredToken = await createAdminSessionToken('admin@campusstore.ug', -10);
   assert.equal(await verifyAdminSessionToken(expiredToken), null);
+});
+
+test('verifyDemoAdminCredentials validates Super Admin and Hall Coordinator accounts', () => {
+  const superAdmin = verifyDemoAdminCredentials('admin@campusstore.ug', 'CampusAdmin#2026');
+  assert.ok(superAdmin);
+  assert.equal(superAdmin.role, 'super_admin');
+
+  const hallCoord = verifyDemoAdminCredentials('coordinator@campusstore.ug', 'HallCoord#2026');
+  assert.ok(hallCoord);
+  assert.equal(hallCoord.role, 'admin');
+
+  assert.equal(verifyDemoAdminCredentials('coordinator@campusstore.ug', 'wrong'), null);
 });
 
 test('computeAdProgress evaluates scheduled, active, expiring soon, ended, and reverted states', () => {

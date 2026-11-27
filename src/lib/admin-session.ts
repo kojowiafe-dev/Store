@@ -1,7 +1,10 @@
+import type { AdminRole } from '@/types/database.types';
+
 export const ADMIN_SESSION_COOKIE = 'campus_admin_session';
 
 export interface AdminSessionPayload {
   email: string;
+  role: AdminRole;
   exp: number;
 }
 
@@ -82,10 +85,12 @@ async function signValue(payloadSegment: string): Promise<string> {
 
 export async function createAdminSessionToken(
   email: string,
-  ttlSeconds = 60 * 60 * 24 * 7
+  ttlSeconds = 60 * 60 * 24 * 7,
+  role: AdminRole = 'super_admin'
 ): Promise<string> {
   const payload: AdminSessionPayload = {
     email: email.trim().toLowerCase(),
+    role,
     exp: Math.floor(Date.now() / 1000) + ttlSeconds,
   };
   const encodedPayload = bytesToBase64Url(
@@ -124,6 +129,7 @@ export async function verifyAdminSessionToken(
 
     return {
       email: parsed.email,
+      role: parsed.role === 'admin' ? 'admin' : 'super_admin',
       exp: parsed.exp,
     };
   } catch {

@@ -202,7 +202,9 @@ export default async function AdminAdsPage({
       pendingSellersCount={shell.pendingSellersCount}
       activeAdsCount={activeCount}
       pendingReportsCount={shell.pendingReportsCount}
+      adminTeamCount={shell.adminTeamCount}
       isLiveBackend={shell.isLiveBackend}
+      isSuperAdmin={shell.isSuperAdmin}
       adminEmail={shell.adminEmail}
     >
       {/* Header */}
