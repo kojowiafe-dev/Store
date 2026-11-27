@@ -3,14 +3,17 @@ import Link from 'next/link';
 import {
   BadgeCheck,
   Clock,
+  ExternalLink,
   GraduationCap,
   MapPin,
   Megaphone,
   MessageCircle,
+  Phone,
   Search,
   ShieldCheck,
   Store,
   Trash2,
+  User,
 } from 'lucide-react';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getAdminShellSummary, isLiveAdminBackend } from '@/lib/admin-data';
@@ -37,9 +40,11 @@ type SellerFilter = 'all' | 'pending' | 'approved' | 'suspended' | 'featured' | 
 
 interface AdminSellerRow {
   id: string;
+  user_id?: string;
   hall_id: string;
   store_name: string;
   storefront_slug: string;
+  storefront_image_url?: string | null;
   is_approved: boolean;
   ug_student_verified?: boolean;
   is_featured?: boolean;
@@ -68,10 +73,11 @@ const VALID_FILTERS: SellerFilter[] = [
 export default async function AdminSellersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; hall?: string }>;
 }) {
   const resolved = await searchParams;
   const searchQuery = resolved.q?.trim().toLowerCase() ?? '';
+  const selectedHallId = resolved.hall?.trim() ?? '';
   const activeFilter: SellerFilter = VALID_FILTERS.includes(resolved.status as SellerFilter)
     ? (resolved.status as SellerFilter)
     : 'all';
@@ -90,9 +96,11 @@ export default async function AdminSellersPage({
           .from('seller_profiles')
           .select(`
             id,
+            user_id,
             hall_id,
             store_name,
             storefront_slug,
+            storefront_image_url,
             is_approved,
             ug_student_verified,
             is_featured,
@@ -100,8 +108,7 @@ export default async function AdminSellersPage({
             deleted_at,
             scheduled_purge_at,
             created_at,
-            halls (name),
-            profiles:user_id (display_name, whatsapp_number)
+            halls (name)
           `)
           .order('created_at', { ascending: false })
           .limit(120),
@@ -112,25 +119,49 @@ export default async function AdminSellersPage({
         halls = hallsRes.data;
       }
 
+      let rawSellers: Array<Omit<AdminSellerRow, 'profiles'> & { user_id: string }> = [];
       if (sellersQuery.error) {
         const legacyQuery = await adminClient
           .from('seller_profiles')
           .select(`
             id,
+            user_id,
             hall_id,
             store_name,
             storefront_slug,
+            storefront_image_url,
             is_approved,
             created_at,
-            halls (name),
-            profiles:user_id (display_name, whatsapp_number)
+            halls (name)
           `)
           .order('created_at', { ascending: false })
           .limit(120);
-        sellers = (legacyQuery.data ?? []) as unknown as AdminSellerRow[];
+        rawSellers = (legacyQuery.data ?? []) as unknown as typeof rawSellers;
       } else {
-        sellers = (sellersQuery.data ?? []) as unknown as AdminSellerRow[];
+        rawSellers = (sellersQuery.data ?? []) as unknown as typeof rawSellers;
       }
+
+      const userIds = Array.from(
+        new Set(rawSellers.map((s) => s.user_id).filter((id): id is string => Boolean(id)))
+      );
+      const profileMap = new Map<string, { display_name: string; whatsapp_number: string }>();
+      if (userIds.length > 0) {
+        const { data: profileRows } = await adminClient
+          .from('profiles')
+          .select('id, display_name, whatsapp_number')
+          .in('id', userIds);
+        for (const p of profileRows ?? []) {
+          profileMap.set(p.id, {
+            display_name: p.display_name,
+            whatsapp_number: p.whatsapp_number,
+          });
+        }
+      }
+
+      sellers = rawSellers.map((s) => ({
+        ...s,
+        profiles: profileMap.get(s.user_id) ?? null,
+      }));
     } catch {
       sellers = [];
     }
@@ -143,6 +174,7 @@ export default async function AdminSellersPage({
       hall_id: s.hall_id,
       store_name: s.store_name,
       storefront_slug: s.storefront_slug,
+      storefront_image_url: null,
       is_approved: s.is_approved,
       ug_student_verified: s.ug_student_verified,
       is_featured: s.is_featured,
@@ -158,14 +190,19 @@ export default async function AdminSellersPage({
   const activeSellers = sellers.filter((s) => !s.deleted_at);
   const deletedSellers = sellers.filter((s) => Boolean(s.deleted_at));
   const pendingSellers = activeSellers.filter((s) => !s.is_approved);
+  const approvedSellers = activeSellers.filter((s) => s.is_approved);
+  const featuredSellers = activeSellers.filter((s) =>
+    isFeaturedActive(s.is_featured, s.featured_until)
+  );
 
-  const filteredDirectory = (activeFilter === 'deleted' ? deletedSellers : activeSellers).filter(
-    (seller) => {
+  const filteredDirectory = (activeFilter === 'deleted' ? deletedSellers : activeSellers)
+    .filter((seller) => {
       const featured = isFeaturedActive(seller.is_featured, seller.featured_until);
       if (activeFilter === 'pending' && seller.is_approved) return false;
       if (activeFilter === 'approved' && !seller.is_approved) return false;
       if (activeFilter === 'suspended' && seller.is_approved) return false;
       if (activeFilter === 'featured' && !featured) return false;
+      if (selectedHallId && seller.hall_id !== selectedHallId) return false;
 
       if (searchQuery) {
         const haystack = [
@@ -179,15 +216,30 @@ export default async function AdminSellersPage({
         return haystack.includes(searchQuery);
       }
       return true;
-    }
-  );
+    })
+    .sort((a, b) => {
+      if (activeFilter === 'deleted') {
+        const aPurge = a.scheduled_purge_at ? new Date(a.scheduled_purge_at).getTime() : Infinity;
+        const bPurge = b.scheduled_purge_at ? new Date(b.scheduled_purge_at).getTime() : Infinity;
+        return aPurge - bPurge;
+      }
+
+      const getTier = (s: AdminSellerRow) => {
+        if (!s.is_approved) return 0;
+        if (isFeaturedActive(s.is_featured, s.featured_until)) return 1;
+        return 2;
+      };
+
+      const tierDiff = getTier(a) - getTier(b);
+      if (tierDiff !== 0) return tierDiff;
+      return a.store_name.localeCompare(b.store_name);
+    });
 
   const filterTabs: Array<{ key: SellerFilter; label: string }> = [
-    { key: 'all', label: `Active (${activeSellers.length})` },
+    { key: 'all', label: `All Active (${activeSellers.length})` },
     { key: 'pending', label: `Pending (${pendingSellers.length})` },
-    { key: 'approved', label: 'Approved' },
-    { key: 'featured', label: 'Featured' },
-    { key: 'suspended', label: 'Suspended' },
+    { key: 'approved', label: `Approved (${approvedSellers.length})` },
+    { key: 'featured', label: `Boosted (${featuredSellers.length})` },
     { key: 'deleted', label: `Deleted (${deletedSellers.length})` },
   ];
 
@@ -320,7 +372,7 @@ export default async function AdminSellersPage({
 
       {/* Searchable Hall Storefronts Directory / Recovery Bin */}
       <section className="surface-card p-5 sm:p-7 space-y-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3.5 border-b border-[#E7E3DA]">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3.5 border-b border-[#E7E3DA]">
           <div>
             <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-[#141413]">
               {activeFilter === 'deleted'
@@ -329,8 +381,8 @@ export default async function AdminSellersPage({
             </h2>
             <p className="text-xs text-[#8A847A]">
               {activeFilter === 'deleted'
-                ? 'Restore any deleted store within 10 days, or let automation permanently purge expired trash.'
-                : 'Manage hall assignments, UG verification, paid ads, and storefront deletion.'}
+                ? 'Sorted by earliest purge deadline. Restore any deleted store within 10 days or purge it early.'
+                : 'Sorted with pending approvals and boosted stores first, then alphabetically.'}
             </p>
           </div>
 
@@ -341,9 +393,24 @@ export default async function AdminSellersPage({
               rows={csvRows}
               label="Export CSV"
             />
-            <form method="GET" action="/admin/sellers" className="flex items-center gap-2">
+            <form method="GET" action="/admin/sellers" className="flex flex-wrap items-center gap-2">
               {activeFilter !== 'all' && (
                 <input type="hidden" name="status" value={activeFilter} />
+              )}
+              {halls.length > 1 && (
+                <select
+                  name="hall"
+                  defaultValue={selectedHallId}
+                  aria-label="Filter by campus hall"
+                  className="text-xs px-3 py-2 rounded-full border border-[#E2DDD3] bg-[#F6F4EF]/60 focus:bg-white focus:outline-none focus:border-[#141413] text-[#141413] max-w-[170px] cursor-pointer"
+                >
+                  <option value="">All Halls</option>
+                  {halls.map((h) => (
+                    <option key={h.id} value={h.id}>
+                      {h.name}
+                    </option>
+                  ))}
+                </select>
               )}
               <div className="relative flex items-center">
                 <Search className="absolute left-3 w-3.5 h-3.5 text-[#8A847A]" />
@@ -372,6 +439,7 @@ export default async function AdminSellersPage({
             const params = new URLSearchParams();
             if (tab.key !== 'all') params.set('status', tab.key);
             if (resolved.q) params.set('q', resolved.q);
+            if (selectedHallId) params.set('hall', selectedHallId);
             const qs = params.toString();
             const href = qs ? `/admin/sellers?${qs}` : '/admin/sellers';
             return (
@@ -397,7 +465,7 @@ export default async function AdminSellersPage({
               : 'No storefronts match this search or filter.'}
           </p>
         ) : (
-          <div className="divide-y divide-[#E7E3DA]">
+          <div className="space-y-3">
             {filteredDirectory.map((seller) => {
               const featured = isFeaturedActive(seller.is_featured, seller.featured_until);
               const waPhone = (seller.profiles?.whatsapp_number ?? '').replace(/[^0-9]/g, '');
@@ -405,152 +473,205 @@ export default async function AdminSellersPage({
               const countdown = isDeleted
                 ? computePurgeCountdown(seller.scheduled_purge_at)
                 : null;
+              const monogram = seller.store_name.trim().charAt(0).toUpperCase() || 'S';
 
               return (
-                <div key={seller.id} className="py-4 flex flex-col gap-3">
-                  <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Link
-                          href={`/store/${seller.storefront_slug}`}
-                          target="_blank"
-                          className="text-sm font-semibold text-[#141413] hover:text-[#0F7A5A] truncate inline-flex items-center gap-1"
-                        >
-                          <span>{seller.store_name}</span>
-                          {!isDeleted && seller.is_approved && (
-                            <BadgeCheck className="w-3.5 h-3.5 text-[#0F7A5A] shrink-0" />
-                          )}
-                        </Link>
-
-                        {isDeleted ? (
-                          <>
-                            <span className="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-rose-50 text-rose-700">
-                              Deleted
-                            </span>
-                            {countdown && (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">
-                                <Clock className="w-3 h-3" />
-                                Auto-purge: {countdown.label}
-                              </span>
-                            )}
-                          </>
+                <article
+                  key={seller.id}
+                  className={
+                    isDeleted
+                      ? 'rounded-2xl border border-rose-200/80 bg-rose-50/30 p-4 sm:p-5'
+                      : 'rounded-2xl border border-[#E7E3DA] bg-[#FCFBF8] hover:border-[#D5CFC3] transition-colors p-4 sm:p-5'
+                  }
+                >
+                  {/* Top Zone: Storefront Identity & Docked Hall Picker */}
+                  <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                    <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                      <div className="w-11 h-11 rounded-xl overflow-hidden border border-[#E7E3DA] shrink-0 flex items-center justify-center bg-[#141413] text-white font-display font-bold text-sm">
+                        {seller.storefront_image_url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={seller.storefront_image_url}
+                            alt={seller.store_name}
+                            className="w-full h-full object-cover"
+                          />
                         ) : (
-                          <>
-                            <span
-                              className={`text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full ${
-                                seller.is_approved
-                                  ? 'bg-emerald-50 text-[#0F7A5A]'
-                                  : 'bg-amber-100 text-amber-900'
-                              }`}
-                            >
-                              {seller.is_approved ? 'Approved' : 'Pending / Suspended'}
-                            </span>
-                            {seller.ug_student_verified && (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-[#F6F4EF] text-[#141413] border border-[#E7E3DA] px-2 py-0.5 rounded-full">
-                                <GraduationCap className="w-3 h-3 text-[#0F7A5A]" />
-                                UG Verified
-                              </span>
-                            )}
-                            {featured && seller.featured_until && (
-                              <span className="text-[10px] font-semibold bg-amber-50 text-amber-900 border border-amber-200 px-2 py-0.5 rounded-full">
-                                Boosted until {formatAdminDateTime(seller.featured_until)}
-                              </span>
-                            )}
-                          </>
+                          <span>{monogram}</span>
                         )}
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-[#8A847A]">
-                        <span>{seller.halls?.name ?? PILOT_HALL.name}</span>
-                        <span>&middot;</span>
-                        <span className="font-mono">/store/{seller.storefront_slug}</span>
-                        <span>&middot;</span>
-                        <span>{seller.profiles?.display_name ?? 'Student'}</span>
-                        <span>&middot;</span>
-                        <span className="font-mono">
-                          {seller.profiles?.whatsapp_number ?? '+233...'}
-                        </span>
-                        {isDeleted && seller.scheduled_purge_at && (
-                          <>
-                            <span>&middot;</span>
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link
+                            href={`/store/${seller.storefront_slug}`}
+                            target="_blank"
+                            className="font-display text-sm sm:text-base font-bold text-[#141413] hover:text-[#0F7A5A] inline-flex items-center gap-1.5 min-w-0"
+                          >
+                            <span className="truncate">{seller.store_name}</span>
+                            {!isDeleted && seller.is_approved && (
+                              <BadgeCheck className="w-4 h-4 text-[#0F7A5A] shrink-0" />
+                            )}
+                          </Link>
+
+                          {isDeleted ? (
+                            <>
+                              <span className="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">
+                                Deleted
+                              </span>
+                              {countdown && (
+                                <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">
+                                  <Clock className="w-3 h-3" />
+                                  Auto-purge: {countdown.label}
+                                </span>
+                              )}
+                            </>
+                          ) : (
+                            <>
+                              <span
+                                className={`text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full ${
+                                  seller.is_approved
+                                    ? 'bg-emerald-50 text-[#0F7A5A]'
+                                    : 'bg-amber-100 text-amber-900'
+                                }`}
+                              >
+                                {seller.is_approved ? 'Approved' : 'Pending Approval'}
+                              </span>
+                              {seller.ug_student_verified && (
+                                <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-white text-[#141413] border border-[#E7E3DA] px-2 py-0.5 rounded-full">
+                                  <GraduationCap className="w-3 h-3 text-[#0F7A5A]" />
+                                  UG Verified
+                                </span>
+                              )}
+                              {featured && seller.featured_until && (
+                                <span className="text-[10px] font-semibold bg-amber-50 text-amber-900 border border-amber-200 px-2 py-0.5 rounded-full">
+                                  Boosted until {formatAdminDateTime(seller.featured_until)}
+                                </span>
+                              )}
+                            </>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#57534E]">
+                          <span className="inline-flex items-center gap-1.5">
+                            <MapPin className="w-3.5 h-3.5 text-[#8A847A] shrink-0" />
+                            <span>{seller.halls?.name ?? PILOT_HALL.name}</span>
+                          </span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <User className="w-3.5 h-3.5 text-[#8A847A] shrink-0" />
+                            <span>{seller.profiles?.display_name ?? 'Student'}</span>
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 font-mono">
+                            <Phone className="w-3.5 h-3.5 text-[#8A847A] shrink-0" />
+                            <span>{seller.profiles?.whatsapp_number ?? '+233...'}</span>
+                          </span>
+                          <Link
+                            href={`/store/${seller.storefront_slug}`}
+                            target="_blank"
+                            className="inline-flex items-center gap-1 font-mono text-[#8A847A] hover:text-[#0F7A5A]"
+                          >
+                            <span>/store/{seller.storefront_slug}</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </Link>
+                          {isDeleted && seller.scheduled_purge_at && (
                             <span className="text-rose-700 font-medium">
                               Permanent delete: {formatAdminDateTime(seller.scheduled_purge_at)}
                             </span>
-                          </>
-                        )}
+                          )}
+                        </div>
                       </div>
                     </div>
 
-                    {isDeleted ? (
-                      <div className="flex flex-wrap items-center gap-2 shrink-0">
-                        {shell.isSuperAdmin ? (
-                          <>
-                            <RestoreStoreButton
-                              sellerId={seller.id}
-                              storeName={seller.store_name}
-                            />
-                            <PurgeStoreNowButton
-                              sellerId={seller.id}
-                              storeName={seller.store_name}
-                            />
-                          </>
-                        ) : (
-                          <span className="text-xs text-[#8A847A] italic">
-                            Super Admin required to restore or purge
-                          </span>
-                        )}
-                      </div>
-                    ) : (
-                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {!isDeleted && (
+                      <div className="flex items-center gap-2 shrink-0 sm:pt-0.5">
+                        <span className="text-[11px] font-medium text-[#8A847A] whitespace-nowrap">
+                          Hall
+                        </span>
                         <ReassignHallSelect
                           sellerId={seller.id}
                           currentHallId={seller.hall_id}
                           halls={halls}
                         />
-                        <UgVerifyToggleButton
-                          sellerId={seller.id}
-                          ugVerified={Boolean(seller.ug_student_verified)}
-                        />
-                        <Link
-                          href={`/admin/ads?seller=${seller.id}`}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#F6F4EF] hover:bg-[#EFECE4] text-[#141413] border border-[#E7E3DA] transition-colors"
-                        >
-                          <Megaphone className="w-3 h-3 text-[#0F7A5A]" />
-                          <span>Record Ad</span>
-                        </Link>
-                        {seller.is_approved && (
-                          <FeatureToggleButton
-                            targetType="storefront"
-                            targetId={seller.id}
-                            isFeatured={featured}
-                            durationDays={7}
-                          />
-                        )}
-                        {waPhone && (
-                          <a
-                            href={`https://wa.me/${waPhone}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium text-[#0F7A5A] bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200/80 transition-colors"
-                          >
-                            <MessageCircle className="w-3 h-3" />
-                            <span>Chat</span>
-                          </a>
-                        )}
-                        <SellerApprovalToggleButton
-                          sellerId={seller.id}
-                          isApproved={seller.is_approved}
-                        />
-                        {shell.isSuperAdmin && (
-                          <DeleteStoreButton
-                            sellerId={seller.id}
-                            storeName={seller.store_name}
-                          />
-                        )}
                       </div>
                     )}
                   </div>
-                </div>
+
+                  {/* Bottom Zone: Separated Action Bar */}
+                  <div className="mt-3.5 pt-3 border-t border-[#E7E3DA]/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    {isDeleted ? (
+                      <>
+                        <p className="text-xs text-[#8A847A]">
+                          Hidden from buyers &amp; listings paused until restored or automatically purged.
+                        </p>
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                          {shell.isSuperAdmin ? (
+                            <>
+                              <RestoreStoreButton
+                                sellerId={seller.id}
+                                storeName={seller.store_name}
+                              />
+                              <PurgeStoreNowButton
+                                sellerId={seller.id}
+                                storeName={seller.store_name}
+                              />
+                            </>
+                          ) : (
+                            <span className="text-xs text-[#8A847A] italic">
+                              Super Admin required to restore or purge
+                            </span>
+                          )}
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <UgVerifyToggleButton
+                            sellerId={seller.id}
+                            ugVerified={Boolean(seller.ug_student_verified)}
+                          />
+                          <Link
+                            href={`/admin/ads?seller=${seller.id}`}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-white hover:bg-[#F6F4EF] text-[#141413] border border-[#E7E3DA] transition-colors"
+                          >
+                            <Megaphone className="w-3 h-3 text-[#0F7A5A]" />
+                            <span>Record Ad</span>
+                          </Link>
+                          {seller.is_approved && (
+                            <FeatureToggleButton
+                              targetType="storefront"
+                              targetId={seller.id}
+                              isFeatured={featured}
+                              durationDays={7}
+                            />
+                          )}
+                          {waPhone && (
+                            <a
+                              href={`https://wa.me/${waPhone}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium text-[#0F7A5A] bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200/80 transition-colors"
+                            >
+                              <MessageCircle className="w-3 h-3" />
+                              <span>Chat</span>
+                            </a>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                          <SellerApprovalToggleButton
+                            sellerId={seller.id}
+                            isApproved={seller.is_approved}
+                          />
+                          {shell.isSuperAdmin && (
+                            <DeleteStoreButton
+                              sellerId={seller.id}
+                              storeName={seller.store_name}
+                            />
+                          )}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </article>
               );
             })}
           </div>

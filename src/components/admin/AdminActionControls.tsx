@@ -455,7 +455,7 @@ export function ReassignHallSelect({
       disabled={isPending}
       value={currentHallId}
       onChange={(e) => handleChange(e.target.value)}
-      className="text-xs px-2.5 py-1.5 rounded-full border border-[#E7E3DA] bg-[#F6F4EF] text-[#141413] focus:outline-none focus:border-[#141413] disabled:opacity-50 cursor-pointer max-w-[170px]"
+      className="text-xs font-medium px-3 py-1.5 rounded-xl border border-[#E2DDD3] bg-white hover:border-[#141413]/40 text-[#141413] focus:outline-none focus:border-[#141413] disabled:opacity-50 cursor-pointer w-full sm:w-auto sm:min-w-[180px] sm:max-w-[220px]"
     >
       {halls.map((h) => (
         <option key={h.id} value={h.id}>

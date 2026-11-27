@@ -44,7 +44,7 @@ export default async function AdminAdsPage({
           .limit(100),
         admin
           .from('seller_profiles')
-          .select('id, store_name, storefront_slug, profiles:user_id(whatsapp_number)')
+          .select('id, user_id, store_name, storefront_slug, deleted_at')
           .order('store_name', { ascending: true })
           .limit(100),
         admin
@@ -57,20 +57,44 @@ export default async function AdminAdsPage({
         admin.from('halls').select('id, name'),
       ]);
 
-      const rawSellers = (sellersRes.data ?? []) as unknown as Array<{
+      const rawSellerRows = (sellersRes.data ?? []) as unknown as Array<{
         id: string;
+        user_id: string;
         store_name: string;
         storefront_slug: string;
-        profiles: { whatsapp_number: string } | null;
+        deleted_at?: string | null;
       }>;
-      const rawListings = (listingsRes.data ?? []) as unknown as AdminAdListingOption[];
-      const rawHalls = (hallsRes.data ?? []) as unknown as Array<{ id: string; name: string }>;
+      const sellerUserIds = Array.from(
+        new Set(rawSellerRows.map((s) => s.user_id).filter((id): id is string => Boolean(id)))
+      );
+      const whatsappMap = new Map<string, string>();
+      if (sellerUserIds.length > 0) {
+        const { data: profileRows } = await admin
+          .from('profiles')
+          .select('id, whatsapp_number')
+          .in('id', sellerUserIds);
+        for (const p of profileRows ?? []) {
+          whatsappMap.set(p.id, p.whatsapp_number);
+        }
+      }
 
-      sellers = rawSellers.map((s) => ({
+      const rawSellers = rawSellerRows.map((s) => ({
         id: s.id,
         store_name: s.store_name,
         storefront_slug: s.storefront_slug,
+        deleted_at: s.deleted_at ?? null,
+        whatsapp_number: whatsappMap.get(s.user_id) ?? '',
       }));
+      const rawListings = (listingsRes.data ?? []) as unknown as AdminAdListingOption[];
+      const rawHalls = (hallsRes.data ?? []) as unknown as Array<{ id: string; name: string }>;
+
+      sellers = rawSellers
+        .filter((s) => !s.deleted_at)
+        .map((s) => ({
+          id: s.id,
+          store_name: s.store_name,
+          storefront_slug: s.storefront_slug,
+        }));
       listings = rawListings;
 
       if (campaignsRes.error) {
@@ -110,7 +134,7 @@ export default async function AdminAdsPage({
             seller_id: c.seller_id,
             seller_name: seller?.store_name ?? 'Storefront',
             storefront_slug: seller?.storefront_slug ?? '',
-            seller_whatsapp: seller?.profiles?.whatsapp_number ?? '',
+            seller_whatsapp: seller?.whatsapp_number ?? '',
             listing_id: c.listing_id,
             listing_title: listing?.title ?? null,
             listing_slug: listing?.slug ?? null,
