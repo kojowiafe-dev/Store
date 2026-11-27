@@ -4,17 +4,24 @@ import React, { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   CheckCircle2,
+  Download,
   GraduationCap,
   LogOut,
   RefreshCw,
   RotateCcw,
   ShieldAlert,
   Sparkles,
+  Trash2,
   XCircle,
 } from 'lucide-react';
 import {
+  deleteSellerStorefront,
   dismissReport,
+  permanentlyDeleteListing,
+  purgeSellerStorefrontNow,
+  reassignSellerHall,
   restoreListing,
+  restoreSellerStorefront,
   runAdminExpirySweep,
   setSellerApprovalStatus,
   toggleFeaturedListing,
@@ -22,6 +29,7 @@ import {
   toggleSellerUgVerified,
 } from '@/actions/admin.actions';
 import { logoutAdminAccount } from '@/actions/auth.actions';
+import { downloadCsvFile, toCsvString } from '@/lib/csv-export';
 import { useToast } from '@/components/ui/Toast';
 
 export function AdminSignOutButton({ fullWidth = false }: { fullWidth?: boolean }) {
@@ -68,8 +76,12 @@ export function RunExpirySweepButton() {
         toast.error(res.error);
         return;
       }
+      const purgeMsg =
+        res.data.purgedStorefrontsCount > 0
+          ? `, ${res.data.purgedStorefrontsCount} trash stores purged`
+          : '';
       toast.success(
-        `Automation sweep done: ${res.data.adsActivatedCount} ads started, ${res.data.adsExpiredCount} ads ended, ${res.data.needsConfirmationCount} items flagged, ${res.data.expiredCount} expired.`
+        `Automation sweep done: ${res.data.adsActivatedCount} ads started, ${res.data.adsExpiredCount} ads ended, ${res.data.needsConfirmationCount} items flagged, ${res.data.expiredCount} expired${purgeMsg}.`
       );
     });
   };
@@ -209,7 +221,7 @@ export function SellerApprovalToggleButton({
       onClick={handleToggle}
       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors disabled:opacity-50 cursor-pointer shrink-0 ${
         isApproved
-          ? 'bg-white text-rose-700 border-rose-200 hover:bg-rose-50'
+          ? 'bg-white text-amber-800 border-amber-200 hover:bg-amber-50'
           : 'bg-[#0F7A5A] text-white border-[#0F7A5A] hover:bg-[#0B6E52]'
       }`}
     >
@@ -288,6 +300,240 @@ export function RestoreListingButton({ listingId }: { listingId: string }) {
     >
       <RotateCcw className="w-3.5 h-3.5" />
       <span>{isPending ? 'Restoring...' : 'Restore Listing'}</span>
+    </button>
+  );
+}
+
+export function DeleteStoreButton({
+  sellerId,
+  storeName,
+}: {
+  sellerId: string;
+  storeName: string;
+}) {
+  const toast = useToast();
+  const [isPending, startTransition] = useTransition();
+
+  const handleDelete = () => {
+    if (
+      !window.confirm(
+        `Move "${storeName}" to Deleted Storefronts?\n\nThe store and its listings will be hidden right away and permanently deleted after 10 days unless restored.`
+      )
+    ) {
+      return;
+    }
+
+    startTransition(async () => {
+      const res = await deleteSellerStorefront(sellerId);
+      if (!res.success) {
+        toast.error(res.error);
+        return;
+      }
+      toast.info(
+        `"${res.data.deletedStoreName}" moved to Deleted Storefronts (restorable for 10 days).`
+      );
+    });
+  };
+
+  return (
+    <button
+      type="button"
+      disabled={isPending}
+      onClick={handleDelete}
+      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-600 hover:text-white border border-rose-200 transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+    >
+      <Trash2 className="w-3.5 h-3.5" />
+      <span>{isPending ? 'Moving...' : 'Delete Store'}</span>
+    </button>
+  );
+}
+
+export function RestoreStoreButton({
+  sellerId,
+  storeName,
+}: {
+  sellerId: string;
+  storeName: string;
+}) {
+  const toast = useToast();
+  const [isPending, startTransition] = useTransition();
+
+  const handleRestore = () => {
+    startTransition(async () => {
+      const res = await restoreSellerStorefront(sellerId);
+      if (!res.success) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success(`"${res.data.restoredStoreName || storeName}" has been restored.`);
+    });
+  };
+
+  return (
+    <button
+      type="button"
+      disabled={isPending}
+      onClick={handleRestore}
+      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold text-white bg-[#0F7A5A] hover:bg-[#0B6E52] transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+    >
+      <RotateCcw className="w-3.5 h-3.5" />
+      <span>{isPending ? 'Restoring...' : 'Restore Storefront'}</span>
+    </button>
+  );
+}
+
+export function PurgeStoreNowButton({
+  sellerId,
+  storeName,
+}: {
+  sellerId: string;
+  storeName: string;
+}) {
+  const toast = useToast();
+  const [isPending, startTransition] = useTransition();
+
+  const handlePurge = () => {
+    const confirmation = window.prompt(
+      `PERMANENT PURGE: This immediately erases "${storeName}", all its listings, and its ad history before the 10-day window ends.\n\nType the exact store name "${storeName}" to confirm:`
+    );
+    if (confirmation === null) return;
+    if (confirmation.trim() !== storeName.trim()) {
+      toast.error('Store name did not match. Purge cancelled.');
+      return;
+    }
+
+    startTransition(async () => {
+      const res = await purgeSellerStorefrontNow(sellerId);
+      if (!res.success) {
+        toast.error(res.error);
+        return;
+      }
+      toast.info(`Storefront "${res.data.purgedStoreName}" permanently erased.`);
+    });
+  };
+
+  return (
+    <button
+      type="button"
+      disabled={isPending}
+      onClick={handlePurge}
+      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-rose-700 bg-white hover:bg-rose-600 hover:text-white border border-rose-200 transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+    >
+      <Trash2 className="w-3.5 h-3.5" />
+      <span>{isPending ? 'Purging...' : 'Purge Now'}</span>
+    </button>
+  );
+}
+
+export function ReassignHallSelect({
+  sellerId,
+  currentHallId,
+  halls,
+}: {
+  sellerId: string;
+  currentHallId: string;
+  halls: Array<{ id: string; name: string }>;
+}) {
+  const toast = useToast();
+  const [isPending, startTransition] = useTransition();
+
+  const handleChange = (nextHallId: string) => {
+    if (!nextHallId || nextHallId === currentHallId) return;
+    startTransition(async () => {
+      const res = await reassignSellerHall(sellerId, nextHallId);
+      if (!res.success) {
+        toast.error(res.error);
+        return;
+      }
+      toast.success(`Moved store to ${res.data.hallName}.`);
+    });
+  };
+
+  return (
+    <select
+      aria-label="Assign campus hall"
+      disabled={isPending}
+      value={currentHallId}
+      onChange={(e) => handleChange(e.target.value)}
+      className="text-xs px-2.5 py-1.5 rounded-full border border-[#E7E3DA] bg-[#F6F4EF] text-[#141413] focus:outline-none focus:border-[#141413] disabled:opacity-50 cursor-pointer max-w-[170px]"
+    >
+      {halls.map((h) => (
+        <option key={h.id} value={h.id}>
+          {h.name}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+export function PermanentDeleteListingButton({
+  listingId,
+  title,
+}: {
+  listingId: string;
+  title: string;
+}) {
+  const toast = useToast();
+  const [isPending, startTransition] = useTransition();
+
+  const handleDelete = () => {
+    if (
+      !window.confirm(
+        `Permanently delete listing "${title}" from the database? This cannot be undone.`
+      )
+    ) {
+      return;
+    }
+    startTransition(async () => {
+      const res = await permanentlyDeleteListing(listingId);
+      if (!res.success) {
+        toast.error(res.error);
+        return;
+      }
+      toast.info(`Deleted "${res.data.deletedTitle}".`);
+    });
+  };
+
+  return (
+    <button
+      type="button"
+      disabled={isPending}
+      onClick={handleDelete}
+      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-600 hover:text-white border border-rose-200 transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+    >
+      <Trash2 className="w-3 h-3" />
+      <span>{isPending ? 'Deleting...' : 'Delete Forever'}</span>
+    </button>
+  );
+}
+
+export function ExportCsvButton({
+  filename,
+  headers,
+  rows,
+  label = 'Export CSV',
+}: {
+  filename: string;
+  headers: string[];
+  rows: Array<Array<string | number | boolean | null | undefined>>;
+  label?: string;
+}) {
+  const toast = useToast();
+
+  const handleExport = () => {
+    const csv = toCsvString(headers, rows);
+    downloadCsvFile(filename, csv);
+    toast.success(`Exported ${rows.length} row(s) to ${filename}.`);
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={handleExport}
+      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium bg-[#F6F4EF] hover:bg-[#EFECE4] text-[#141413] border border-[#E7E3DA] transition-colors cursor-pointer shrink-0"
+    >
+      <Download className="w-3.5 h-3.5 text-[#0F7A5A]" />
+      <span>{label}</span>
     </button>
   );
 }

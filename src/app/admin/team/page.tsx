@@ -33,7 +33,7 @@ export default async function AdminTeamPage() {
             Super Admin Access Required
           </h1>
           <p className="text-xs sm:text-sm text-[#57534E] max-w-md mx-auto">
-            Only Super Admins can add, promote, or revoke Campus Store administrators.
+            Only the Super Admin can add or revoke Campus Store administrators.
           </p>
           <Link
             href="/admin"
@@ -96,6 +96,25 @@ export default async function AdminTeamPage() {
         is_primary: false,
         created_at: p.created_at,
       }));
+
+      if (
+        shell.adminEmail &&
+        !members.some(
+          (m) =>
+            m.role === 'super_admin' ||
+            m.email.trim().toLowerCase() === shell.adminEmail!.trim().toLowerCase()
+        )
+      ) {
+        members.unshift({
+          id: 'primary-super-admin',
+          email: shell.adminEmail,
+          display_name: 'Campus Store Super Admin',
+          whatsapp_number: process.env.NEXT_PUBLIC_ADMIN_WHATSAPP ?? '+233240000000',
+          role: 'super_admin',
+          is_primary: true,
+          created_at: new Date().toISOString(),
+        });
+      }
     } catch {
       members = [];
     }

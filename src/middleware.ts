@@ -26,7 +26,10 @@ export async function middleware(request: NextRequest) {
       url.search = '';
       return NextResponse.redirect(url);
     }
-    if (pathname.startsWith('/admin/team') && adminSession.role !== 'super_admin') {
+    if (
+      (pathname.startsWith('/admin/team') || pathname.startsWith('/admin/categories')) &&
+      adminSession.role !== 'super_admin'
+    ) {
       const url = request.nextUrl.clone();
       url.pathname = '/admin';
       url.search = '';
@@ -163,7 +166,10 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(url);
     }
 
-    if (pathname.startsWith('/admin/team') && !isSuperAdmin) {
+    if (
+      (pathname.startsWith('/admin/team') || pathname.startsWith('/admin/categories')) &&
+      !isSuperAdmin
+    ) {
       const url = request.nextUrl.clone();
       url.pathname = '/admin';
       url.search = '';

@@ -20,6 +20,26 @@ export interface DemoAdminMember {
   created_at: string;
 }
 
+export interface DemoCategory {
+  id: string;
+  name: string;
+  slug: string;
+  icon: string | null;
+  sort_order: number;
+  default_expiry_hours: number | null;
+  default_confirm_lead_hours: number | null;
+  is_active: boolean;
+}
+
+export interface DemoActivityEvent {
+  id: string;
+  category: 'moderation' | 'listings' | 'ads' | 'stores' | 'system';
+  event_type: string;
+  summary: string;
+  actor: string;
+  created_at: string;
+}
+
 export interface DemoHall {
   id: string;
   name: string;
@@ -42,6 +62,8 @@ export interface DemoSeller {
   is_featured: boolean;
   featured_starts_at: string | null;
   featured_until: string | null;
+  deleted_at: string | null;
+  scheduled_purge_at: string | null;
   created_at: string;
 }
 
@@ -58,6 +80,7 @@ export interface DemoListing {
   is_featured: boolean;
   featured_starts_at: string | null;
   featured_until: string | null;
+  deleted_at?: string | null;
   created_at: string;
 }
 
@@ -107,6 +130,8 @@ interface AdminDemoState {
   campaigns: DemoAdCampaign[];
   reports: DemoReport[];
   admins: DemoAdminMember[];
+  categories: DemoCategory[];
+  activities: DemoActivityEvent[];
   whatsappTaps: number;
 }
 
@@ -155,6 +180,8 @@ function createInitialState(): AdminDemoState {
         is_featured: true,
         featured_starts_at: new Date(now - 2 * DAY_MS).toISOString(),
         featured_until: new Date(now + 5 * DAY_MS).toISOString(),
+        deleted_at: null,
+        scheduled_purge_at: null,
         created_at: new Date(now - 20 * DAY_MS).toISOString(),
       },
       {
@@ -170,6 +197,8 @@ function createInitialState(): AdminDemoState {
         is_featured: false,
         featured_starts_at: null,
         featured_until: null,
+        deleted_at: null,
+        scheduled_purge_at: null,
         created_at: new Date(now - 15 * DAY_MS).toISOString(),
       },
       {
@@ -185,6 +214,8 @@ function createInitialState(): AdminDemoState {
         is_featured: false,
         featured_starts_at: null,
         featured_until: null,
+        deleted_at: null,
+        scheduled_purge_at: null,
         created_at: new Date(now - 10 * DAY_MS).toISOString(),
       },
       {
@@ -200,6 +231,8 @@ function createInitialState(): AdminDemoState {
         is_featured: false,
         featured_starts_at: null,
         featured_until: null,
+        deleted_at: null,
+        scheduled_purge_at: null,
         created_at: new Date(now - 6 * DAY_MS).toISOString(),
       },
       {
@@ -215,6 +248,8 @@ function createInitialState(): AdminDemoState {
         is_featured: false,
         featured_starts_at: null,
         featured_until: null,
+        deleted_at: null,
+        scheduled_purge_at: null,
         created_at: new Date(now - 2 * 60 * 60 * 1000).toISOString(),
       },
     ],
@@ -394,6 +429,94 @@ function createInitialState(): AdminDemoState {
         created_at: new Date(now - 10 * DAY_MS).toISOString(),
       },
     ],
+    categories: [
+      {
+        id: '10000000-0000-0000-0000-000000000001',
+        name: 'Food & Snacks',
+        slug: 'food-snacks',
+        icon: 'food-snacks',
+        sort_order: 10,
+        default_expiry_hours: 12,
+        default_confirm_lead_hours: 2,
+        is_active: true,
+      },
+      {
+        id: 'c1000000-0000-0000-0000-000000000002',
+        name: 'Groceries',
+        slug: 'groceries',
+        icon: 'groceries',
+        sort_order: 20,
+        default_expiry_hours: 48,
+        default_confirm_lead_hours: 6,
+        is_active: true,
+      },
+      {
+        id: 'c1000000-0000-0000-0000-000000000003',
+        name: 'Clothing & Accessories',
+        slug: 'clothing',
+        icon: 'clothing',
+        sort_order: 30,
+        default_expiry_hours: 168,
+        default_confirm_lead_hours: 24,
+        is_active: true,
+      },
+      {
+        id: 'c1000000-0000-0000-0000-000000000004',
+        name: 'Personal Care',
+        slug: 'personal-care',
+        icon: 'personal-care',
+        sort_order: 40,
+        default_expiry_hours: 168,
+        default_confirm_lead_hours: 24,
+        is_active: true,
+      },
+      {
+        id: 'c1000000-0000-0000-0000-000000000005',
+        name: 'Electronics',
+        slug: 'electronics',
+        icon: 'electronics',
+        sort_order: 50,
+        default_expiry_hours: 168,
+        default_confirm_lead_hours: 24,
+        is_active: true,
+      },
+      {
+        id: 'c1000000-0000-0000-0000-000000000006',
+        name: 'Services',
+        slug: 'services',
+        icon: 'services',
+        sort_order: 60,
+        default_expiry_hours: 336,
+        default_confirm_lead_hours: 48,
+        is_active: true,
+      },
+    ],
+    activities: [
+      {
+        id: 'act-1',
+        category: 'ads',
+        event_type: 'ad_activated',
+        summary: "Activated Top Storefront Spotlight (GH₵50) for Ama's Kitchen",
+        actor: 'admin@campusstore.ug',
+        created_at: new Date(now - 2 * DAY_MS).toISOString(),
+      },
+      {
+        id: 'act-2',
+        category: 'stores',
+        event_type: 'store_registered',
+        summary: 'Nana Sobolo & Bites registered in Elizabeth Frances Sey Hall (pending approval)',
+        actor: 'Nana Yaa',
+        created_at: new Date(now - 2 * 60 * 60 * 1000).toISOString(),
+      },
+      {
+        id: 'act-3',
+        category: 'moderation',
+        event_type: 'reported',
+        summary: 'Buyer reported "Oversized Vintage Denim Jacket" as already_sold',
+        actor: 'Community Buyer',
+        created_at: new Date(now - 4 * 60 * 60 * 1000).toISOString(),
+      },
+    ],
   };
 }
 
@@ -509,4 +632,57 @@ export function verifyDemoAdminCredentials(
       (a) => a.email.trim().toLowerCase() === normalized && a.password === password
     ) ?? null
   );
+}
+
+export function recordDemoActivity(
+  category: DemoActivityEvent['category'],
+  eventType: string,
+  summary: string,
+  actor = 'admin@campusstore.ug'
+): void {
+  const state = getAdminDemoState();
+  state.activities.unshift({
+    id: `act-${crypto.randomUUID()}`,
+    category,
+    event_type: eventType,
+    summary,
+    actor,
+    created_at: new Date().toISOString(),
+  });
+  if (state.activities.length > 60) {
+    state.activities = state.activities.slice(0, 60);
+  }
+}
+
+export function purgeExpiredDemoStorefronts(nowMs = Date.now()): number {
+  const state = getAdminDemoState();
+  const dueSellers = state.sellers.filter(
+    (s) =>
+      Boolean(s.deleted_at) &&
+      Boolean(s.scheduled_purge_at) &&
+      Date.parse(s.scheduled_purge_at!) <= nowMs
+  );
+
+  if (dueSellers.length === 0) return 0;
+
+  const dueSellerIds = new Set(dueSellers.map((s) => s.id));
+  const removedListingIds = new Set(
+    state.listings.filter((l) => dueSellerIds.has(l.seller_id)).map((l) => l.id)
+  );
+
+  state.listings = state.listings.filter((l) => !dueSellerIds.has(l.seller_id));
+  state.campaigns = state.campaigns.filter((c) => !dueSellerIds.has(c.seller_id));
+  state.reports = state.reports.filter((r) => !removedListingIds.has(r.listing_id));
+  state.sellers = state.sellers.filter((s) => !dueSellerIds.has(s.id));
+
+  for (const s of dueSellers) {
+    recordDemoActivity(
+      'stores',
+      'store_auto_purged',
+      `Auto-purged storefront "${s.store_name}" after 10-day trash retention`,
+      'System Cron'
+    );
+  }
+
+  return dueSellers.length;
 }

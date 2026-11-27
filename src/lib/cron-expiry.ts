@@ -1,6 +1,9 @@
 import { createAdminClient } from '@/lib/supabase/admin';
 import { isSupabaseConfigured } from '@/lib/constants';
-import { syncDemoAdCampaigns } from '@/lib/admin-demo-store';
+import {
+  purgeExpiredDemoStorefronts,
+  syncDemoAdCampaigns,
+} from '@/lib/admin-demo-store';
 
 export interface AdSyncResult {
   activatedCount: number;
@@ -15,7 +18,58 @@ export interface ExpirySweepResult {
   needsConfirmationCount: number;
   adsActivatedCount: number;
   adsExpiredCount: number;
+  purgedStorefrontsCount: number;
   ranAt: string;
+}
+
+export async function purgeExpiredDeletedStorefronts(): Promise<{
+  purgedStorefrontsCount: number;
+}> {
+  const nowMs = Date.now();
+  const nowIso = new Date(nowMs).toISOString();
+
+  if (!isSupabaseConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return { purgedStorefrontsCount: purgeExpiredDemoStorefronts(nowMs) };
+  }
+
+  let purgedStorefrontsCount = 0;
+
+  try {
+    const adminClient = createAdminClient();
+    const { data: dueStores, error: fetchError } = await adminClient
+      .from('seller_profiles')
+      .select('id')
+      .not('deleted_at', 'is', null)
+      .lte('scheduled_purge_at', nowIso);
+
+    if (fetchError || !dueStores || dueStores.length === 0) {
+      return { purgedStorefrontsCount: 0 };
+    }
+
+    for (const store of dueStores) {
+      const { error: listingsErr } = await adminClient
+        .from('listings')
+        .delete()
+        .eq('seller_id', store.id);
+
+      if (listingsErr) continue;
+
+      await adminClient.from('ad_campaigns').delete().eq('seller_id', store.id);
+
+      const { error: sellerErr } = await adminClient
+        .from('seller_profiles')
+        .delete()
+        .eq('id', store.id);
+
+      if (!sellerErr) {
+        purgedStorefrontsCount += 1;
+      }
+    }
+  } catch {
+    // Graceful fallback if Phase 6 columns are not yet present
+  }
+
+  return { purgedStorefrontsCount };
 }
 
 export async function syncAdCampaignStatuses(): Promise<AdSyncResult> {
@@ -159,7 +213,10 @@ export async function syncAdCampaignStatuses(): Promise<AdSyncResult> {
 
 export async function executeListingExpirySweep(): Promise<ExpirySweepResult> {
   const nowIso = new Date().toISOString();
-  const adSync = await syncAdCampaignStatuses();
+  const [adSync, purgeSync] = await Promise.all([
+    syncAdCampaignStatuses(),
+    purgeExpiredDeletedStorefronts(),
+  ]);
 
   if (!isSupabaseConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return {
@@ -169,6 +226,7 @@ export async function executeListingExpirySweep(): Promise<ExpirySweepResult> {
       needsConfirmationCount: 0,
       adsActivatedCount: adSync.activatedCount,
       adsExpiredCount: adSync.expiredCount,
+      purgedStorefrontsCount: purgeSync.purgedStorefrontsCount,
       ranAt: nowIso,
     };
   }
@@ -192,6 +250,7 @@ export async function executeListingExpirySweep(): Promise<ExpirySweepResult> {
       needsConfirmationCount,
       adsActivatedCount: adSync.activatedCount,
       adsExpiredCount: adSync.expiredCount,
+      purgedStorefrontsCount: purgeSync.purgedStorefrontsCount,
       ranAt:
         typeof record.executed_at === 'string' ? record.executed_at : nowIso,
     };
@@ -236,6 +295,7 @@ export async function executeListingExpirySweep(): Promise<ExpirySweepResult> {
     needsConfirmationCount: confirmRows?.length ?? 0,
     adsActivatedCount: adSync.activatedCount,
     adsExpiredCount: adSync.expiredCount,
+    purgedStorefrontsCount: purgeSync.purgedStorefrontsCount,
     ranAt: nowIso,
   };
 }

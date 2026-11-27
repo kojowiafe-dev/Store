@@ -25,7 +25,9 @@ export async function getAdminShellSummary(): Promise<AdminShellSummary> {
   if (!isLiveBackend) {
     syncDemoAdCampaigns();
     const state = getAdminDemoState();
-    const pendingSellersCount = state.sellers.filter((s) => !s.is_approved).length;
+    const pendingSellersCount = state.sellers.filter(
+      (s) => !s.is_approved && !s.deleted_at
+    ).length;
     const pendingReportsCount = state.reports.filter((r) => r.status === 'pending').length;
     const activeAdsCount = state.campaigns.filter((c) => {
       const prog = computeAdProgress(c.starts_at, c.ends_at, c.status);
@@ -52,7 +54,8 @@ export async function getAdminShellSummary(): Promise<AdminShellSummary> {
         admin
           .from('seller_profiles')
           .select('id', { count: 'exact', head: true })
-          .eq('is_approved', false),
+          .eq('is_approved', false)
+          .is('deleted_at', null),
         admin
           .from('reports')
           .select('id', { count: 'exact', head: true })

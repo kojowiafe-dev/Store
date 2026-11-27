@@ -8,9 +8,10 @@ import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from '@/lib/admin-sessi
 import {
   createDemoHall,
   getAdminDemoState,
+  recordDemoActivity,
   syncDemoAdCampaigns,
 } from '@/lib/admin-demo-store';
-import { sanitizeHallSlug } from '@/lib/ad-lifecycle';
+import { sanitizeHallSlug, STOREFRONT_TRASH_RETENTION_DAYS } from '@/lib/ad-lifecycle';
 import { getErrorMessage, isSupabaseConfigured, PILOT_HALL } from '@/lib/constants';
 import { executeListingExpirySweep, type ExpirySweepResult } from '@/lib/cron-expiry';
 import type { ActionResult } from '@/types/api.types';
@@ -41,6 +42,8 @@ function revalidateAllAdminAndPublic() {
   revalidatePath('/admin/listings');
   revalidatePath('/admin/reports');
   revalidatePath('/admin/team');
+  revalidatePath('/admin/categories');
+  revalidatePath('/admin/activity');
   revalidatePath('/');
 }
 
@@ -614,7 +617,7 @@ export async function deleteHall(
   hallId: string
 ): Promise<ActionResult<{ deleted: boolean }>> {
   try {
-    const auth = await verifyAdminUser();
+    const auth = await verifySuperAdminUser();
     if (!auth.ok) return { success: false, error: auth.error };
 
     if (hallId === PILOT_HALL.id) {
@@ -1106,10 +1109,18 @@ export async function addAdminAccount(
     const auth = await verifySuperAdminUser();
     if (!auth.ok) return { success: false, error: auth.error };
 
+    if (input.role === 'super_admin') {
+      return {
+        success: false,
+        error:
+          'Only one Super Admin is allowed. Additional administrators can only be added as Hall Admins.',
+      };
+    }
+
     const cleanEmail = input.email.trim().toLowerCase();
     const cleanName = input.displayName.trim();
     const cleanPhone = normalizeGhanaPhone(input.whatsappNumber);
-    const role: AdminRole = input.role === 'super_admin' ? 'super_admin' : 'admin';
+    const role: AdminRole = 'admin';
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       return { success: false, error: 'Enter a valid email address.' };
@@ -1216,7 +1227,7 @@ export async function addAdminAccount(
         display_name: cleanName,
         whatsapp_number: cleanPhone,
         is_admin: true,
-        is_super_admin: role === 'super_admin',
+        is_super_admin: false,
         is_active: true,
         updated_at: nowIso,
       },
@@ -1224,10 +1235,7 @@ export async function addAdminAccount(
     );
 
     if (upsertError) {
-      if (
-        upsertError.message.toLowerCase().includes('is_super_admin') &&
-        role !== 'super_admin'
-      ) {
+      if (upsertError.message.toLowerCase().includes('is_super_admin')) {
         const { error: legacyUpsertError } = await adminClient.from('profiles').upsert(
           {
             id: userId,
@@ -1265,6 +1273,14 @@ export async function updateAdminRole(
     const auth = await verifySuperAdminUser();
     if (!auth.ok) return { success: false, error: auth.error };
 
+    if (role === 'super_admin') {
+      return {
+        success: false,
+        error:
+          'Only one Super Admin is allowed. Additional administrators must remain Hall Admins.',
+      };
+    }
+
     if (!isLiveAdminBackendReady()) {
       const state = getAdminDemoState();
       const member = state.admins.find((a) => a.id === targetId);
@@ -1289,7 +1305,7 @@ export async function updateAdminRole(
       .from('profiles')
       .update({
         is_admin: true,
-        is_super_admin: role === 'super_admin',
+        is_super_admin: false,
         updated_at: new Date().toISOString(),
       })
       .eq('id', targetId);
@@ -1363,5 +1379,614 @@ export async function revokeAdminAccess(
     return { success: true, data: { revoked: true } };
   } catch (err: unknown) {
     return { success: false, error: getErrorMessage(err, 'Failed to revoke admin access.') };
+  }
+}
+
+/* ============================================================================
+ * Super Admin — Storefront Deletion, Hall Reassignment & Listing Deletion
+ * ========================================================================== */
+
+export async function deleteSellerStorefront(
+  sellerProfileId: string
+): Promise<ActionResult<{ deletedStoreName: string; scheduledPurgeAt: string }>> {
+  try {
+    const auth = await verifySuperAdminUser();
+    if (!auth.ok) return { success: false, error: auth.error };
+
+    const nowMs = Date.now();
+    const nowIso = new Date(nowMs).toISOString();
+    const purgeAtIso = new Date(
+      nowMs + STOREFRONT_TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000
+    ).toISOString();
+
+    if (!isLiveAdminBackendReady()) {
+      const state = getAdminDemoState();
+      const target = state.sellers.find((s) => s.id === sellerProfileId);
+      if (!target) return { success: false, error: 'Storefront not found.' };
+
+      target.deleted_at = nowIso;
+      target.scheduled_purge_at = purgeAtIso;
+      target.is_approved = false;
+      target.is_featured = false;
+      target.featured_starts_at = null;
+      target.featured_until = null;
+
+      for (const l of state.listings) {
+        if (l.seller_id === sellerProfileId && !l.deleted_at) {
+          l.deleted_at = nowIso;
+          l.is_featured = false;
+          l.featured_starts_at = null;
+          l.featured_until = null;
+        }
+      }
+
+      for (const camp of state.campaigns) {
+        if (
+          camp.seller_id === sellerProfileId &&
+          (camp.status === 'active' || camp.status === 'scheduled')
+        ) {
+          camp.status = 'reverted';
+          camp.reverted_at = nowIso;
+          camp.revert_reason = 'Storefront moved to 10-day trash';
+        }
+      }
+
+      recordDemoActivity(
+        'stores',
+        'store_trashed',
+        `Moved "${target.store_name}" to Deleted Storefronts (auto-purges in 10 days)`,
+        auth.email
+      );
+      revalidateAllAdminAndPublic();
+      revalidatePath(`/store/${target.storefront_slug}`);
+      return {
+        success: true,
+        data: { deletedStoreName: target.store_name, scheduledPurgeAt: purgeAtIso },
+      };
+    }
+
+    const adminClient = createAdminClient();
+    const { data: seller, error: fetchError } = await adminClient
+      .from('seller_profiles')
+      .select('id, store_name, storefront_slug')
+      .eq('id', sellerProfileId)
+      .maybeSingle();
+
+    if (fetchError || !seller) {
+      return { success: false, error: 'Storefront not found.' };
+    }
+
+    // 1. Soft-delete storefront with 10-day purge timer
+    const { error: softDeleteError } = await adminClient
+      .from('seller_profiles')
+      .update({
+        deleted_at: nowIso,
+        scheduled_purge_at: purgeAtIso,
+        is_approved: false,
+        is_featured: false,
+        featured_until: null,
+        updated_at: nowIso,
+      })
+      .eq('id', seller.id);
+
+    if (softDeleteError) {
+      return { success: false, error: softDeleteError.message };
+    }
+
+    // 2. Soft-hide live listings & pause/revert active campaigns
+    await Promise.all([
+      adminClient
+        .from('listings')
+        .update({
+          deleted_at: nowIso,
+          is_featured: false,
+          featured_until: null,
+          updated_at: nowIso,
+        })
+        .eq('seller_id', seller.id)
+        .is('deleted_at', null),
+      adminClient
+        .from('ad_campaigns')
+        .update({
+          status: 'reverted',
+          reverted_at: nowIso,
+          revert_reason: 'Storefront moved to 10-day trash',
+          updated_at: nowIso,
+        })
+        .eq('seller_id', seller.id)
+        .in('status', ['active', 'scheduled']),
+    ]);
+
+    revalidateAllAdminAndPublic();
+    revalidatePath(`/store/${seller.storefront_slug}`);
+    return {
+      success: true,
+      data: { deletedStoreName: seller.store_name, scheduledPurgeAt: purgeAtIso },
+    };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: getErrorMessage(err, 'Failed to move storefront to trash.'),
+    };
+  }
+}
+
+export async function restoreSellerStorefront(
+  sellerProfileId: string
+): Promise<ActionResult<{ restoredStoreName: string }>> {
+  try {
+    const auth = await verifySuperAdminUser();
+    if (!auth.ok) return { success: false, error: auth.error };
+
+    const nowIso = new Date().toISOString();
+
+    if (!isLiveAdminBackendReady()) {
+      const state = getAdminDemoState();
+      const target = state.sellers.find((s) => s.id === sellerProfileId);
+      if (!target) return { success: false, error: 'Storefront not found.' };
+
+      target.deleted_at = null;
+      target.scheduled_purge_at = null;
+      target.is_approved = true;
+
+      for (const l of state.listings) {
+        if (l.seller_id === sellerProfileId && l.availability_status !== 'REMOVED') {
+          l.deleted_at = null;
+        }
+      }
+
+      recordDemoActivity(
+        'stores',
+        'store_restored',
+        `Restored storefront "${target.store_name}" from trash`,
+        auth.email
+      );
+      revalidateAllAdminAndPublic();
+      revalidatePath(`/store/${target.storefront_slug}`);
+      return { success: true, data: { restoredStoreName: target.store_name } };
+    }
+
+    const adminClient = createAdminClient();
+    const { data: seller, error: fetchError } = await adminClient
+      .from('seller_profiles')
+      .select('id, store_name, storefront_slug')
+      .eq('id', sellerProfileId)
+      .maybeSingle();
+
+    if (fetchError || !seller) {
+      return { success: false, error: 'Storefront not found.' };
+    }
+
+    const { error: restoreError } = await adminClient
+      .from('seller_profiles')
+      .update({
+        deleted_at: null,
+        scheduled_purge_at: null,
+        is_approved: true,
+        approved_at: nowIso,
+        approved_by: auth.userId,
+        updated_at: nowIso,
+      })
+      .eq('id', seller.id);
+
+    if (restoreError) {
+      return { success: false, error: restoreError.message };
+    }
+
+    // Restore storefront listings except those explicitly REMOVED by moderation
+    await adminClient
+      .from('listings')
+      .update({ deleted_at: null, updated_at: nowIso })
+      .eq('seller_id', seller.id)
+      .neq('availability_status', 'REMOVED');
+
+    revalidateAllAdminAndPublic();
+    revalidatePath(`/store/${seller.storefront_slug}`);
+    return { success: true, data: { restoredStoreName: seller.store_name } };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: getErrorMessage(err, 'Failed to restore storefront.'),
+    };
+  }
+}
+
+export async function purgeSellerStorefrontNow(
+  sellerProfileId: string
+): Promise<ActionResult<{ purgedStoreName: string }>> {
+  try {
+    const auth = await verifySuperAdminUser();
+    if (!auth.ok) return { success: false, error: auth.error };
+
+    if (!isLiveAdminBackendReady()) {
+      const state = getAdminDemoState();
+      const target = state.sellers.find((s) => s.id === sellerProfileId);
+      if (!target) return { success: false, error: 'Storefront not found.' };
+
+      const removedListingIds = new Set(
+        state.listings.filter((l) => l.seller_id === sellerProfileId).map((l) => l.id)
+      );
+      state.listings = state.listings.filter((l) => l.seller_id !== sellerProfileId);
+      state.campaigns = state.campaigns.filter((c) => c.seller_id !== sellerProfileId);
+      state.reports = state.reports.filter((r) => !removedListingIds.has(r.listing_id));
+      state.sellers = state.sellers.filter((s) => s.id !== sellerProfileId);
+
+      recordDemoActivity(
+        'stores',
+        'store_purged',
+        `Permanently purged storefront "${target.store_name}" (${removedListingIds.size} listings removed)`,
+        auth.email
+      );
+      revalidateAllAdminAndPublic();
+      revalidatePath(`/store/${target.storefront_slug}`);
+      return { success: true, data: { purgedStoreName: target.store_name } };
+    }
+
+    const adminClient = createAdminClient();
+    const { data: seller, error: fetchError } = await adminClient
+      .from('seller_profiles')
+      .select('id, store_name, storefront_slug')
+      .eq('id', sellerProfileId)
+      .maybeSingle();
+
+    if (fetchError || !seller) {
+      return { success: false, error: 'Storefront not found.' };
+    }
+
+    const { error: deleteListingsError } = await adminClient
+      .from('listings')
+      .delete()
+      .eq('seller_id', seller.id);
+
+    if (deleteListingsError) {
+      return {
+        success: false,
+        error: `Could not delete storefront listings: ${deleteListingsError.message}`,
+      };
+    }
+
+    await adminClient.from('ad_campaigns').delete().eq('seller_id', seller.id);
+
+    const { error: deleteSellerError } = await adminClient
+      .from('seller_profiles')
+      .delete()
+      .eq('id', seller.id);
+
+    if (deleteSellerError) {
+      return { success: false, error: deleteSellerError.message };
+    }
+
+    revalidateAllAdminAndPublic();
+    revalidatePath(`/store/${seller.storefront_slug}`);
+    return { success: true, data: { purgedStoreName: seller.store_name } };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: getErrorMessage(err, 'Failed to permanently purge storefront.'),
+    };
+  }
+}
+
+export async function reassignSellerHall(
+  sellerProfileId: string,
+  hallId: string
+): Promise<ActionResult<{ hallName: string }>> {
+  try {
+    const auth = await verifyAdminUser();
+    if (!auth.ok) return { success: false, error: auth.error };
+
+    if (!isLiveAdminBackendReady()) {
+      const state = getAdminDemoState();
+      const seller = state.sellers.find((s) => s.id === sellerProfileId);
+      const hall = state.halls.find((h) => h.id === hallId);
+      if (!seller) return { success: false, error: 'Storefront not found.' };
+      if (!hall) return { success: false, error: 'Target hall not found.' };
+
+      seller.hall_id = hall.id;
+      seller.hall_name = hall.name;
+      recordDemoActivity(
+        'stores',
+        'hall_changed',
+        `Moved "${seller.store_name}" to ${hall.name}`,
+        auth.email
+      );
+      revalidateAllAdminAndPublic();
+      return { success: true, data: { hallName: hall.name } };
+    }
+
+    const adminClient = createAdminClient();
+    const { data: hall } = await adminClient
+      .from('halls')
+      .select('id, name')
+      .eq('id', hallId)
+      .maybeSingle();
+
+    if (!hall) {
+      return { success: false, error: 'Target hall not found.' };
+    }
+
+    const { error: updateError } = await adminClient
+      .from('seller_profiles')
+      .update({
+        hall_id: hall.id,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', sellerProfileId);
+
+    if (updateError) return { success: false, error: updateError.message };
+
+    revalidateAllAdminAndPublic();
+    return { success: true, data: { hallName: hall.name } };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, 'Failed to reassign hall.') };
+  }
+}
+
+export async function permanentlyDeleteListing(
+  listingId: string
+): Promise<ActionResult<{ deletedTitle: string }>> {
+  try {
+    const auth = await verifySuperAdminUser();
+    if (!auth.ok) return { success: false, error: auth.error };
+
+    if (!isLiveAdminBackendReady()) {
+      const state = getAdminDemoState();
+      const listing = state.listings.find((l) => l.id === listingId);
+      if (!listing) return { success: false, error: 'Listing not found.' };
+
+      state.listings = state.listings.filter((l) => l.id !== listingId);
+      state.campaigns = state.campaigns.filter((c) => c.listing_id !== listingId);
+      state.reports = state.reports.filter((r) => r.listing_id !== listingId);
+      recordDemoActivity(
+        'listings',
+        'listing_deleted',
+        `Permanently deleted listing "${listing.title}"`,
+        auth.email
+      );
+      revalidateAllAdminAndPublic();
+      return { success: true, data: { deletedTitle: listing.title } };
+    }
+
+    const adminClient = createAdminClient();
+    const { data: listing } = await adminClient
+      .from('listings')
+      .select('id, title')
+      .eq('id', listingId)
+      .maybeSingle();
+
+    if (!listing) return { success: false, error: 'Listing not found.' };
+
+    const { error: deleteError } = await adminClient
+      .from('listings')
+      .delete()
+      .eq('id', listingId);
+
+    if (deleteError) return { success: false, error: deleteError.message };
+
+    revalidateAllAdminAndPublic();
+    return { success: true, data: { deletedTitle: listing.title } };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: getErrorMessage(err, 'Failed to permanently delete listing.'),
+    };
+  }
+}
+
+/* ============================================================================
+ * Super Admin — Categories & Expiry Timer Controls
+ * ========================================================================== */
+
+export async function createCategory(input: {
+  name: string;
+  slug?: string;
+  icon?: string;
+  sortOrder?: number;
+  defaultExpiryHours?: number | null;
+  defaultConfirmLeadHours?: number | null;
+  isActive?: boolean;
+}): Promise<ActionResult<{ id: string; slug: string }>> {
+  try {
+    const auth = await verifySuperAdminUser();
+    if (!auth.ok) return { success: false, error: auth.error };
+
+    const cleanName = input.name.trim();
+    if (cleanName.length < 2) {
+      return { success: false, error: 'Category name must be at least 2 characters.' };
+    }
+
+    const cleanSlug = sanitizeHallSlug(input.slug?.trim() || cleanName);
+    if (cleanSlug.length < 2) {
+      return { success: false, error: 'Category slug must contain at least 2 characters.' };
+    }
+
+    const expiryHours =
+      input.defaultExpiryHours === null || input.defaultExpiryHours === undefined
+        ? 168
+        : Math.max(1, Math.round(input.defaultExpiryHours));
+    const leadHours =
+      input.defaultConfirmLeadHours === null || input.defaultConfirmLeadHours === undefined
+        ? 24
+        : Math.max(0, Math.round(input.defaultConfirmLeadHours));
+
+    if (leadHours >= expiryHours) {
+      return {
+        success: false,
+        error: 'Confirmation lead hours must be strictly less than default expiry hours.',
+      };
+    }
+
+    const sortOrder = Number.isFinite(input.sortOrder) ? Math.round(input.sortOrder!) : 70;
+    const isActive = input.isActive ?? true;
+
+    if (!isLiveAdminBackendReady()) {
+      const state = getAdminDemoState();
+      if (state.categories.some((c) => c.slug === cleanSlug)) {
+        return { success: false, error: `Category slug "${cleanSlug}" already exists.` };
+      }
+      const id = `cat-${crypto.randomUUID()}`;
+      state.categories.push({
+        id,
+        name: cleanName,
+        slug: cleanSlug,
+        icon: input.icon?.trim() || cleanSlug,
+        sort_order: sortOrder,
+        default_expiry_hours: expiryHours,
+        default_confirm_lead_hours: leadHours,
+        is_active: isActive,
+      });
+      recordDemoActivity('system', 'category_created', `Added category "${cleanName}"`, auth.email);
+      revalidateAllAdminAndPublic();
+      return { success: true, data: { id, slug: cleanSlug } };
+    }
+
+    const adminClient = createAdminClient();
+    const { data, error } = await adminClient
+      .from('categories')
+      .insert({
+        name: cleanName,
+        slug: cleanSlug,
+        icon: input.icon?.trim() || cleanSlug,
+        sort_order: sortOrder,
+        default_expiry_hours: expiryHours,
+        default_confirm_lead_hours: leadHours,
+        is_active: isActive,
+      })
+      .select('id, slug')
+      .single();
+
+    if (error) {
+      if (error.message.toLowerCase().includes('unique')) {
+        return { success: false, error: `Category slug "${cleanSlug}" already exists.` };
+      }
+      return { success: false, error: error.message };
+    }
+
+    revalidateAllAdminAndPublic();
+    return { success: true, data: { id: data.id, slug: data.slug } };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, 'Failed to create category.') };
+  }
+}
+
+export async function updateCategory(
+  categoryId: string,
+  input: {
+    name?: string;
+    sortOrder?: number;
+    defaultExpiryHours?: number;
+    defaultConfirmLeadHours?: number;
+    isActive?: boolean;
+  }
+): Promise<ActionResult<{ updated: boolean }>> {
+  try {
+    const auth = await verifySuperAdminUser();
+    if (!auth.ok) return { success: false, error: auth.error };
+
+    if (
+      input.defaultExpiryHours !== undefined &&
+      input.defaultConfirmLeadHours !== undefined &&
+      input.defaultConfirmLeadHours >= input.defaultExpiryHours
+    ) {
+      return {
+        success: false,
+        error: 'Confirmation lead hours must be less than expiry hours.',
+      };
+    }
+
+    if (!isLiveAdminBackendReady()) {
+      const state = getAdminDemoState();
+      const cat = state.categories.find((c) => c.id === categoryId);
+      if (!cat) return { success: false, error: 'Category not found.' };
+
+      const nextExpiry = input.defaultExpiryHours ?? cat.default_expiry_hours ?? 168;
+      const nextLead = input.defaultConfirmLeadHours ?? cat.default_confirm_lead_hours ?? 24;
+      if (nextLead >= nextExpiry) {
+        return {
+          success: false,
+          error: 'Confirmation lead hours must be less than expiry hours.',
+        };
+      }
+
+      if (input.name !== undefined) cat.name = input.name.trim();
+      if (input.sortOrder !== undefined) cat.sort_order = Math.round(input.sortOrder);
+      cat.default_expiry_hours = nextExpiry;
+      cat.default_confirm_lead_hours = nextLead;
+      if (input.isActive !== undefined) cat.is_active = input.isActive;
+
+      recordDemoActivity('system', 'category_updated', `Updated category "${cat.name}"`, auth.email);
+      revalidateAllAdminAndPublic();
+      return { success: true, data: { updated: true } };
+    }
+
+    const adminClient = createAdminClient();
+    const updatePayload: Record<string, unknown> = {
+      updated_at: new Date().toISOString(),
+    };
+
+    if (input.name !== undefined) updatePayload.name = input.name.trim();
+    if (input.sortOrder !== undefined) updatePayload.sort_order = Math.round(input.sortOrder);
+    if (input.defaultExpiryHours !== undefined) {
+      updatePayload.default_expiry_hours = Math.max(1, Math.round(input.defaultExpiryHours));
+    }
+    if (input.defaultConfirmLeadHours !== undefined) {
+      updatePayload.default_confirm_lead_hours = Math.max(
+        0,
+        Math.round(input.defaultConfirmLeadHours)
+      );
+    }
+    if (input.isActive !== undefined) updatePayload.is_active = input.isActive;
+
+    const { error } = await adminClient
+      .from('categories')
+      .update(updatePayload)
+      .eq('id', categoryId);
+
+    if (error) return { success: false, error: error.message };
+
+    revalidateAllAdminAndPublic();
+    return { success: true, data: { updated: true } };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, 'Failed to update category.') };
+  }
+}
+
+export async function deleteCategory(
+  categoryId: string
+): Promise<ActionResult<{ deleted: boolean }>> {
+  try {
+    const auth = await verifySuperAdminUser();
+    if (!auth.ok) return { success: false, error: auth.error };
+
+    if (!isLiveAdminBackendReady()) {
+      const state = getAdminDemoState();
+      const cat = state.categories.find((c) => c.id === categoryId);
+      if (!cat) return { success: false, error: 'Category not found.' };
+      state.categories = state.categories.filter((c) => c.id !== categoryId);
+      recordDemoActivity('system', 'category_deleted', `Deleted category "${cat.name}"`, auth.email);
+      revalidateAllAdminAndPublic();
+      return { success: true, data: { deleted: true } };
+    }
+
+    const adminClient = createAdminClient();
+    const { count } = await adminClient
+      .from('listings')
+      .select('id', { count: 'exact', head: true })
+      .eq('category_id', categoryId);
+
+    if (count && count > 0) {
+      return {
+        success: false,
+        error: 'Pause this category instead — it already has listings attached.',
+      };
+    }
+
+    const { error } = await adminClient.from('categories').delete().eq('id', categoryId);
+    if (error) return { success: false, error: error.message };
+
+    revalidateAllAdminAndPublic();
+    return { success: true, data: { deleted: true } };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, 'Failed to delete category.') };
   }
 }

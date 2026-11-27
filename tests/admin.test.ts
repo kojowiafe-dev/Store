@@ -5,8 +5,17 @@ import {
   verifyAdminSessionToken,
   verifyInterimAdminCredentials,
 } from '../src/lib/admin-session.ts';
-import { verifyDemoAdminCredentials } from '../src/lib/admin-demo-store.ts';
-import { computeAdProgress, sanitizeHallSlug } from '../src/lib/ad-lifecycle.ts';
+import {
+  getAdminDemoState,
+  purgeExpiredDemoStorefronts,
+  verifyDemoAdminCredentials,
+} from '../src/lib/admin-demo-store.ts';
+import {
+  computeAdProgress,
+  computePurgeCountdown,
+  sanitizeHallSlug,
+} from '../src/lib/ad-lifecycle.ts';
+import { toCsvString } from '../src/lib/csv-export.ts';
 
 test('verifyInterimAdminCredentials matches default special admin login', () => {
   assert.equal(verifyInterimAdminCredentials('admin@campusstore.ug', 'CampusAdmin#2026'), true);
@@ -100,4 +109,86 @@ test('computeAdProgress evaluates scheduled, active, expiring soon, ended, and r
 test('sanitizeHallSlug normalizes campus hall names cleanly', () => {
   assert.equal(sanitizeHallSlug('  Commonwealth Hall  '), 'commonwealth-hall');
   assert.equal(sanitizeHallSlug('Pentagon (AU Hall)'), 'pentagon-au-hall');
+});
+
+test('toCsvString escapes commas, quotes, and null values cleanly', () => {
+  const csv = toCsvString(
+    ['Store', 'Amount', 'Note'],
+    [
+      ["Ama's Kitchen, UG", 50, 'Said "Priority"'],
+      ['Simple Store', null, undefined],
+    ]
+  );
+  assert.equal(
+    csv,
+    'Store,Amount,Note\r\n"Ama\'s Kitchen, UG",50,"Said ""Priority"""\r\nSimple Store,,'
+  );
+});
+
+test('computePurgeCountdown formats 10-day retention windows and due-for-purge states', () => {
+  const now = Date.UTC(2026, 10, 27, 12, 0, 0);
+  const hour = 60 * 60 * 1000;
+  const day = 24 * hour;
+
+  const tenDays = computePurgeCountdown(new Date(now + 10 * day).toISOString(), now);
+  assert.equal(tenDays.expired, false);
+  assert.equal(tenDays.daysRemaining, 10);
+  assert.equal(tenDays.label, '10d 0h left');
+
+  const fewHours = computePurgeCountdown(new Date(now + 6 * hour).toISOString(), now);
+  assert.equal(fewHours.expired, false);
+  assert.equal(fewHours.label, '6h 0m left');
+
+  const dueNow = computePurgeCountdown(new Date(now - 1000).toISOString(), now);
+  assert.equal(dueNow.expired, true);
+  assert.equal(dueNow.daysRemaining, 0);
+});
+
+test('purgeExpiredDemoStorefronts removes only trashed stores past scheduled_purge_at', () => {
+  const now = Date.now();
+  const state = getAdminDemoState();
+  state.sellers.push(
+    {
+      id: 'temp-expired-store',
+      store_name: 'Expired Trash Store',
+      storefront_slug: 'expired-trash-store',
+      hall_id: state.halls[0].id,
+      hall_name: state.halls[0].name,
+      display_name: 'Test User',
+      whatsapp_number: '+233500000001',
+      is_approved: false,
+      ug_student_verified: false,
+      is_featured: false,
+      featured_starts_at: null,
+      featured_until: null,
+      deleted_at: new Date(now - 11 * 86400_000).toISOString(),
+      scheduled_purge_at: new Date(now - 60_000).toISOString(),
+      created_at: new Date(now - 20 * 86400_000).toISOString(),
+    },
+    {
+      id: 'temp-recoverable-store',
+      store_name: 'Recoverable Trash Store',
+      storefront_slug: 'recoverable-trash-store',
+      hall_id: state.halls[0].id,
+      hall_name: state.halls[0].name,
+      display_name: 'Test User 2',
+      whatsapp_number: '+233500000002',
+      is_approved: false,
+      ug_student_verified: false,
+      is_featured: false,
+      featured_starts_at: null,
+      featured_until: null,
+      deleted_at: new Date(now - 2 * 86400_000).toISOString(),
+      scheduled_purge_at: new Date(now + 8 * 86400_000).toISOString(),
+      created_at: new Date(now - 20 * 86400_000).toISOString(),
+    }
+  );
+
+  const purgedCount = purgeExpiredDemoStorefronts(now);
+  assert.equal(purgedCount, 1);
+  assert.equal(state.sellers.some((s) => s.id === 'temp-expired-store'), false);
+  assert.equal(state.sellers.some((s) => s.id === 'temp-recoverable-store'), true);
+
+  // Clean up test fixture
+  state.sellers = state.sellers.filter((s) => s.id !== 'temp-recoverable-store');
 });

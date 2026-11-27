@@ -166,6 +166,8 @@ export interface Database {
           is_approved: boolean;
           approved_at: string | null;
           approved_by: string | null;
+          deleted_at: string | null;
+          scheduled_purge_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -187,6 +189,8 @@ export interface Database {
           is_approved?: boolean;
           approved_at?: string | null;
           approved_by?: string | null;
+          deleted_at?: string | null;
+          scheduled_purge_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -208,6 +212,8 @@ export interface Database {
           is_approved?: boolean;
           approved_at?: string | null;
           approved_by?: string | null;
+          deleted_at?: string | null;
+          scheduled_purge_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };

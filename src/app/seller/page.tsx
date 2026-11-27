@@ -51,6 +51,8 @@ interface DashboardSeller {
   operating_hours_note?: string | null;
   primary_pickup_spot?: string | null;
   ug_student_verified?: boolean;
+  deleted_at?: string | null;
+  scheduled_purge_at?: string | null;
   halls: { name: string } | null;
 }
 
@@ -175,6 +177,38 @@ export default async function SellerDashboardPage() {
 
   return (
     <div className="space-y-5 sm:space-y-6 max-w-5xl mx-auto animate-fade-up">
+      {seller.deleted_at && (
+        <div className="rounded-2xl bg-rose-50 border border-rose-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-rose-900">
+          <div className="space-y-1">
+            <p className="font-semibold text-sm text-rose-900">
+              Storefront Temporarily Deleted
+            </p>
+            <p className="leading-relaxed">
+              Your storefront is currently hidden and scheduled for permanent removal on{' '}
+              <strong>
+                {seller.scheduled_purge_at
+                  ? new Date(seller.scheduled_purge_at).toLocaleDateString('en-GH', {
+                      month: 'short',
+                      day: 'numeric',
+                      year: 'numeric',
+                    })
+                  : 'in 10 days'}
+              </strong>
+              . Message the Campus Store Admin if you would like it restored.
+            </p>
+          </div>
+          <a
+            href={adminAdUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white shrink-0"
+          >
+            <MessageCircle className="w-3.5 h-3.5" />
+            <span>Contact Admin</span>
+          </a>
+        </div>
+      )}
+
       {/* Seller Header */}
       <div className="surface-card p-5 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

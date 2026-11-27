@@ -16,7 +16,10 @@ import {
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getAdminShellSummary, isLiveAdminBackend } from '@/lib/admin-data';
 import { getAdminDemoState, syncDemoAdCampaigns } from '@/lib/admin-demo-store';
-import { syncAdCampaignStatuses } from '@/lib/cron-expiry';
+import {
+  purgeExpiredDeletedStorefronts,
+  syncAdCampaignStatuses,
+} from '@/lib/cron-expiry';
 import { computeAdProgress, formatAdminDateTime } from '@/lib/ad-lifecycle';
 import { isFeaturedActive, PILOT_HALL } from '@/lib/constants';
 import { formatPrice } from '@/lib/utils';
@@ -69,7 +72,7 @@ export default async function AdminOverviewPage({
   searchParams: Promise<{ error?: string }>;
 }) {
   const resolvedSearch = await searchParams;
-  await syncAdCampaignStatuses();
+  await Promise.all([syncAdCampaignStatuses(), purgeExpiredDeletedStorefronts()]);
   const shell = await getAdminShellSummary();
 
   let availableCount = 0;
@@ -124,7 +127,8 @@ export default async function AdminOverviewPage({
         admin
           .from('seller_profiles')
           .select('id', { count: 'exact', head: true })
-          .eq('is_approved', true),
+          .eq('is_approved', true)
+          .is('deleted_at', null),
         admin
           .from('halls')
           .select('id', { count: 'exact', head: true })
@@ -228,15 +232,19 @@ export default async function AdminOverviewPage({
   } else {
     syncDemoAdCampaigns();
     const state = getAdminDemoState();
-    availableCount = state.listings.filter((l) => l.availability_status === 'AVAILABLE').length;
-    needsConfirmCount = state.listings.filter(
-      (l) => l.availability_status === 'NEEDS_CONFIRMATION'
+    availableCount = state.listings.filter(
+      (l) => !l.deleted_at && l.availability_status === 'AVAILABLE'
     ).length;
-    expiredCount = state.listings.filter((l) => l.availability_status === 'EXPIRED').length;
+    needsConfirmCount = state.listings.filter(
+      (l) => !l.deleted_at && l.availability_status === 'NEEDS_CONFIRMATION'
+    ).length;
+    expiredCount = state.listings.filter(
+      (l) => !l.deleted_at && l.availability_status === 'EXPIRED'
+    ).length;
     contactTapsCount = state.whatsappTaps;
-    approvedSellersCount = state.sellers.filter((s) => s.is_approved).length;
-    pendingSellersCount = state.sellers.filter((s) => !s.is_approved).length;
-    ugVerifiedCount = state.sellers.filter((s) => s.ug_student_verified).length;
+    approvedSellersCount = state.sellers.filter((s) => !s.deleted_at && s.is_approved).length;
+    pendingSellersCount = state.sellers.filter((s) => !s.deleted_at && !s.is_approved).length;
+    ugVerifiedCount = state.sellers.filter((s) => !s.deleted_at && s.ug_student_verified).length;
     activeHallsCount = state.halls.filter((h) => h.is_active).length;
     totalHallsCount = state.halls.length;
 
@@ -246,7 +254,7 @@ export default async function AdminOverviewPage({
     scheduledAdsCount = state.campaigns.filter((c) => c.status === 'scheduled').length;
 
     storefronts = state.sellers
-      .filter((s) => s.is_approved)
+      .filter((s) => !s.deleted_at && s.is_approved)
       .map((s) => ({
         id: s.id,
         store_name: s.store_name,
@@ -260,8 +268,9 @@ export default async function AdminOverviewPage({
     recentListings = state.listings
       .filter(
         (l) =>
-          l.availability_status === 'AVAILABLE' ||
-          l.availability_status === 'NEEDS_CONFIRMATION'
+          !l.deleted_at &&
+          (l.availability_status === 'AVAILABLE' ||
+            l.availability_status === 'NEEDS_CONFIRMATION')
       )
       .map((l) => ({
         id: l.id,

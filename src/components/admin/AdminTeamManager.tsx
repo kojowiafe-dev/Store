@@ -2,7 +2,6 @@
 
 import React, { useState, useTransition } from 'react';
 import {
-  ArrowUpDown,
   Crown,
   Eye,
   EyeOff,
@@ -17,7 +16,6 @@ import {
 import {
   addAdminAccount,
   revokeAdminAccess,
-  updateAdminRole,
 } from '@/actions/admin.actions';
 import { formatAdminDateTime } from '@/lib/ad-lifecycle';
 import { useToast } from '@/components/ui/Toast';
@@ -53,7 +51,6 @@ export function AdminTeamManager({
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [whatsappNumber, setWhatsappNumber] = useState('');
-  const [role, setRole] = useState<AdminRole>('admin');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
@@ -64,7 +61,7 @@ export function AdminTeamManager({
         displayName,
         email,
         whatsappNumber,
-        role,
+        role: 'admin',
         password: password || undefined,
       });
 
@@ -75,31 +72,13 @@ export function AdminTeamManager({
 
       toast.success(
         res.data.createdNewAuthUser
-          ? `Created ${res.data.role === 'super_admin' ? 'Super Admin' : 'Hall Admin'} account for ${res.data.email}.`
-          : `Promoted ${res.data.email} to ${res.data.role === 'super_admin' ? 'Super Admin' : 'Hall Admin'}.`
+          ? `Created Hall Admin account for ${res.data.email}.`
+          : `Granted Hall Admin access to ${res.data.email}.`
       );
       setDisplayName('');
       setEmail('');
       setWhatsappNumber('');
       setPassword('');
-      setRole('admin');
-    });
-  };
-
-  const handleToggleRole = (member: AdminTeamMemberRow) => {
-    const nextRole: AdminRole =
-      member.role === 'super_admin' ? 'admin' : 'super_admin';
-    startTransition(async () => {
-      const res = await updateAdminRole(member.id, nextRole);
-      if (!res.success) {
-        toast.error(res.error);
-        return;
-      }
-      toast.success(
-        nextRole === 'super_admin'
-          ? `${member.display_name} promoted to Super Admin.`
-          : `${member.display_name} updated to Hall Admin.`
-      );
     });
   };
 
@@ -134,90 +113,29 @@ export function AdminTeamManager({
           </div>
           <div>
             <h1 className="font-display text-lg sm:text-xl font-bold text-[#141413]">
-              Add or Promote Administrator
+              Add Hall Administrator
             </h1>
             <p className="text-xs text-[#8A847A]">
-              Create a brand-new admin login or promote an existing Campus Store user by email.
+              Create a new Hall Admin login or grant Hall Admin access to an existing Campus Store user by email.
             </p>
           </div>
         </div>
 
         <form onSubmit={handleAddAdmin} className="space-y-4">
-          {/* Role Selection Cards */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => setRole('admin')}
-              className={`text-left p-4 rounded-2xl border transition-all cursor-pointer ${
-                role === 'admin'
-                  ? 'bg-[#141413] text-white border-[#141413] shadow-xs'
-                  : 'bg-[#F6F4EF]/70 text-[#141413] border-[#E7E3DA] hover:bg-[#EFECE4]'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold">
-                  <ShieldCheck
-                    className={`w-4 h-4 ${
-                      role === 'admin' ? 'text-emerald-300' : 'text-[#0F7A5A]'
-                    }`}
-                  />
-                  Hall Admin
-                </span>
-                <span
-                  className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full ${
-                    role === 'admin'
-                      ? 'bg-white/15 text-white'
-                      : 'bg-white text-[#57534E] border border-[#E7E3DA]'
-                  }`}
-                >
-                  Standard
-                </span>
-              </div>
-              <p
-                className={`text-[11px] mt-1.5 leading-relaxed ${
-                  role === 'admin' ? 'text-white/75' : 'text-[#57534E]'
-                }`}
-              >
-                Can approve sellers, record/revert ads, add halls, and moderate listings &amp; reports.
-              </p>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setRole('super_admin')}
-              className={`text-left p-4 rounded-2xl border transition-all cursor-pointer ${
-                role === 'super_admin'
-                  ? 'bg-[#141413] text-white border-[#141413] shadow-xs'
-                  : 'bg-[#F6F4EF]/70 text-[#141413] border-[#E7E3DA] hover:bg-[#EFECE4]'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold">
-                  <Crown
-                    className={`w-4 h-4 ${
-                      role === 'super_admin' ? 'text-amber-300' : 'text-amber-600'
-                    }`}
-                  />
-                  Super Admin
-                </span>
-                <span
-                  className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full ${
-                    role === 'super_admin'
-                      ? 'bg-amber-400/20 text-amber-200'
-                      : 'bg-amber-100/80 text-amber-900'
-                  }`}
-                >
-                  Full Control
-                </span>
-              </div>
-              <p
-                className={`text-[11px] mt-1.5 leading-relaxed ${
-                  role === 'super_admin' ? 'text-white/75' : 'text-[#57534E]'
-                }`}
-              >
-                Full operations access plus ability to add, promote, or revoke other administrators.
-              </p>
-            </button>
+          {/* Role Policy Info Card */}
+          <div className="p-4 rounded-2xl border border-[#E7E3DA] bg-[#F6F4EF]/70 text-[#141413]">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold">
+                <ShieldCheck className="w-4 h-4 text-[#0F7A5A]" />
+                Hall Admin Access
+              </span>
+              <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-white text-[#57534E] border border-[#E7E3DA]">
+                Single Super Admin Policy
+              </span>
+            </div>
+            <p className="text-[11px] mt-1.5 leading-relaxed text-[#57534E]">
+              New team members are added as <strong className="text-[#141413]">Hall Admins</strong> (approve sellers, record/revert ads, add halls, and moderate listings &amp; reports). Campus Store allows only one <strong className="text-[#141413]">Super Admin</strong>.
+            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -334,7 +252,7 @@ export function AdminTeamManager({
                 Active Administrators ({members.length})
               </h2>
               <p className="text-xs text-[#8A847A]">
-                Promote Hall Admins to Super Admin or revoke admin permissions anytime.
+                Campus Store allows only one Super Admin. Add Hall Admins above or revoke permissions anytime.
               </p>
             </div>
           </div>
@@ -345,7 +263,7 @@ export function AdminTeamManager({
             const isSelf =
               Boolean(normalizedCurrentEmail) &&
               member.email.trim().toLowerCase() === normalizedCurrentEmail;
-            const locked = isSelf || Boolean(member.is_primary);
+            const locked = isSelf || Boolean(member.is_primary) || member.role === 'super_admin';
             const initial = member.display_name.charAt(0).toUpperCase() || 'A';
 
             return (
@@ -415,31 +333,15 @@ export function AdminTeamManager({
                       Protected account
                     </span>
                   ) : (
-                    <>
-                      <button
-                        type="button"
-                        disabled={isPending}
-                        onClick={() => handleToggleRole(member)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#F6F4EF] hover:bg-[#EFECE4] text-[#141413] border border-[#E7E3DA] transition-colors disabled:opacity-50 cursor-pointer"
-                      >
-                        <ArrowUpDown className="w-3 h-3 text-[#0F7A5A]" />
-                        <span>
-                          {member.role === 'super_admin'
-                            ? 'Set as Hall Admin'
-                            : 'Make Super Admin'}
-                        </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={isPending}
-                        onClick={() => handleRevoke(member)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-rose-700 bg-white hover:bg-rose-50 border border-rose-200 transition-colors disabled:opacity-50 cursor-pointer"
-                      >
-                        <UserX className="w-3 h-3" />
-                        <span>Revoke</span>
-                      </button>
-                    </>
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => handleRevoke(member)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-rose-700 bg-white hover:bg-rose-50 border border-rose-200 transition-colors disabled:opacity-50 cursor-pointer"
+                    >
+                      <UserX className="w-3 h-3" />
+                      <span>Revoke</span>
+                    </button>
                   )}
                 </div>
               </div>

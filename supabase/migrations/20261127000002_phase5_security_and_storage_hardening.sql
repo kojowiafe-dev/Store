@@ -81,8 +81,8 @@ SET search_path = ''
 AS $$
 BEGIN
   NEW.search_vector :=
-    pg_catalog.setweight(pg_catalog.to_tsvector('pg_catalog.english', pg_catalog.coalesce(NEW.title, '')), 'A') ||
-    pg_catalog.setweight(pg_catalog.to_tsvector('pg_catalog.english', pg_catalog.coalesce(NEW.description, '')), 'B');
+    pg_catalog.setweight(pg_catalog.to_tsvector('pg_catalog.english', COALESCE(NEW.title, '')), 'A') ||
+    pg_catalog.setweight(pg_catalog.to_tsvector('pg_catalog.english', COALESCE(NEW.description, '')), 'B');
   RETURN NEW;
 END;
 $$;
@@ -107,7 +107,7 @@ AS $$
 BEGIN
   IF (NEW.is_admin IS DISTINCT FROM OLD.is_admin
       OR NEW.is_super_admin IS DISTINCT FROM OLD.is_super_admin)
-     AND pg_catalog.coalesce(pg_catalog.current_setting('role', true), '') != 'service_role'
+     AND COALESCE(pg_catalog.current_setting('role', true), '') != 'service_role'
      AND session_user NOT IN ('postgres', 'supabase_admin') THEN
     RAISE EXCEPTION 'Admin role flags may only be altered by an administrative database script or service_role routine.';
   END IF;

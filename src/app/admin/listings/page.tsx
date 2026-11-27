@@ -10,6 +10,7 @@ import { formatPrice } from '@/lib/utils';
 import { AdminShell } from '@/components/admin/AdminShell';
 import {
   FeatureToggleButton,
+  PermanentDeleteListingButton,
   RestoreListingButton,
   RunExpirySweepButton,
 } from '@/components/admin/AdminActionControls';
@@ -283,6 +284,12 @@ export default async function AdminListingsPage({
                       <RestoreListingButton listingId={item.id} />
                     ) : (
                       <TakedownButton listingId={item.id} reason="admin_moderation" />
+                    )}
+                    {shell.isSuperAdmin && (
+                      <PermanentDeleteListingButton
+                        listingId={item.id}
+                        title={item.title}
+                      />
                     )}
                   </div>
                 </div>

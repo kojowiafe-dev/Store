@@ -52,6 +52,8 @@ export interface ProvisionedSellerProfile {
   operating_hours_note?: string | null;
   primary_pickup_spot?: string | null;
   ug_student_verified?: boolean;
+  deleted_at?: string | null;
+  scheduled_purge_at?: string | null;
   halls: { name: string } | null;
 }
 
@@ -304,7 +306,7 @@ export async function ensureSellerProfileForAuthUser(authUser: {
   const { data: existingSeller, error: existingErr } = await db
     .from('seller_profiles')
     .select(
-      'id, store_name, storefront_slug, is_approved, store_status, operating_hours_note, primary_pickup_spot, ug_student_verified, halls(name)'
+      'id, store_name, storefront_slug, is_approved, store_status, operating_hours_note, primary_pickup_spot, ug_student_verified, deleted_at, scheduled_purge_at, halls(name)'
     )
     .eq('user_id', authUser.id)
     .maybeSingle();

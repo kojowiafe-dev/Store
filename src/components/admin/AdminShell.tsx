@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import {
+  Activity,
   ArrowLeft,
   Building2,
   Crown,
@@ -10,6 +11,7 @@ import {
   Package,
   ShieldCheck,
   Store,
+  Tags,
   UserCog,
 } from 'lucide-react';
 import { AdminSignOutButton } from '@/components/admin/AdminActionControls';
@@ -17,8 +19,10 @@ import { AdminSignOutButton } from '@/components/admin/AdminActionControls';
 export type AdminSectionKey =
   | 'overview'
   | 'ads'
+  | 'activity'
   | 'sellers'
   | 'halls'
+  | 'categories'
   | 'listings'
   | 'reports'
   | 'team';
@@ -68,6 +72,12 @@ export function AdminShell({
       badgeCount: activeAdsCount,
       badgeTone: 'emerald',
     },
+    {
+      key: 'activity',
+      href: '/admin/activity',
+      label: 'Activity Log',
+      icon: Activity,
+    },
     ...(isSuperAdmin
       ? [
           {
@@ -82,47 +92,53 @@ export function AdminShell({
       : []),
   ];
 
+  const marketplaceItems: typeof operationsItems = [
+    {
+      key: 'sellers',
+      href: '/admin/sellers',
+      label: 'Sellers & Approvals',
+      icon: Store,
+      badgeCount: pendingSellersCount,
+      badgeTone: 'amber',
+    },
+    {
+      key: 'halls',
+      href: '/admin/halls',
+      label: 'Campus Halls',
+      icon: Building2,
+    },
+    ...(isSuperAdmin
+      ? [
+          {
+            key: 'categories' as const,
+            href: '/admin/categories',
+            label: 'Categories & Timers',
+            icon: Tags,
+          },
+        ]
+      : []),
+    {
+      key: 'listings',
+      href: '/admin/listings',
+      label: 'Listings',
+      icon: Package,
+    },
+    {
+      key: 'reports',
+      href: '/admin/reports',
+      label: 'Buyer Reports',
+      icon: Flag,
+      badgeCount: pendingReportsCount,
+      badgeTone: 'rose',
+    },
+  ];
+
   const navGroups: Array<{
     group: string;
     items: typeof operationsItems;
   }> = [
-    {
-      group: 'Operations',
-      items: operationsItems,
-    },
-    {
-      group: 'Marketplace',
-      items: [
-        {
-          key: 'sellers',
-          href: '/admin/sellers',
-          label: 'Sellers & Approvals',
-          icon: Store,
-          badgeCount: pendingSellersCount,
-          badgeTone: 'amber',
-        },
-        {
-          key: 'halls',
-          href: '/admin/halls',
-          label: 'Campus Halls',
-          icon: Building2,
-        },
-        {
-          key: 'listings',
-          href: '/admin/listings',
-          label: 'Listings',
-          icon: Package,
-        },
-        {
-          key: 'reports',
-          href: '/admin/reports',
-          label: 'Buyer Reports',
-          icon: Flag,
-          badgeCount: pendingReportsCount,
-          badgeTone: 'rose',
-        },
-      ],
-    },
+    { group: 'Operations', items: operationsItems },
+    { group: 'Marketplace', items: marketplaceItems },
   ];
 
   const flatItems = navGroups.flatMap((g) => g.items);

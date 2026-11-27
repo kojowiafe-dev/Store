@@ -102,3 +102,49 @@ export function sanitizeHallSlug(raw: string): string {
     .replace(/^-+|-+$/g, '')
     .slice(0, 60);
 }
+
+export const STOREFRONT_TRASH_RETENTION_DAYS = 10;
+
+export interface PurgeCountdownInfo {
+  expired: boolean;
+  label: string;
+  daysRemaining: number;
+}
+
+export function computePurgeCountdown(
+  scheduledPurgeAt?: string | null,
+  nowMs = Date.now()
+): PurgeCountdownInfo {
+  if (!scheduledPurgeAt) {
+    return {
+      expired: false,
+      label: `${STOREFRONT_TRASH_RETENTION_DAYS}d window`,
+      daysRemaining: STOREFRONT_TRASH_RETENTION_DAYS,
+    };
+  }
+
+  const purgeMs = Date.parse(scheduledPurgeAt);
+  if (!Number.isFinite(purgeMs)) {
+    return {
+      expired: false,
+      label: `${STOREFRONT_TRASH_RETENTION_DAYS}d window`,
+      daysRemaining: STOREFRONT_TRASH_RETENTION_DAYS,
+    };
+  }
+
+  const remainingMs = purgeMs - nowMs;
+  if (remainingMs <= 0) {
+    return {
+      expired: true,
+      label: 'Due for auto-purge',
+      daysRemaining: 0,
+    };
+  }
+
+  const daysRemaining = Math.ceil(remainingMs / (24 * 60 * 60 * 1000));
+  return {
+    expired: false,
+    label: `${formatDurationCompact(remainingMs)} left`,
+    daysRemaining,
+  };
+}

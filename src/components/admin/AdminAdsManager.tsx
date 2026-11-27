@@ -22,6 +22,7 @@ import {
 } from '@/actions/admin.actions';
 import { AD_PACKAGES } from '@/lib/constants';
 import { computeAdProgress, formatAdminDateTime } from '@/lib/ad-lifecycle';
+import { ExportCsvButton } from '@/components/admin/AdminActionControls';
 import { useToast } from '@/components/ui/Toast';
 import type { AdCampaignStatus, AdTargetType } from '@/types/database.types';
 
@@ -544,24 +545,54 @@ export function AdminAdsManager({
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar max-w-full">
-            {filterTabs.map((tab) => {
-              const isActive = filter === tab.key;
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => setFilter(tab.key)}
-                  className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    isActive
-                      ? 'bg-[#141413] text-white border-[#141413]'
-                      : 'bg-[#F6F4EF] text-[#57534E] border-[#E7E3DA] hover:text-[#141413]'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap items-center gap-2 max-w-full">
+            <ExportCsvButton
+              filename="campus-store-ad-revenue.csv"
+              headers={[
+                'Seller',
+                'Package',
+                'Placement',
+                'Amount (GHS)',
+                'Method',
+                'Reference',
+                'Status',
+                'Starts At',
+                'Ends At',
+                'Revert Reason',
+              ]}
+              rows={filteredCampaigns.map((c) => [
+                c.seller_name,
+                c.package_name,
+                c.target_type,
+                Number(c.amount_ghs).toFixed(2),
+                c.payment_method,
+                c.payment_reference ?? '',
+                computeAdProgress(c.starts_at, c.ends_at, c.status).effectiveStatus,
+                c.starts_at,
+                c.ends_at,
+                c.revert_reason ?? '',
+              ])}
+              label="Export CSV"
+            />
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar max-w-full">
+              {filterTabs.map((tab) => {
+                const isActive = filter === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setFilter(tab.key)}
+                    className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      isActive
+                        ? 'bg-[#141413] text-white border-[#141413]'
+                        : 'bg-[#F6F4EF] text-[#57534E] border-[#E7E3DA] hover:text-[#141413]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 
