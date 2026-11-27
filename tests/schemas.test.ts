@@ -1,7 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CreateListingSchema } from '../src/schemas/listing.schema.ts';
-import { CreateSellerProfileSchema, UpdateStoreStatusSchema } from '../src/schemas/seller.schema.ts';
+import {
+  ChangePasswordSchema,
+  CreateSellerProfileSchema,
+  UpdateSellerProfileSchema,
+  UpdateStoreStatusSchema,
+} from '../src/schemas/seller.schema.ts';
 import { SubmitReportSchema } from '../src/schemas/report.schema.ts';
 
 test('CreateListingSchema validates valid inputs and strips HTML', () => {
@@ -88,4 +93,53 @@ test('UpdateStoreStatusSchema validates operating status and strips HTML from no
     store_status: 'INVALID_STATE',
   });
   assert.strictEqual(invalid.success, false);
+});
+
+test('UpdateSellerProfileSchema validates storefront and personal fields with Ghana phone normalization', () => {
+  const valid = UpdateSellerProfileSchema.safeParse({
+    store_name: '<b>Imara Kitchen</b>',
+    storefront_slug: 'imara-kitchen',
+    hall_id: '00000000-0000-0000-0000-000000000010',
+    display_name: 'Jeremiah Wiafe',
+    whatsapp_number: '0547226840',
+    bio: '<p>Block C resident</p>',
+    storefront_image_url: '',
+  });
+  assert.ok(valid.success);
+  if (valid.success) {
+    assert.strictEqual(valid.data.store_name, 'Imara Kitchen');
+    assert.strictEqual(valid.data.whatsapp_number, '+233547226840');
+    assert.strictEqual(valid.data.bio, 'Block C resident');
+    assert.strictEqual(valid.data.storefront_image_url, null);
+  }
+
+  const invalidSlug = UpdateSellerProfileSchema.safeParse({
+    storefront_slug: 'bad slug!',
+  });
+  assert.strictEqual(invalidSlug.success, false);
+});
+
+test('ChangePasswordSchema validates minimum length and matching confirmation', () => {
+  assert.ok(
+    ChangePasswordSchema.safeParse({
+      newPassword: 'StrongPassword1',
+      confirmPassword: 'StrongPassword1',
+    }).success
+  );
+
+  assert.strictEqual(
+    ChangePasswordSchema.safeParse({
+      newPassword: 'short',
+      confirmPassword: 'short',
+    }).success,
+    false
+  );
+
+  assert.strictEqual(
+    ChangePasswordSchema.safeParse({
+      newPassword: 'StrongPassword1',
+      confirmPassword: 'DifferentPassword1',
+    }).success,
+    false
+  );
 });

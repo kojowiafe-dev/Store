@@ -5,9 +5,11 @@ import { createClient, createServerDbClient } from '@/lib/supabase/server';
 import { ensurePilotReferenceData } from '@/actions/auth.actions';
 import { getErrorMessage, isSupabaseConfigured, isUgStudentEmail } from '@/lib/constants';
 import {
+  ChangePasswordSchema,
   CreateSellerProfileSchema,
   UpdateSellerProfileSchema,
   UpdateStoreStatusSchema,
+  type ChangePasswordInput,
   type CreateSellerProfileInput,
   type UpdateSellerProfileInput,
   type UpdateStoreStatusInput,
@@ -122,18 +124,29 @@ export async function createSellerProfile(
 
 export async function updateSellerProfile(
   rawInput: UpdateSellerProfileInput
-): Promise<ActionResult<{ updated: boolean }>> {
+): Promise<ActionResult<{ updated: boolean; storefront_slug: string }>> {
   try {
     const parseResult = UpdateSellerProfileSchema.safeParse(rawInput);
     if (!parseResult.success) {
       return {
         success: false,
-        error: 'Validation failed.',
+        error: 'Validation failed. Please check the highlighted fields.',
         fieldErrors: parseResult.error.flatten().fieldErrors,
       };
     }
 
     const input = parseResult.data;
+
+    if (!isSupabaseConfigured()) {
+      return {
+        success: true,
+        data: {
+          updated: true,
+          storefront_slug: input.storefront_slug ?? 'amas-kitchen',
+        },
+      };
+    }
+
     const supabase = await createClient();
 
     const {
@@ -149,7 +162,7 @@ export async function updateSellerProfile(
 
     const { data: seller, error: sellerError } = await db
       .from('seller_profiles')
-      .select('id, storefront_slug')
+      .select('id, store_name, storefront_slug, hall_id')
       .eq('user_id', user.id)
       .single();
 
@@ -157,43 +170,183 @@ export async function updateSellerProfile(
       return { success: false, error: 'Seller profile not found.' };
     }
 
-    const updatePayload: Record<string, unknown> = {
-      updated_at: new Date().toISOString(),
+    const nextSlug = input.storefront_slug ?? seller.storefront_slug;
+
+    // Validate new storefront URL slug availability
+    if (input.storefront_slug !== undefined && input.storefront_slug !== seller.storefront_slug) {
+      const { data: slugConflict } = await db
+        .from('seller_profiles')
+        .select('id')
+        .eq('storefront_slug', input.storefront_slug)
+        .neq('id', seller.id)
+        .maybeSingle();
+
+      if (slugConflict) {
+        return {
+          success: false,
+          error: 'This storefront URL handle is already taken. Choose another one.',
+          fieldErrors: { storefront_slug: ['This store URL handle is already taken.'] },
+        };
+      }
+    }
+
+    // Validate target hall is active if changed
+    if (input.hall_id !== undefined && input.hall_id !== seller.hall_id) {
+      const { data: targetHall } = await db
+        .from('halls')
+        .select('id, is_active')
+        .eq('id', input.hall_id)
+        .maybeSingle();
+
+      if (!targetHall || !targetHall.is_active) {
+        return {
+          success: false,
+          error: 'Please select an active campus hall.',
+          fieldErrors: { hall_id: ['Selected campus hall is unavailable.'] },
+        };
+      }
+    }
+
+    const nowIso = new Date().toISOString();
+
+    const sellerUpdatePayload: Record<string, unknown> = {
+      updated_at: nowIso,
     };
 
+    if (input.store_name !== undefined) {
+      sellerUpdatePayload.store_name = input.store_name;
+    }
+    if (input.storefront_slug !== undefined) {
+      sellerUpdatePayload.storefront_slug = input.storefront_slug;
+    }
+    if (input.hall_id !== undefined) {
+      sellerUpdatePayload.hall_id = input.hall_id;
+    }
     if (input.store_description !== undefined) {
-      updatePayload.store_description = input.store_description || null;
+      sellerUpdatePayload.store_description = input.store_description || null;
     }
     if (input.storefront_image_url !== undefined) {
-      updatePayload.storefront_image_url = input.storefront_image_url || null;
+      sellerUpdatePayload.storefront_image_url = input.storefront_image_url || null;
     }
     if (input.store_status !== undefined) {
-      updatePayload.store_status = input.store_status;
+      sellerUpdatePayload.store_status = input.store_status;
     }
     if (input.operating_hours_note !== undefined) {
-      updatePayload.operating_hours_note = input.operating_hours_note || null;
+      sellerUpdatePayload.operating_hours_note = input.operating_hours_note || null;
     }
     if (input.primary_pickup_spot !== undefined) {
-      updatePayload.primary_pickup_spot = input.primary_pickup_spot || null;
+      sellerUpdatePayload.primary_pickup_spot = input.primary_pickup_spot || null;
     }
 
-    const { error: updateError } = await db
-      .from('seller_profiles')
-      .update(updatePayload)
-      .eq('id', seller.id);
+    if (Object.keys(sellerUpdatePayload).length > 1) {
+      const { error: updateSellerError } = await db
+        .from('seller_profiles')
+        .update(sellerUpdatePayload)
+        .eq('id', seller.id);
+
+      if (updateSellerError) {
+        const msg = updateSellerError.message;
+        if (msg.toLowerCase().includes('seller_profiles_hall_store_name_unique')) {
+          return {
+            success: false,
+            error: 'Another storefront in this hall already uses that store name.',
+            fieldErrors: { store_name: ['Store name already exists in this hall.'] },
+          };
+        }
+        return { success: false, error: msg };
+      }
+    }
+
+    const profileUpdatePayload: Record<string, unknown> = {
+      updated_at: nowIso,
+    };
+
+    if (input.display_name !== undefined) {
+      profileUpdatePayload.display_name = input.display_name;
+    }
+    if (input.whatsapp_number !== undefined) {
+      profileUpdatePayload.whatsapp_number = input.whatsapp_number;
+    }
+    if (input.bio !== undefined) {
+      profileUpdatePayload.bio = input.bio || null;
+    }
+    if (input.avatar_url !== undefined) {
+      profileUpdatePayload.avatar_url = input.avatar_url || null;
+    }
+
+    if (Object.keys(profileUpdatePayload).length > 1) {
+      const { error: updateProfileError } = await db
+        .from('profiles')
+        .update(profileUpdatePayload)
+        .eq('id', user.id);
+
+      if (updateProfileError) {
+        return { success: false, error: updateProfileError.message };
+      }
+    }
+
+    revalidatePath('/');
+    revalidatePath('/', 'layout');
+    revalidatePath(`/store/${seller.storefront_slug}`);
+    if (nextSlug !== seller.storefront_slug) {
+      revalidatePath(`/store/${nextSlug}`);
+    }
+    revalidatePath('/seller');
+    revalidatePath('/seller/profile');
+
+    return {
+      success: true,
+      data: { updated: true, storefront_slug: nextSlug },
+    };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, 'An unexpected error occurred.') };
+  }
+}
+
+export async function changeSellerPassword(
+  rawInput: ChangePasswordInput
+): Promise<ActionResult<{ changed: boolean }>> {
+  try {
+    const parseResult = ChangePasswordSchema.safeParse(rawInput);
+    if (!parseResult.success) {
+      return {
+        success: false,
+        error: 'Please check your password fields.',
+        fieldErrors: parseResult.error.flatten().fieldErrors,
+      };
+    }
+
+    if (!isSupabaseConfigured()) {
+      return {
+        success: false,
+        error: 'Connect Supabase to update your account password.',
+      };
+    }
+
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return { success: false, error: 'You must be signed in to change your password.' };
+    }
+
+    const { error: updateError } = await supabase.auth.updateUser({
+      password: parseResult.data.newPassword,
+    });
 
     if (updateError) {
       return { success: false, error: updateError.message };
     }
 
-    revalidatePath('/');
-    revalidatePath(`/store/${seller.storefront_slug}`);
-    revalidatePath('/seller');
-    revalidatePath('/seller/profile');
-
-    return { success: true, data: { updated: true } };
+    return { success: true, data: { changed: true } };
   } catch (err: unknown) {
-    return { success: false, error: getErrorMessage(err, 'An unexpected error occurred.') };
+    return {
+      success: false,
+      error: getErrorMessage(err, 'Failed to update password.'),
+    };
   }
 }
 

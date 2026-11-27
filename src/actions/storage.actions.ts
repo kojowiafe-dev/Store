@@ -111,3 +111,79 @@ export async function uploadListingPhotos(
   }
 }
 
+export async function uploadSellerImage(
+  formData: FormData
+): Promise<ActionResult<{ url: string }>> {
+  try {
+    if (!isSupabaseConfigured()) {
+      return {
+        success: false,
+        error: 'Supabase is not configured. Connect Supabase to upload images.',
+      };
+    }
+
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return { success: false, error: 'You must be signed in to upload an image.' };
+    }
+
+    const fileEntry = formData.get('file');
+    const kindEntry = formData.get('kind');
+    const kind = kindEntry === 'avatar' ? 'avatar' : 'storefront';
+
+    if (!(fileEntry instanceof File)) {
+      return { success: false, error: 'Choose an image file to upload.' };
+    }
+
+    if (!ALLOWED_MIME_TYPES.has(fileEntry.type)) {
+      return {
+        success: false,
+        error: 'Unsupported image format. Please use JPG, PNG, or WebP.',
+      };
+    }
+
+    if (fileEntry.size > MAX_PHOTO_SIZE_BYTES) {
+      return {
+        success: false,
+        error: 'Image exceeds the 2 MB size limit.',
+      };
+    }
+
+    const db = await createServerDbClient();
+    const ext = fileEntry.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+    const filePath = `${user.id}/${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
+    const arrayBuffer = await fileEntry.arrayBuffer();
+
+    const { error: uploadError } = await db.storage
+      .from(STORAGE_BUCKET_PRODUCT_IMAGES)
+      .upload(filePath, Buffer.from(arrayBuffer), {
+        contentType: fileEntry.type,
+        cacheControl: '3600',
+        upsert: false,
+      });
+
+    if (uploadError) {
+      return {
+        success: false,
+        error: `Failed to upload image: ${uploadError.message}`,
+      };
+    }
+
+    const { data: publicUrlData } = db.storage
+      .from(STORAGE_BUCKET_PRODUCT_IMAGES)
+      .getPublicUrl(filePath);
+
+    return { success: true, data: { url: publicUrlData.publicUrl } };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: getErrorMessage(err, 'Failed to upload image.'),
+    };
+  }
+}
+

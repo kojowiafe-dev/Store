@@ -1,18 +1,25 @@
 import React from 'react';
 import Link from 'next/link';
-import { ArrowLeft, Store, MapPin, Phone, GraduationCap } from 'lucide-react';
+import { redirect } from 'next/navigation';
+import { ArrowLeft, ExternalLink, Store } from 'lucide-react';
 import { createClient, createServerDbClient } from '@/lib/supabase/server';
 import { PILOT_HALL, isSupabaseConfigured, isUgStudentEmail } from '@/lib/constants';
-import { redirect } from 'next/navigation';
-import { SellerProfileForm } from '@/components/seller/SellerProfileForm';
+import {
+  SellerProfileForm,
+  type SellerHallOption,
+} from '@/components/seller/SellerProfileForm';
 import type { StoreOperatingStatus } from '@/types/database.types';
+
+export const dynamic = 'force-dynamic';
 
 interface SellerSettingsData {
   id: string;
+  hall_id: string;
   store_name: string;
   storefront_slug: string;
   store_description: string | null;
   storefront_image_url: string | null;
+  is_approved: boolean;
   store_status?: StoreOperatingStatus;
   operating_hours_note?: string | null;
   primary_pickup_spot?: string | null;
@@ -22,8 +29,14 @@ interface SellerSettingsData {
 
 export default async function SellerProfilePage() {
   let seller: SellerSettingsData | null = null;
+  let displayName = 'Ama Osei';
   let whatsappNumber = '+233501234567';
+  let bio = '';
+  let avatarUrl = '';
   let userEmail: string | undefined;
+  let halls: SellerHallOption[] = [
+    { id: PILOT_HALL.id, name: PILOT_HALL.name, slug: PILOT_HALL.slug },
+  ];
 
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
@@ -38,24 +51,40 @@ export default async function SellerProfilePage() {
     userEmail = user.email;
     const db = await createServerDbClient();
 
-    const { data: profile } = await db
-      .from('profiles')
-      .select('whatsapp_number')
-      .eq('id', user.id)
-      .maybeSingle();
+    const [profileRes, hallsRes] = await Promise.all([
+      db
+        .from('profiles')
+        .select('display_name, whatsapp_number, avatar_url, bio')
+        .eq('id', user.id)
+        .maybeSingle(),
+      db
+        .from('halls')
+        .select('id, name, slug')
+        .eq('is_active', true)
+        .order('name', { ascending: true }),
+    ]);
 
-    if (profile) {
-      whatsappNumber = profile.whatsapp_number;
+    if (profileRes.data) {
+      displayName = profileRes.data.display_name;
+      whatsappNumber = profileRes.data.whatsapp_number;
+      bio = profileRes.data.bio ?? '';
+      avatarUrl = profileRes.data.avatar_url ?? '';
+    }
+
+    if (hallsRes.data && hallsRes.data.length > 0) {
+      halls = hallsRes.data;
     }
 
     let { data: sellerData, error: sellerErr } = await db
       .from('seller_profiles')
       .select(`
         id,
+        hall_id,
         store_name,
         storefront_slug,
         store_description,
         storefront_image_url,
+        is_approved,
         store_status,
         operating_hours_note,
         primary_pickup_spot,
@@ -72,10 +101,12 @@ export default async function SellerProfilePage() {
         .from('seller_profiles')
         .select(`
           id,
+          hall_id,
           store_name,
           storefront_slug,
           store_description,
           storefront_image_url,
+          is_approved,
           halls (
             name
           )
@@ -91,10 +122,13 @@ export default async function SellerProfilePage() {
     userEmail = 'ama.osei@st.ug.edu.gh';
     seller = {
       id: 'bbbbbbbb-0000-0000-0000-000000000001',
+      hall_id: PILOT_HALL.id,
       store_name: "Ama's Kitchen",
       storefront_slug: 'amas-kitchen',
-      store_description: 'Fresh, warm homemade student meals delivered hot to Jean Nelson AKA Hall.',
+      store_description:
+        'Fresh, warm homemade student meals delivered hot to Jean Nelson AKA Hall.',
       storefront_image_url: null,
+      is_approved: true,
       store_status: 'OPEN_NOW',
       operating_hours_note: 'Cooking & available until 10:30 PM',
       primary_pickup_spot: "Jean Nelson Porter's Lodge",
@@ -107,83 +141,61 @@ export default async function SellerProfilePage() {
     redirect('/seller');
   }
 
-  const hallName = seller.halls?.name ?? PILOT_HALL.name;
   const isUgVerified = Boolean(seller.ug_student_verified) || isUgStudentEmail(userEmail);
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5">
-      <Link
-        href="/seller"
-        className="inline-flex items-center gap-1.5 text-xs font-normal text-neutral-500 hover:text-neutral-800 transition-colors"
-      >
-        <ArrowLeft className="w-3.5 h-3.5" />
-        <span>Back to Dashboard</span>
-      </Link>
+    <div className="max-w-5xl mx-auto space-y-5 animate-fade-up min-w-0">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Link
+          href="/seller"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#57534E] hover:text-[#141413] transition-colors"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Back to Seller Dashboard</span>
+        </Link>
 
-      <div className="bg-white border border-neutral-200/80 rounded-2xl p-5 sm:p-7 shadow-2xs space-y-5">
-        <div className="pb-3 border-b border-neutral-100">
-          <h1 className="text-lg sm:text-xl font-semibold text-neutral-900">Storefront Settings</h1>
-          <p className="text-xs text-neutral-400 mt-0.5 font-normal">
-            Store information displayed to Jean Nelson AKA Hall buyers
+        <Link
+          href={`/store/${seller.storefront_slug}`}
+          target="_blank"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#141413] bg-white hover:bg-[#F6F4EF] border border-[#E7E3DA] px-3.5 py-1.5 rounded-full shadow-2xs transition-colors"
+        >
+          <span>View Public Store</span>
+          <ExternalLink className="w-3 h-3 text-[#0F7A5A]" />
+        </Link>
+      </div>
+
+      <div className="surface-card p-5 sm:p-6 flex items-center gap-3">
+        <div className="w-10 h-10 rounded-2xl bg-[#141413] text-white flex items-center justify-center shrink-0">
+          <Store className="w-5 h-5 text-emerald-300" strokeWidth={1.75} />
+        </div>
+        <div className="min-w-0">
+          <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#141413]">
+            Storefront &amp; Profile Settings
+          </h1>
+          <p className="text-xs text-[#8A847A] font-normal">
+            Update your store branding, campus hall, WhatsApp order number, personal bio, and password.
           </p>
         </div>
-
-        {/* Read-only core fields */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 bg-neutral-50/70 rounded-xl border border-neutral-200/70 text-xs">
-          <div>
-            <span className="text-neutral-400 block mb-0.5 font-normal">Store Name</span>
-            <span className="font-medium text-neutral-800 flex items-center gap-1.5">
-              <Store className="w-3.5 h-3.5 text-ug-navy" />
-              {seller.store_name}
-            </span>
-          </div>
-
-          <div>
-            <span className="text-neutral-400 block mb-0.5 font-normal">Hall of Residence</span>
-            <span className="font-medium text-neutral-800 flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-ug-navy" />
-              {hallName}
-            </span>
-          </div>
-
-          <div>
-            <span className="text-neutral-400 block mb-0.5 font-normal">WhatsApp Number</span>
-            <span className="font-medium text-neutral-800 flex items-center gap-1.5">
-              <Phone className="w-3.5 h-3.5 text-emerald-600" />
-              {whatsappNumber}
-            </span>
-          </div>
-
-          <div>
-            <span className="text-neutral-400 block mb-0.5 font-normal">Storefront Link</span>
-            <span className="font-mono text-neutral-600 truncate block">
-              /store/{seller.storefront_slug}
-            </span>
-          </div>
-
-          <div className="sm:col-span-2 pt-2 border-t border-neutral-200/70">
-            <span className="text-neutral-400 block mb-1 font-normal">UG Student Verification</span>
-            {isUgVerified ? (
-              <span className="inline-flex items-center gap-1.5 text-ug-navy font-medium">
-                <GraduationCap className="w-3.5 h-3.5 text-ug-navy" />
-                Verified UG Student ({userEmail ?? '@st.ug.edu.gh'})
-              </span>
-            ) : (
-              <span className="text-neutral-500 font-normal">
-                Sign up or register with an <span className="font-mono text-neutral-700">@st.ug.edu.gh</span> student email to automatically earn the <strong className="font-medium text-neutral-700">UG Student Verified</strong> trust badge.
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* Editable Form */}
-        <SellerProfileForm
-          initialDescription={seller.store_description ?? ''}
-          initialStatus={seller.store_status ?? 'OPEN_NOW'}
-          initialOperatingNote={seller.operating_hours_note ?? ''}
-          initialPickupSpot={seller.primary_pickup_spot ?? ''}
-        />
       </div>
+
+      <SellerProfileForm
+        initialStoreName={seller.store_name}
+        initialStorefrontSlug={seller.storefront_slug}
+        initialHallId={seller.hall_id}
+        initialDescription={seller.store_description ?? ''}
+        initialStorefrontImageUrl={seller.storefront_image_url ?? ''}
+        initialStatus={seller.store_status ?? 'OPEN_NOW'}
+        initialOperatingNote={seller.operating_hours_note ?? ''}
+        initialPickupSpot={seller.primary_pickup_spot ?? ''}
+        initialDisplayName={displayName}
+        initialWhatsappNumber={whatsappNumber}
+        initialBio={bio}
+        initialAvatarUrl={avatarUrl}
+        userEmail={userEmail}
+        isUgVerified={isUgVerified}
+        isApproved={seller.is_approved}
+        halls={halls}
+      />
     </div>
   );
 }

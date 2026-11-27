@@ -26,6 +26,8 @@ import { UgVerifiedBadge } from '@/components/ui/StoreTrustBadges';
 import { ShareButton } from '@/components/ui/ShareButton';
 import type { ListingAvailabilityStatus, StoreOperatingStatus } from '@/types/database.types';
 
+export const dynamic = 'force-dynamic';
+
 interface DashboardListing {
   id: string;
   slug: string;
@@ -225,6 +227,13 @@ export default async function SellerDashboardPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/seller/profile"
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium text-[#141413] bg-[#F6F4EF] hover:bg-[#EFECE4] border border-[#E7E3DA] transition-colors shrink-0"
+            >
+              <Settings className="w-3.5 h-3.5 text-[#0F7A5A]" />
+              <span>Edit Store &amp; Profile</span>
+            </Link>
             <StoreQRCodeModal
               storeName={seller.store_name}
               storefrontSlug={seller.storefront_slug}
