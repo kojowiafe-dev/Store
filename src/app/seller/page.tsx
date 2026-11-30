@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { createClient, createServerDbClient } from '@/lib/supabase/server';
 import { ensureSellerProfileForAuthUser } from '@/actions/auth.actions';
+import { getActiveHalls } from '@/repositories/hall.repository';
 import { PILOT_HALL, isSupabaseConfigured } from '@/lib/constants';
 import { buildAdminAdWhatsAppUrl } from '@/lib/whatsapp';
 import { CompleteStorefrontSetup } from '@/components/seller/CompleteStorefrontSetup';
@@ -162,7 +163,8 @@ export default async function SellerDashboardPage() {
   }
 
   if (!seller) {
-    return <CompleteStorefrontSetup userEmail={userEmail} />;
+    const halls = await getActiveHalls();
+    return <CompleteStorefrontSetup userEmail={userEmail} halls={halls} />;
   }
 
   const hallName = seller.halls?.name ?? PILOT_HALL.name;

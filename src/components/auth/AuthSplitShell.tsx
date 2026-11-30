@@ -156,6 +156,7 @@ export function AuthSplitShell({
 interface LiveStorefrontPreviewCardProps {
   storeName: string;
   storefrontSlug: string;
+  hallName?: string;
   email?: string;
   storeDescription?: string;
 }
@@ -168,11 +169,13 @@ const PREVIEW_FASHION_IMAGE =
 export function LiveStorefrontPreviewCard({
   storeName,
   storefrontSlug,
+  hallName,
   email,
   storeDescription,
 }: LiveStorefrontPreviewCardProps) {
   const displayName = storeName.trim() || 'Your Store Name';
   const displaySlug = storefrontSlug.trim() || 'your-store';
+  const displayHall = hallName?.trim() || PILOT_HALL.name;
   const ugVerified = isUgStudentEmail(email);
   const initial = displayName.charAt(0).toUpperCase();
 
@@ -204,6 +207,10 @@ export function LiveStorefrontPreviewCard({
           </div>
           <p className="text-[11px] font-mono text-[#57534E] truncate">
             /store/{displaySlug}
+          </p>
+          <p className="inline-flex items-center gap-1 text-[11px] text-[#57534E] truncate">
+            <MapPin className="w-3 h-3 text-[#0F7A5A] shrink-0" />
+            <span className="truncate">{displayHall}</span>
           </p>
           {storeDescription?.trim() && (
             <p className="text-[11px] text-[#57534E] line-clamp-1">

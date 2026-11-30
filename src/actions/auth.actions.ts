@@ -25,6 +25,7 @@ const UG_UNIVERSITY_ID = '00000000-0000-0000-0000-000000000001';
 export interface RegisterSellerInput {
   storeName: string;
   storefrontSlug: string;
+  hallId?: string;
   whatsappNumber: string;
   email: string;
   password: string;
@@ -39,6 +40,7 @@ export interface LoginSellerInput {
 export interface CompleteStorefrontInput {
   storeName: string;
   storefrontSlug: string;
+  hallId?: string;
   whatsappNumber: string;
   storeDescription?: string;
 }
@@ -145,6 +147,7 @@ async function saveProfileAndSellerStorefront(
   params: {
     userId: string;
     email?: string;
+    hallId?: string;
     storeName: string;
     storefrontSlug: string;
     whatsappNumber: string;
@@ -158,6 +161,25 @@ async function saveProfileAndSellerStorefront(
   const refCheck = await ensurePilotReferenceData(db);
   if (refCheck.error) {
     return { ok: false, error: `Database setup error: ${refCheck.error}` };
+  }
+
+  let targetHallId: string = PILOT_HALL.id;
+  let targetHallName: string = PILOT_HALL.name;
+  const requestedHallId = params.hallId?.trim();
+  if (requestedHallId) {
+    const { data: selectedHall } = await db
+      .from('halls')
+      .select('id, name')
+      .eq('id', requestedHallId)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (!selectedHall) {
+      return { ok: false, error: 'Please select a valid active campus hall.' };
+    }
+
+    targetHallId = selectedHall.id;
+    targetHallName = selectedHall.name;
   }
 
   let finalSlug = params.storefrontSlug;
@@ -208,7 +230,7 @@ async function saveProfileAndSellerStorefront(
 
   const sellerPayload = {
     user_id: params.userId,
-    hall_id: PILOT_HALL.id,
+    hall_id: targetHallId,
     store_name: params.storeName,
     storefront_slug: finalSlug,
     store_description: params.storeDescription,
@@ -234,7 +256,7 @@ async function saveProfileAndSellerStorefront(
   if (sellerError?.message?.includes('ug_student_verified')) {
     const legacyPayload = {
       user_id: params.userId,
-      hall_id: PILOT_HALL.id,
+      hall_id: targetHallId,
       store_name: params.storeName,
       storefront_slug: finalSlug,
       store_description: params.storeDescription,
@@ -276,7 +298,7 @@ async function saveProfileAndSellerStorefront(
       operating_hours_note: null,
       primary_pickup_spot: null,
       ug_student_verified: ugStudentVerified,
-      halls: { name: PILOT_HALL.name },
+      halls: { name: targetHallName },
     },
   };
 }
@@ -344,6 +366,7 @@ export async function ensureSellerProfileForAuthUser(authUser: {
   const meta = (authUser.user_metadata ?? {}) as {
     display_name?: unknown;
     whatsapp_number?: unknown;
+    hall_id?: unknown;
   };
   const displayName =
     typeof meta.display_name === 'string' ? meta.display_name.trim() : '';
@@ -358,11 +381,16 @@ export async function ensureSellerProfileForAuthUser(authUser: {
   const safeWhatsapp = /^\+233\d{9}$/.test(normalizedPhone)
     ? normalizedPhone
     : '+233500000000';
+  const metaHallId =
+    typeof meta.hall_id === 'string' && /^[0-9a-f-]{36}$/i.test(meta.hall_id.trim())
+      ? meta.hall_id.trim()
+      : undefined;
   const baseSlug = sanitizeSlug(displayName) || 'campus-store';
 
   const result = await saveProfileAndSellerStorefront(db, {
     userId: authUser.id,
     email: authUser.email,
+    hallId: metaHallId,
     storeName: displayName,
     storefrontSlug: baseSlug,
     whatsappNumber: safeWhatsapp,
@@ -423,6 +451,7 @@ export async function registerSellerAccount(
     }
 
     if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      const resolvedHallId = rawInput.hallId?.trim() || PILOT_HALL.id;
       const supabase = await createClient();
       const { data: authData, error: signUpError } = await supabase.auth.signUp({
         email,
@@ -431,6 +460,7 @@ export async function registerSellerAccount(
           data: {
             display_name: storeName,
             whatsapp_number: normalizedWhatsapp,
+            hall_id: resolvedHallId,
           },
         },
       });
@@ -445,7 +475,7 @@ export async function registerSellerAccount(
       if (authData.session) {
         await supabase.from('seller_profiles').insert({
           user_id: authData.user.id,
-          hall_id: PILOT_HALL.id,
+          hall_id: resolvedHallId,
           store_name: storeName,
           storefront_slug: storefrontSlug,
           store_description: storeDescription,
@@ -481,6 +511,7 @@ export async function registerSellerAccount(
         user_metadata: {
           display_name: storeName,
           whatsapp_number: normalizedWhatsapp,
+          hall_id: rawInput.hallId?.trim() || PILOT_HALL.id,
         },
       });
 
@@ -528,6 +559,7 @@ export async function registerSellerAccount(
           user_metadata: {
             display_name: storeName,
             whatsapp_number: normalizedWhatsapp,
+            hall_id: rawInput.hallId?.trim() || PILOT_HALL.id,
           },
         });
 
@@ -541,6 +573,7 @@ export async function registerSellerAccount(
     const saved = await saveProfileAndSellerStorefront(adminClient, {
       userId,
       email,
+      hallId: rawInput.hallId,
       storeName,
       storefrontSlug,
       whatsappNumber: normalizedWhatsapp,
@@ -870,6 +903,7 @@ export async function completeStorefrontSetup(
     const saved = await saveProfileAndSellerStorefront(db, {
       userId: user.id,
       email: user.email,
+      hallId: rawInput.hallId,
       storeName,
       storefrontSlug,
       whatsappNumber: normalizedWhatsapp,

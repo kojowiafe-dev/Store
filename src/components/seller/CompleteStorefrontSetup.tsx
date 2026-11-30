@@ -2,19 +2,21 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Store, AlertCircle, Phone, AtSign, ArrowRight } from 'lucide-react';
+import { Store, AlertCircle, Phone, AtSign, ArrowRight, Building2 } from 'lucide-react';
 import { completeStorefrontSetup } from '@/actions/auth.actions';
-import { getErrorMessage } from '@/lib/constants';
+import { getErrorMessage, PILOT_HALL } from '@/lib/constants';
 import {
   AuthSplitShell,
   LiveStorefrontPreviewCard,
 } from '@/components/auth/AuthSplitShell';
 import { useToast } from '@/components/ui/Toast';
+import type { PublicHallOption } from '@/repositories/hall.repository';
 
 interface CompleteStorefrontSetupProps {
   userEmail?: string;
   initialStoreName?: string;
   initialWhatsapp?: string;
+  halls?: PublicHallOption[];
 }
 
 const SETUP_HERO_IMAGE =
@@ -32,16 +34,26 @@ export function CompleteStorefrontSetup({
   userEmail,
   initialStoreName = '',
   initialWhatsapp = '+233',
+  halls = [],
 }: CompleteStorefrontSetupProps) {
   const router = useRouter();
   const toast = useToast();
 
+  const hallOptions: PublicHallOption[] =
+    halls.length > 0
+      ? halls
+      : [{ id: PILOT_HALL.id, name: PILOT_HALL.name, slug: PILOT_HALL.slug }];
+
   const [storeName, setStoreName] = useState(initialStoreName);
   const [storefrontSlug, setStorefrontSlug] = useState(() => toHandle(initialStoreName));
+  const [hallId, setHallId] = useState<string>(hallOptions[0].id);
   const [whatsappNumber, setWhatsappNumber] = useState(initialWhatsapp || '+233');
   const [storeDescription, setStoreDescription] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const selectedHallName =
+    hallOptions.find((h) => h.id === hallId)?.name ?? PILOT_HALL.name;
 
   const handleStoreNameChange = (name: string) => {
     setStoreName(name);
@@ -57,6 +69,7 @@ export function CompleteStorefrontSetup({
       const result = await completeStorefrontSetup({
         storeName,
         storefrontSlug,
+        hallId,
         whatsappNumber,
         storeDescription,
       });
@@ -90,13 +103,14 @@ export function CompleteStorefrontSetup({
           </span>
         </>
       }
-      subtitle="Claim your storefront URL and WhatsApp number so Jean Nelson AKA Hall students can message your store."
+      subtitle="Claim your storefront URL, campus hall, and WhatsApp number so UG students can message your store."
       heroImageUrl={SETUP_HERO_IMAGE}
       heroImageAlt="Student storefront setup preview"
       visualCard={
         <LiveStorefrontPreviewCard
           storeName={storeName}
           storefrontSlug={storefrontSlug}
+          hallName={selectedHallName}
           email={userEmail}
           storeDescription={storeDescription}
         />
@@ -120,7 +134,7 @@ export function CompleteStorefrontSetup({
           <p className="text-xs sm:text-sm text-[#57534E] font-normal">
             {userEmail
               ? `Signed in as ${userEmail}. Finish setting up your hall storefront below.`
-              : 'Finish setting up your Jean Nelson AKA Hall storefront to start listing items.'}
+              : 'Finish setting up your University of Ghana hall storefront to start listing items.'}
           </p>
         </div>
 
@@ -195,15 +209,31 @@ export function CompleteStorefrontSetup({
             </div>
 
             <div className="sm:col-span-5">
-              <label className="block text-xs font-semibold text-[#141413] mb-1.5">
-                Campus Hall
+              <label
+                htmlFor="setup-hall"
+                className="block text-xs font-semibold text-[#141413] mb-1.5"
+              >
+                Campus Hall <span className="text-rose-500">*</span>
               </label>
-              <input
-                type="text"
-                disabled
-                value="Jean Nelson AKA Hall"
-                className="w-full text-xs px-3.5 py-2.5 rounded-xl border border-[#E7E3DA] bg-[#F6F4EF] text-[#57534E] font-medium cursor-not-allowed"
-              />
+              <div className="relative flex items-center group">
+                <Building2
+                  className="absolute left-3 w-4 h-4 text-[#8A847A] group-focus-within:text-[#141413] transition-colors pointer-events-none"
+                  strokeWidth={1.75}
+                />
+                <select
+                  id="setup-hall"
+                  required
+                  value={hallId}
+                  onChange={(e) => setHallId(e.target.value)}
+                  className="w-full text-xs sm:text-sm pl-9 pr-3 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413] focus:ring-4 focus:ring-[#141413]/5 transition-all font-medium text-[#141413] cursor-pointer"
+                >
+                  {hallOptions.map((h) => (
+                    <option key={h.id} value={h.id}>
+                      {h.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
 
@@ -216,7 +246,7 @@ export function CompleteStorefrontSetup({
               maxLength={500}
               value={storeDescription}
               onChange={(e) => setStoreDescription(e.target.value)}
-              placeholder="Describe your offerings and pickup spots in Jean Nelson AKA Hall..."
+              placeholder="Describe your offerings, hall pickup spot, or order hours..."
               className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413] focus:ring-4 focus:ring-[#141413]/5 transition-all resize-none font-normal placeholder:text-[#8A847A]"
             />
           </div>
