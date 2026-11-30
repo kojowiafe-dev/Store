@@ -84,11 +84,12 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // Protect seller portal routes (allow login, register, and public promote info page)
+  // Protect seller portal routes (allow login, register, reset-password, and public promote info page)
   if (
     pathname.startsWith('/seller') &&
     !pathname.startsWith('/seller/login') &&
     !pathname.startsWith('/seller/register') &&
+    !pathname.startsWith('/seller/reset-password') &&
     !pathname.startsWith('/seller/promote')
   ) {
     if (!user) {

@@ -90,7 +90,7 @@ export default async function RootLayout({
                     Campus<span className="font-normal text-[#57534E]">Store</span>
                   </span>
                   <span className="hidden md:inline-flex text-[10px] uppercase tracking-wider font-semibold bg-white text-[#57534E] px-2.5 py-0.5 rounded-full border border-[#E7E3DA] shadow-2xs">
-                    Jean Nelson &middot; UG
+                    UG Legon &middot; Campus
                   </span>
                 </div>
               </Link>
@@ -177,7 +177,7 @@ export default async function RootLayout({
                 </p>
               </div>
               <div className="flex flex-wrap items-center justify-center sm:justify-end gap-3 text-[11px] text-[#57534E] font-normal">
-                <span>Jean Nelson AKA Hall Pilot</span>
+                <span>University of Ghana &middot; Campus Marketplace</span>
                 <span>&bull;</span>
                 <Link
                   href="/seller/promote"

@@ -138,8 +138,8 @@ export default function SellerRegisterPage() {
 
           <div className="p-6 sm:p-7 space-y-5 text-center">
             <p className="text-xs sm:text-sm text-[#57534E] leading-relaxed font-normal">
-              <span className="font-semibold text-[#141413]">{storeName}</span> has been registered in{' '}
-              <span className="font-semibold text-[#141413]">Jean Nelson AKA Hall</span> for{' '}
+              <span className="font-semibold text-[#141413]">{storeName}</span> has been registered on{' '}
+              <span className="font-semibold text-[#141413]">Campus Store</span> for{' '}
               <span className="font-medium text-[#141413]">{email.trim()}</span>.
             </p>
 

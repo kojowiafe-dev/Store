@@ -1,6 +1,6 @@
 'use server';
 
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { createClient, createServerDbClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -890,6 +890,56 @@ export async function completeStorefrontSetup(
     return {
       success: false,
       error: getErrorMessage(err, 'Failed to save storefront details.'),
+    };
+  }
+}
+
+export async function requestPasswordReset(
+  email: string
+): Promise<ActionResult<{ sent: boolean }>> {
+  try {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return { success: false, error: 'Enter a valid email address.' };
+    }
+
+    if (!isSupabaseConfigured()) {
+      return {
+        success: false,
+        error: 'Password reset emails require a configured Supabase connection.',
+      };
+    }
+
+    const headerStore = await headers();
+    const requestOrigin =
+      headerStore.get('origin') ||
+      (headerStore.get('host')
+        ? `${headerStore.get('x-forwarded-proto') ?? 'http'}://${headerStore.get('host')}`
+        : null);
+
+    const siteUrl = (
+      process.env.NEXT_PUBLIC_SITE_URL ||
+      requestOrigin ||
+      'http://localhost:3000'
+    ).replace(/\/$/, '');
+
+    const supabase = await createClient();
+    const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+      redirectTo: `${siteUrl}/seller/reset-password`,
+    });
+
+    if (error) {
+      return {
+        success: false,
+        error: getErrorMessage(error, 'Unable to send password reset email right now.'),
+      };
+    }
+
+    return { success: true, data: { sent: true } };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: getErrorMessage(err, 'Failed to send password reset link.'),
     };
   }
 }

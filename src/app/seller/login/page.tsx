@@ -5,12 +5,18 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   AlertCircle,
+  ArrowLeft,
   ArrowRight,
+  CheckCircle2,
   GraduationCap,
   Mail,
   MessageCircle,
+  RefreshCw,
 } from 'lucide-react';
-import { loginSellerAccount } from '@/actions/auth.actions';
+import {
+  loginSellerAccount,
+  requestPasswordReset,
+} from '@/actions/auth.actions';
 import { getErrorMessage } from '@/lib/constants';
 import { AuthSplitShell } from '@/components/auth/AuthSplitShell';
 import { PasswordInput } from '@/components/ui/PasswordInput';
@@ -29,6 +35,61 @@ function LoginForm() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [resetMode, setResetMode] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
+  const [resending, setResending] = useState(false);
+
+  const exitResetMode = () => {
+    setResetMode(false);
+    setResetSent(false);
+    setErrorMessage(null);
+  };
+
+  const handleRequestReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    setLoading(true);
+
+    try {
+      const result = await requestPasswordReset(email);
+      if (!result.success) {
+        setErrorMessage(result.error);
+        toast.error(result.error);
+        setLoading(false);
+        return;
+      }
+      setResetSent(true);
+      toast.success('If an account exists, a password reset link has been emailed.');
+      setLoading(false);
+    } catch (err: unknown) {
+      const msg = getErrorMessage(err, 'Failed to send reset link.');
+      setErrorMessage(msg);
+      toast.error(msg);
+      setLoading(false);
+    }
+  };
+
+  const handleResendLink = async () => {
+    setErrorMessage(null);
+    setResending(true);
+
+    try {
+      const result = await requestPasswordReset(email);
+      if (!result.success) {
+        setErrorMessage(result.error);
+        toast.error(result.error);
+        setResending(false);
+        return;
+      }
+      toast.success('Fresh password reset link sent.');
+    } catch (err: unknown) {
+      const msg = getErrorMessage(err, 'Failed to resend reset link.');
+      setErrorMessage(msg);
+      toast.error(msg);
+    } finally {
+      setResending(false);
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,7 +142,7 @@ function LoginForm() {
   return (
     <AuthSplitShell
       mode="login"
-      eyebrow="Jean Nelson AKA Hall · Seller Portal"
+      eyebrow="University of Ghana · Seller Portal"
       headline={
         <>
           Run your campus business,{' '}
@@ -112,10 +173,12 @@ function LoginForm() {
       <div className="max-w-md w-full mx-auto space-y-6">
         <div className="space-y-1.5">
           <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#141413]">
-            Welcome back
+            {resetMode ? 'Reset your password' : 'Welcome back'}
           </h1>
           <p className="text-xs sm:text-sm text-[#57534E] font-normal">
-            Sign in to your storefront dashboard to confirm stock and publish items.
+            {resetMode
+              ? 'Enter your seller account email and we will send you a password reset link.'
+              : 'Sign in to your storefront dashboard to confirm stock and publish items.'}
           </p>
         </div>
 
@@ -126,48 +189,151 @@ function LoginForm() {
           </div>
         )}
 
-        <form onSubmit={handleLogin} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-[#141413] mb-1.5">
-              Email Address
-            </label>
-            <div className="relative flex items-center group">
-              <Mail
-                className="absolute left-3.5 w-4 h-4 text-[#8A847A] group-focus-within:text-[#141413] transition-colors pointer-events-none"
-                strokeWidth={1.75}
-              />
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="e.g. kwame@st.ug.edu.gh"
-                className="w-full text-xs sm:text-sm pl-10 pr-3.5 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413] focus:ring-4 focus:ring-[#141413]/5 transition-all font-normal placeholder:text-[#8A847A]"
+        {resetMode ? (
+          resetSent ? (
+            <div className="space-y-4">
+              <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200/80 flex items-start gap-2.5 text-xs text-emerald-950">
+                <CheckCircle2 className="w-4 h-4 text-[#0F7A5A] shrink-0 mt-0.5" />
+                <div className="space-y-1.5 leading-relaxed">
+                  <p className="font-semibold">Check your email inbox</p>
+                  <p>
+                    If <span className="font-mono font-semibold">{email.trim().toLowerCase()}</span> is registered, tap the <strong>Reset Password</strong> link in that email to set a new password.
+                  </p>
+                  <p className="text-[11px] text-emerald-900/80">
+                    Can&apos;t find it? Check your Spam or Junk folder.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+                <button
+                  type="button"
+                  disabled={resending}
+                  onClick={handleResendLink}
+                  className="inline-flex items-center gap-1.5 font-semibold text-[#0F7A5A] hover:underline disabled:opacity-50 cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${resending ? 'animate-spin' : ''}`} />
+                  <span>{resending ? 'Sending...' : 'Resend link'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResetSent(false);
+                    setErrorMessage(null);
+                  }}
+                  className="font-medium text-[#57534E] hover:text-[#141413] cursor-pointer"
+                >
+                  Use a different email
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={exitResetMode}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#57534E] hover:text-[#141413] cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back to sign in</span>
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleRequestReset} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-[#141413] mb-1.5">
+                  Account Email Address
+                </label>
+                <div className="relative flex items-center group">
+                  <Mail
+                    className="absolute left-3.5 w-4 h-4 text-[#8A847A] group-focus-within:text-[#141413] transition-colors pointer-events-none"
+                    strokeWidth={1.75}
+                  />
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="e.g. kwame@st.ug.edu.gh"
+                    className="w-full text-xs sm:text-sm pl-10 pr-3.5 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413] focus:ring-4 focus:ring-[#141413]/5 transition-all font-normal placeholder:text-[#8A847A]"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="group w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-full text-xs sm:text-sm font-semibold text-white bg-[#141413] hover:bg-[#2A2926] transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] shadow-xs disabled:opacity-50 cursor-pointer"
+              >
+                <span>{loading ? 'Sending Reset Link...' : 'Send Reset Link'}</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+              </button>
+
+              <button
+                type="button"
+                onClick={exitResetMode}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#57534E] hover:text-[#141413] cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back to sign in</span>
+              </button>
+            </form>
+          )
+        ) : (
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-[#141413] mb-1.5">
+                Email Address
+              </label>
+              <div className="relative flex items-center group">
+                <Mail
+                  className="absolute left-3.5 w-4 h-4 text-[#8A847A] group-focus-within:text-[#141413] transition-colors pointer-events-none"
+                  strokeWidth={1.75}
+                />
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="e.g. kwame@st.ug.edu.gh"
+                  className="w-full text-xs sm:text-sm pl-10 pr-3.5 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413] focus:ring-4 focus:ring-[#141413]/5 transition-all font-normal placeholder:text-[#8A847A]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="block text-xs font-semibold text-[#141413]">
+                  Password
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setResetMode(true);
+                    setResetSent(false);
+                    setErrorMessage(null);
+                  }}
+                  className="text-[11px] font-semibold text-[#0F7A5A] hover:underline cursor-pointer"
+                >
+                  Forgot password?
+                </button>
+              </div>
+              <PasswordInput
+                id="login-password"
+                value={password}
+                onChange={setPassword}
+                autoComplete="current-password"
               />
             </div>
-          </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-[#141413] mb-1.5">
-              Password
-            </label>
-            <PasswordInput
-              id="login-password"
-              value={password}
-              onChange={setPassword}
-              autoComplete="current-password"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="group w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-full text-xs sm:text-sm font-semibold text-white bg-[#141413] hover:bg-[#2A2926] transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] shadow-xs disabled:opacity-50 cursor-pointer"
-          >
-            <span>{loading ? 'Signing in...' : 'Sign In to Dashboard'}</span>
-            <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-          </button>
-        </form>
+            <button
+              type="submit"
+              disabled={loading}
+              className="group w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-full text-xs sm:text-sm font-semibold text-white bg-[#141413] hover:bg-[#2A2926] transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] shadow-xs disabled:opacity-50 cursor-pointer"
+            >
+              <span>{loading ? 'Signing in...' : 'Sign In to Dashboard'}</span>
+              <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+            </button>
+          </form>
+        )}
 
         {/* Helpful Info Footer */}
         <div className="space-y-3 pt-2">

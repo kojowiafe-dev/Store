@@ -1,5 +1,6 @@
 import { createServerDbClient } from '@/lib/supabase/server';
 import { isFeaturedActive, isSupabaseConfigured, PILOT_HALL } from '@/lib/constants';
+import { resolveStorageImageUrl } from '@/lib/storage-url';
 import type { Database, StoreOperatingStatus } from '@/types/database.types';
 
 export type SellerProfileRow = Database['public']['Tables']['seller_profiles']['Row'];
@@ -156,6 +157,7 @@ export async function getStorefrontBySlug(slug: string): Promise<StorefrontDetai
       )
       .eq('storefront_slug', slug)
       .eq('is_approved', true)
+      .is('deleted_at', null)
       .single<StorefrontJoinResult>();
 
     if (error) {
@@ -196,7 +198,7 @@ export async function getStorefrontBySlug(slug: string): Promise<StorefrontDetai
       store_name: data.store_name,
       storefront_slug: data.storefront_slug,
       store_description: data.store_description,
-      storefront_image_url: data.storefront_image_url,
+      storefront_image_url: resolveStorageImageUrl(data.storefront_image_url),
       is_approved: data.is_approved,
       store_status: data.store_status ?? 'OPEN_NOW',
       operating_hours_note: data.operating_hours_note ?? null,
@@ -242,21 +244,26 @@ export interface StorefrontSummary {
   is_featured?: boolean;
   featured_until?: string | null;
   ug_student_verified?: boolean;
+  hall_name?: string;
+  hall_slug?: string;
 }
 
-function mapFallbackStorefrontSummaries(): StorefrontSummary[] {
-  return sortStorefrontSummaries(
-    Object.values(FALLBACK_STOREFRONTS).map((s) => ({
+function mapFallbackStorefrontSummaries(hallSlug?: string): StorefrontSummary[] {
+  const all = Object.values(FALLBACK_STOREFRONTS)
+    .filter((s) => !hallSlug || hallSlug === 'all' || s.hall_slug === hallSlug)
+    .map((s) => ({
       id: s.id,
       store_name: s.store_name,
       storefront_slug: s.storefront_slug,
-      storefront_image_url: s.storefront_image_url,
+      storefront_image_url: resolveStorageImageUrl(s.storefront_image_url),
       store_status: s.store_status,
       is_featured: Boolean(s.is_featured),
       featured_until: s.featured_until ?? null,
       ug_student_verified: s.ug_student_verified,
-    }))
-  );
+      hall_name: s.hall_name,
+      hall_slug: s.hall_slug,
+    }));
+  return sortStorefrontSummaries(all);
 }
 
 function sortStorefrontSummaries(items: StorefrontSummary[]): StorefrontSummary[] {
@@ -274,27 +281,55 @@ function sortStorefrontSummaries(items: StorefrontSummary[]): StorefrontSummary[
   });
 }
 
-export async function getApprovedStorefronts(limit = 10): Promise<StorefrontSummary[]> {
+interface StorefrontSummaryJoinRow {
+  id: string;
+  store_name: string;
+  storefront_slug: string;
+  storefront_image_url: string | null;
+  store_status?: StoreOperatingStatus;
+  is_featured?: boolean;
+  featured_until?: string | null;
+  ug_student_verified?: boolean;
+  halls?: { name: string; slug: string } | null;
+}
+
+export async function getApprovedStorefronts(
+  limit = 10,
+  hallSlug?: string
+): Promise<StorefrontSummary[]> {
   try {
     if (!isSupabaseConfigured()) {
-      return mapFallbackStorefrontSummaries().slice(0, limit);
+      return mapFallbackStorefrontSummaries(hallSlug).slice(0, limit);
     }
 
     const supabase = await createServerDbClient();
-    let { data, error } = await supabase
+    let query = supabase
       .from('seller_profiles')
       .select(
-        'id, store_name, storefront_slug, storefront_image_url, store_status, is_featured, featured_until, ug_student_verified'
+        'id, store_name, storefront_slug, storefront_image_url, store_status, is_featured, featured_until, ug_student_verified, halls!inner(name, slug)'
       )
       .eq('is_approved', true)
+      .is('deleted_at', null);
+
+    if (hallSlug && hallSlug !== 'all') {
+      query = query.eq('halls.slug', hallSlug);
+    }
+
+    let { data, error } = await query
       .order('created_at', { ascending: false })
       .limit(limit);
 
     if (error) {
-      const legacy = await supabase
+      let legacyQuery = supabase
         .from('seller_profiles')
-        .select('id, store_name, storefront_slug, storefront_image_url')
-        .eq('is_approved', true)
+        .select('id, store_name, storefront_slug, storefront_image_url, halls!inner(name, slug)')
+        .eq('is_approved', true);
+
+      if (hallSlug && hallSlug !== 'all') {
+        legacyQuery = legacyQuery.eq('halls.slug', hallSlug);
+      }
+
+      const legacy = await legacyQuery
         .order('created_at', { ascending: false })
         .limit(limit);
       data = legacy.data as unknown as typeof data;
@@ -302,11 +337,25 @@ export async function getApprovedStorefronts(limit = 10): Promise<StorefrontSumm
     }
 
     if (error || !data) {
-      return mapFallbackStorefrontSummaries().slice(0, limit);
+      return mapFallbackStorefrontSummaries(hallSlug).slice(0, limit);
     }
 
-    return sortStorefrontSummaries(data as unknown as StorefrontSummary[]);
+    const rows = data as unknown as StorefrontSummaryJoinRow[];
+    const mapped: StorefrontSummary[] = rows.map((row) => ({
+      id: row.id,
+      store_name: row.store_name,
+      storefront_slug: row.storefront_slug,
+      storefront_image_url: resolveStorageImageUrl(row.storefront_image_url),
+      store_status: row.store_status,
+      is_featured: Boolean(row.is_featured),
+      featured_until: row.featured_until ?? null,
+      ug_student_verified: Boolean(row.ug_student_verified),
+      hall_name: row.halls?.name ?? PILOT_HALL.name,
+      hall_slug: row.halls?.slug ?? PILOT_HALL.slug,
+    }));
+
+    return sortStorefrontSummaries(mapped);
   } catch {
-    return mapFallbackStorefrontSummaries().slice(0, limit);
+    return mapFallbackStorefrontSummaries(hallSlug).slice(0, limit);
   }
 }

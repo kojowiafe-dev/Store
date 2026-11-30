@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { formatPrice } from '../src/lib/utils.ts';
 import { isFeaturedActive, isUgStudentEmail } from '../src/lib/constants.ts';
 import { validateCronAuthorization } from '../src/lib/cron-auth.ts';
+import { resolveStorageImageUrl } from '../src/lib/storage-url.ts';
 
 test('formatPrice formats null and undefined gracefully', () => {
   assert.strictEqual(formatPrice(null, 'GHS', false), 'Contact for Price');
@@ -85,5 +86,24 @@ test('validateCronAuthorization enforces CRON_SECRET in production and bearer ma
     }),
     { allowed: true }
   );
+});
+
+test('resolveStorageImageUrl normalizes full URLs, relative storage paths, and empty values', () => {
+  assert.strictEqual(resolveStorageImageUrl(null), null);
+  assert.strictEqual(resolveStorageImageUrl('   '), null);
+  assert.strictEqual(
+    resolveStorageImageUrl('https://images.unsplash.com/photo-1.jpg'),
+    'https://images.unsplash.com/photo-1.jpg'
+  );
+  assert.strictEqual(resolveStorageImageUrl('/local/banner.png'), '/local/banner.png');
+  assert.strictEqual(
+    resolveStorageImageUrl('user-123/item.jpg', 'https://demo.supabase.co/'),
+    'https://demo.supabase.co/storage/v1/object/public/product-images/user-123/item.jpg'
+  );
+  assert.strictEqual(
+    resolveStorageImageUrl('  user-123/item.jpg  ', 'https://demo.supabase.co'),
+    'https://demo.supabase.co/storage/v1/object/public/product-images/user-123/item.jpg'
+  );
+  assert.strictEqual(resolveStorageImageUrl('user-123/item.jpg', ''), null);
 });
 

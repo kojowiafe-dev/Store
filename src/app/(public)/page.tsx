@@ -15,18 +15,21 @@ import {
 import { isFeaturedActive } from '@/lib/constants';
 import { formatPrice } from '@/lib/utils';
 import { getActiveCategories } from '@/repositories/category.repository';
+import { getActiveHalls } from '@/repositories/hall.repository';
 import { getMarketplaceListings } from '@/repositories/listing.repository';
 import { getApprovedStorefronts } from '@/repositories/seller.repository';
 import { getCurrentViewer } from '@/lib/viewer';
 import { buildAdminAdWhatsAppUrl } from '@/lib/whatsapp';
 import { SearchBar } from '@/components/search/SearchBar';
 import { CategoryChips } from '@/components/search/CategoryChips';
+import { HallChips } from '@/components/search/HallChips';
 import { ListingFeed } from '@/components/listings/ListingFeed';
 
 interface HomePageProps {
   searchParams: Promise<{
     q?: string;
     category?: string;
+    hall?: string;
     sort?: 'recent' | 'price_asc' | 'price_desc';
     page?: string;
   }>;
@@ -36,25 +39,29 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const resolvedParams = await searchParams;
   const q = resolvedParams.q;
   const category = resolvedParams.category ?? 'all';
+  const hall = resolvedParams.hall ?? 'all';
   const sort = resolvedParams.sort ?? 'recent';
   const page = resolvedParams.page ? parseInt(resolvedParams.page, 10) : 1;
 
-  const [categories, listingsResult, storefronts, viewer] = await Promise.all([
+  const [categories, halls, listingsResult, storefronts, viewer] = await Promise.all([
     getActiveCategories(),
+    getActiveHalls(),
     getMarketplaceListings({
       q,
       category,
+      hall,
       sort,
       page,
       limit: 24,
     }),
-    getApprovedStorefronts(10),
+    getApprovedStorefronts(10, hall),
     getCurrentViewer(),
   ]);
 
   const activeCategoryObj = categories.find((c) => c.slug === category);
+  const activeHallObj = halls.find((h) => h.slug === hall);
   const pageTitle = activeCategoryObj ? activeCategoryObj.name : 'Campus Finds';
-  const isDefaultExplore = !q && category === 'all';
+  const isDefaultExplore = !q && category === 'all' && hall === 'all';
   const spotlightItem = listingsResult.data[0];
   const secondaryItem = listingsResult.data[1];
 
@@ -79,7 +86,11 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
                 </span>
-                <span>Jean Nelson AKA Hall &middot; UG Legon</span>
+                <span>
+                  {activeHallObj
+                    ? `${activeHallObj.name} · UG Legon`
+                    : `${halls.length} Campus Halls · UG Legon`}
+                </span>
               </div>
 
               <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-tight leading-[1.08] text-[#141413]">
@@ -89,7 +100,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               </h1>
 
               <p className="text-sm sm:text-[15px] text-[#57534E] font-normal leading-relaxed max-w-xl">
-                Browse live student storefronts around Jean Nelson AKA Hall. Tap to chat directly on WhatsApp with zero middlemen.
+                Browse live student storefronts across University of Ghana halls. Tap to chat directly on WhatsApp with zero middlemen.
               </p>
             </div>
 
@@ -290,7 +301,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-[11px] uppercase tracking-wider font-semibold text-[#8A847A]">
-                Jean Nelson AKA Hall
+                {activeHallObj ? activeHallObj.name : 'University of Ghana · All Halls'}
               </p>
               <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-[#141413]">
                 {q ? `Search: "${q}"` : pageTitle}
@@ -313,8 +324,17 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         </section>
       )}
 
-      {/* Category Pills Strip */}
-      <div className="animate-fade-up">
+      {/* Hall & Category Filter Strips */}
+      <div className="animate-fade-up space-y-2">
+        {halls.length > 1 && (
+          <Suspense
+            fallback={
+              <div className="h-8 bg-[#F6F4EF] rounded-full border border-[#E7E3DA] animate-pulse" />
+            }
+          >
+            <HallChips halls={halls} activeHall={hall} />
+          </Suspense>
+        )}
         <Suspense
           fallback={
             <div className="h-9 bg-white/70 rounded-full border border-[#E7E3DA] animate-pulse" />
@@ -325,14 +345,16 @@ export default async function HomePage({ searchParams }: HomePageProps) {
       </div>
 
       {/* Horizontal Verified Hall Stores Creator Strip */}
-      {storefronts.length > 0 && isDefaultExplore && (
+      {storefronts.length > 0 && (
         <section aria-label="Verified hall stores" className="space-y-3 animate-fade-up min-w-0 max-w-full">
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-baseline gap-2 min-w-0">
               <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-[#141413] truncate">
                 Hall Storefronts
               </h2>
-              <span className="text-xs text-[#8A847A] shrink-0">Jean Nelson AKA</span>
+              <span className="text-xs text-[#8A847A] shrink-0">
+                {activeHallObj ? activeHallObj.name : 'UG Campus'}
+              </span>
             </div>
             <Link
               href="/seller/promote"
@@ -404,8 +426,9 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                     <p className="text-xs sm:text-sm font-semibold text-[#141413] truncate">
                       {store.store_name}
                     </p>
-                    <p className="text-[11px] text-[#8A847A] font-medium mt-0.5">
+                    <p className="text-[11px] text-[#8A847A] font-medium mt-0.5 truncate">
                       {statusLabel}
+                      {store.hall_name ? ` · ${store.hall_name.replace(/\s+Hall$/i, '')}` : ''}
                     </p>
                   </div>
                 </Link>
@@ -448,7 +471,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                 </span>
               </h3>
               <p className="text-xs sm:text-sm text-[#57534E] leading-relaxed font-normal max-w-xl">
-                Pin your products to the top of Jean Nelson AKA Hall or spotlight your store in the Hall Storefronts bar.
+                Pin your products to the top of campus hall feeds or spotlight your store in the Hall Storefronts bar.
               </p>
             </div>
 
@@ -506,14 +529,14 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                 </span>
               </div>
               <p className="text-xs text-[#57534E] leading-relaxed">
-                Appear first in the verified Hall Storefronts strip across Jean Nelson AKA Hall.
+                Appear first in the verified Hall Storefronts strip across UG campus halls.
               </p>
             </div>
           </div>
         </section>
       ) : (
         <section
-          aria-label="Start selling in Jean Nelson AKA Hall"
+          aria-label="Start selling on UG Campus"
           className="mt-8 bg-white border border-[#E7E3DA] rounded-[30px] shadow-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-w-0"
         >
           <div className="lg:col-span-7 min-w-0 p-6 sm:p-9 lg:p-10 flex flex-col justify-between gap-6">
@@ -527,9 +550,9 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               </span>
 
               <h3 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#141413] leading-[1.12]">
-                Selling in{' '}
+                Selling on{' '}
                 <span className="font-serif italic font-normal text-[#0F7A5A]">
-                  Jean Nelson AKA Hall?
+                  UG Campus?
                 </span>
               </h3>
 

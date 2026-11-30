@@ -274,7 +274,7 @@ export default async function SellerDashboardPage() {
             />
             <ShareButton
               title={`${seller.store_name} on Campus Store`}
-              text={`Check out ${seller.store_name} on Campus Store (Jean Nelson AKA Hall):`}
+              text={`Check out ${seller.store_name} on Campus Store (${hallName}):`}
               url={`/store/${seller.storefront_slug}`}
               label="Share Store"
               variant="secondary"
@@ -323,7 +323,7 @@ export default async function SellerDashboardPage() {
             <span>Sponsored Placement &middot; From GH₵25</span>
           </div>
           <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-white">
-            Boost Your Storefront &amp; Products in {PILOT_HALL.name}
+            Boost Your Storefront &amp; Products in {hallName}
           </h2>
           <p className="text-xs text-neutral-200/90 font-normal leading-relaxed">
             Pin your listings to the top of the homepage or feature {seller.store_name} first in the Hall Stores bar.
@@ -355,7 +355,7 @@ export default async function SellerDashboardPage() {
         <Clock className="w-4 h-4 text-ug-navy shrink-0 mt-0.5" />
         <p>
           <span className="font-medium text-neutral-800">Availability Rule: </span>
-          Listings automatically expire based on category duration. When an item asks for confirmation, tap <span className="font-medium text-neutral-900">&ldquo;Confirm Stock&rdquo;</span> to refresh its timer and keep it visible in Jean Nelson AKA Hall.
+          Listings automatically expire based on category duration. When an item asks for confirmation, tap <span className="font-medium text-neutral-900">&ldquo;Confirm Stock&rdquo;</span> to refresh its timer and keep it visible in {hallName}.
         </p>
       </div>
 

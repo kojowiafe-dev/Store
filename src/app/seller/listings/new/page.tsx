@@ -21,7 +21,7 @@ export default async function NewListingPage() {
         <div className="mb-5 pb-3 border-b border-neutral-100">
           <h1 className="text-lg sm:text-xl font-semibold text-neutral-900">Post a New Listing</h1>
           <p className="text-xs text-neutral-400 mt-0.5 font-normal">
-            Publish an item or service to the Jean Nelson AKA Hall feed
+            Publish an item or service to your Campus Store hall feed
           </p>
         </div>
 

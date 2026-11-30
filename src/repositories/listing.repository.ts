@@ -5,6 +5,7 @@ import {
   isSupabaseConfigured,
   PILOT_HALL,
 } from '@/lib/constants';
+import { resolveStorageImageUrl } from '@/lib/storage-url';
 import type {
   PublicListingCardDTO,
   MarketplaceSearchParams,
@@ -146,10 +147,11 @@ const LISTING_CARD_SELECT_LEGACY = `
 `;
 
 function mapRowToCardDTO(item: ListingCardJoinRow): PublicListingCardDTO {
-  const primaryImage =
+  const rawPrimaryImage =
     item.listing_images?.find((img) => img.is_primary)?.storage_path ??
     item.listing_images?.[0]?.storage_path ??
     null;
+  const primaryImage = resolveStorageImageUrl(rawPrimaryImage);
 
   return {
     id: item.id,
@@ -450,13 +452,17 @@ export async function getMarketplaceListings(
 
     const supabase = await createClient();
 
-    const buildQuery = (selectClause: string) => {
+    const buildQuery = (selectClause: string, filterDeletedStorefront = true) => {
       let query = supabase
         .from('listings')
         .select(selectClause, { count: 'exact' })
         .is('deleted_at', null)
         .in('availability_status', ['AVAILABLE', 'NEEDS_CONFIRMATION'])
         .eq('seller_profiles.is_approved', true);
+
+      if (filterDeletedStorefront) {
+        query = query.is('seller_profiles.deleted_at', null);
+      }
 
       if (params.category && params.category !== 'all') {
         query = query.eq('categories.slug', params.category);
@@ -485,9 +491,9 @@ export async function getMarketplaceListings(
       return query.range(offset, offset + limit - 1);
     };
 
-    let { data, count, error } = await buildQuery(LISTING_CARD_SELECT);
+    let { data, count, error } = await buildQuery(LISTING_CARD_SELECT, true);
     if (error) {
-      const legacy = await buildQuery(LISTING_CARD_SELECT_LEGACY);
+      const legacy = await buildQuery(LISTING_CARD_SELECT_LEGACY, false);
       data = legacy.data;
       count = legacy.count;
       error = legacy.error;
@@ -587,9 +593,13 @@ export async function getListingBySlug(slug: string): Promise<ListingDetailDTO |
     }
 
     const item = data as unknown as ListingDetailJoinRow;
-    const images = [...(item.listing_images ?? [])].sort(
-      (a, b) => a.display_order - b.display_order
-    );
+    const images = [...(item.listing_images ?? [])]
+      .sort((a, b) => a.display_order - b.display_order)
+      .map((img) => {
+        const resolvedUrl = resolveStorageImageUrl(img.storage_path);
+        return resolvedUrl ? { ...img, storage_path: resolvedUrl } : null;
+      })
+      .filter((img): img is ListingImageDTO => img !== null);
 
     return {
       ...mapRowToCardDTO(item),

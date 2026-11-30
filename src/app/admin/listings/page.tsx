@@ -1,11 +1,12 @@
 import React from 'react';
 import Link from 'next/link';
-import { Package, Search } from 'lucide-react';
+import { ExternalLink, Package, Search, Store } from 'lucide-react';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getAdminShellSummary, isLiveAdminBackend } from '@/lib/admin-data';
 import { getAdminDemoState, syncDemoAdCampaigns } from '@/lib/admin-demo-store';
 import { formatAdminDateTime } from '@/lib/ad-lifecycle';
-import { isFeaturedActive, PILOT_HALL } from '@/lib/constants';
+import { isFeaturedActive } from '@/lib/constants';
+import { resolveStorageImageUrl } from '@/lib/storage-url';
 import { formatPrice } from '@/lib/utils';
 import { AdminShell } from '@/components/admin/AdminShell';
 import {
@@ -33,6 +34,7 @@ interface AdminListingItem {
   featured_until?: string | null;
   created_at: string;
   seller_profiles: { store_name: string; storefront_slug: string } | null;
+  listing_images?: Array<{ storage_path: string; is_primary: boolean }> | null;
 }
 
 const VALID_FILTERS: StatusFilter[] = [
@@ -63,7 +65,7 @@ export default async function AdminListingsPage({
       let query = admin
         .from('listings')
         .select(
-          'id, slug, title, price, currency, availability_status, is_featured, featured_until, created_at, seller_profiles(store_name, storefront_slug)'
+          'id, slug, title, price, currency, availability_status, is_featured, featured_until, created_at, seller_profiles(store_name, storefront_slug), listing_images(storage_path, is_primary)'
         )
         .order('created_at', { ascending: false })
         .limit(100);
@@ -78,7 +80,7 @@ export default async function AdminListingsPage({
         let legacyQuery = admin
           .from('listings')
           .select(
-            'id, slug, title, price, currency, availability_status, created_at, seller_profiles(store_name, storefront_slug)'
+            'id, slug, title, price, currency, availability_status, created_at, seller_profiles(store_name, storefront_slug), listing_images(storage_path, is_primary)'
           )
           .order('created_at', { ascending: false })
           .limit(100);
@@ -153,7 +155,7 @@ export default async function AdminListingsPage({
                 Marketplace Listings ({filteredListings.length})
               </h1>
               <p className="text-xs text-[#8A847A] font-normal">
-                {PILOT_HALL.name} &middot; Feature paid items, takedown violations, or restore removed listings
+                UG Campus &middot; Feature paid items, takedown violations, or restore removed listings
               </p>
             </div>
           </div>
@@ -221,7 +223,7 @@ export default async function AdminListingsPage({
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-[#E7E3DA]">
+          <div className="space-y-3">
             {filteredListings.map((item) => {
               const featured = isFeaturedActive(item.is_featured, item.featured_until);
               const isLive =
@@ -230,69 +232,99 @@ export default async function AdminListingsPage({
               const isRemovedOrExpired =
                 item.availability_status === 'REMOVED' ||
                 item.availability_status === 'EXPIRED';
+              const rawThumb =
+                item.listing_images?.find((img) => img.is_primary)?.storage_path ??
+                item.listing_images?.[0]?.storage_path ??
+                null;
+              const thumbUrl = resolveStorageImageUrl(rawThumb);
 
               return (
-                <div
+                <article
                   key={item.id}
-                  className="py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3"
+                  className="rounded-2xl border border-[#E7E3DA] bg-[#FCFBF8] hover:border-[#D5CFC3] transition-colors p-4 sm:p-5"
                 >
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Link
-                        href={`/listings/${item.slug}`}
-                        target="_blank"
-                        className="text-sm font-semibold text-[#141413] hover:text-[#0F7A5A] truncate"
-                      >
-                        {item.title}
-                      </Link>
-                      <StatusBadge status={item.availability_status} />
-                      {featured && item.featured_until && (
-                        <span className="text-[10px] font-semibold bg-amber-50 text-amber-900 border border-amber-200 px-2 py-0.5 rounded-full">
-                          Boosted until {formatAdminDateTime(item.featured_until)}
-                        </span>
+                  {/* Top Zone: Product Thumbnail, Title & Store Metadata */}
+                  <div className="flex items-start gap-3.5 min-w-0">
+                    <div className="w-12 h-12 rounded-xl overflow-hidden border border-[#E7E3DA] bg-[#EFECE4] shrink-0 flex items-center justify-center text-[#8A847A]">
+                      {thumbUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={thumbUrl}
+                          alt={item.title}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <Package className="w-5 h-5" />
                       )}
                     </div>
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#8A847A]">
-                      <span className="font-semibold text-[#0F7A5A]">
-                        {formatPrice(item.price, item.currency, false)}
-                      </span>
-                      <span>&middot;</span>
-                      {item.seller_profiles ? (
+
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
                         <Link
-                          href={`/store/${item.seller_profiles.storefront_slug}`}
+                          href={`/listings/${item.slug}`}
                           target="_blank"
-                          className="hover:text-[#141413] hover:underline"
+                          className="font-display text-sm sm:text-base font-bold text-[#141413] hover:text-[#0F7A5A] inline-flex items-center gap-1.5 min-w-0"
                         >
-                          {item.seller_profiles.store_name}
+                          <span className="truncate">{item.title}</span>
+                          <ExternalLink className="w-3.5 h-3.5 text-[#8A847A] shrink-0" />
                         </Link>
-                      ) : (
-                        <span>Storefront</span>
-                      )}
+                        <StatusBadge status={item.availability_status} />
+                        {featured && item.featured_until && (
+                          <span className="text-[10px] font-semibold bg-amber-50 text-amber-900 border border-amber-200 px-2 py-0.5 rounded-full">
+                            Boosted until {formatAdminDateTime(item.featured_until)}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#57534E]">
+                        <span className="font-display font-bold text-[#0F7A5A] tabular-nums">
+                          {formatPrice(item.price, item.currency, false)}
+                        </span>
+                        <span className="text-[#8A847A]">&middot;</span>
+                        {item.seller_profiles ? (
+                          <Link
+                            href={`/store/${item.seller_profiles.storefront_slug}`}
+                            target="_blank"
+                            className="inline-flex items-center gap-1 hover:text-[#141413] hover:underline"
+                          >
+                            <Store className="w-3.5 h-3.5 text-[#8A847A]" />
+                            <span>{item.seller_profiles.store_name}</span>
+                          </Link>
+                        ) : (
+                          <span>Storefront</span>
+                        )}
+                      </div>
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    {isLive && (
-                      <FeatureToggleButton
-                        targetType="listing"
-                        targetId={item.id}
-                        isFeatured={featured}
-                        durationDays={3}
-                      />
-                    )}
-                    {isRemovedOrExpired ? (
-                      <RestoreListingButton listingId={item.id} />
-                    ) : (
-                      <TakedownButton listingId={item.id} reason="admin_moderation" />
-                    )}
-                    {shell.isSuperAdmin && (
-                      <PermanentDeleteListingButton
-                        listingId={item.id}
-                        title={item.title}
-                      />
-                    )}
+                  {/* Bottom Zone: Moderation & Boost Controls */}
+                  <div className="mt-3.5 pt-3 border-t border-[#E7E3DA]/80 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {isLive && (
+                        <FeatureToggleButton
+                          targetType="listing"
+                          targetId={item.id}
+                          isFeatured={featured}
+                          durationDays={3}
+                        />
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {isRemovedOrExpired ? (
+                        <RestoreListingButton listingId={item.id} />
+                      ) : (
+                        <TakedownButton listingId={item.id} reason="admin_moderation" />
+                      )}
+                      {shell.isSuperAdmin && (
+                        <PermanentDeleteListingButton
+                          listingId={item.id}
+                          title={item.title}
+                        />
+                      )}
+                    </div>
                   </div>
-                </div>
+                </article>
               );
             })}
           </div>
