@@ -13,7 +13,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { loginAdminAccount } from '@/actions/auth.actions';
-import { getErrorMessage, PILOT_HALL } from '@/lib/constants';
+import { getErrorMessage } from '@/lib/constants';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { useToast } from '@/components/ui/Toast';
 
@@ -113,7 +113,7 @@ function AdminLoginForm() {
             </h2>
 
             <p className="text-xs sm:text-sm text-white/75 leading-relaxed font-normal">
-              Manage {PILOT_HALL.name} storefronts, activate paid featured boosts, and keep the marketplace clean.
+              Manage University of Ghana storefronts, activate paid featured boosts, and keep the marketplace clean.
             </p>
           </div>
 
@@ -132,7 +132,7 @@ function AdminLoginForm() {
           <div className="relative z-10 hidden lg:flex items-center justify-between pt-4 border-t border-white/15 text-[11px] text-white/70">
             <span className="inline-flex items-center gap-1.5">
               <MapPin className="w-3.5 h-3.5 text-emerald-300" />
-              <span>{PILOT_HALL.name} &middot; UG Legon</span>
+              <span>University of Ghana &middot; Legon</span>
             </span>
             <span className="text-emerald-300 font-medium">Protected Route</span>
           </div>

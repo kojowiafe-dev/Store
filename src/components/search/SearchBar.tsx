@@ -10,7 +10,7 @@ interface SearchBarProps {
 }
 
 export function SearchBar({
-  placeholder = 'Search jollof, vintage denim, chargers, room services...',
+  placeholder = 'Search student brands, services, accessories, gadgets...',
   className = '',
 }: SearchBarProps) {
   const router = useRouter();

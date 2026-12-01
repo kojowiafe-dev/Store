@@ -293,6 +293,194 @@ interface StorefrontSummaryJoinRow {
   halls?: { name: string; slug: string } | null;
 }
 
+export interface StorefrontDirectoryItem extends StorefrontSummary {
+  store_description: string | null;
+  operating_hours_note: string | null;
+  primary_pickup_spot: string | null;
+  whatsapp_number: string;
+  active_listings_count: number;
+}
+
+interface DirectoryFilterOptions {
+  q?: string;
+  hall?: string;
+  status?: string;
+}
+
+function applyDirectoryFiltersAndSort(
+  items: StorefrontDirectoryItem[],
+  options?: DirectoryFilterOptions
+): StorefrontDirectoryItem[] {
+  const nowMs = Date.now();
+  const q = options?.q?.trim().toLowerCase() ?? '';
+  const hall = options?.hall?.trim() ?? '';
+  const status = options?.status?.trim() ?? '';
+
+  const filtered = items.filter((item) => {
+    if (hall && hall !== 'all' && item.hall_slug !== hall) return false;
+    if (status === 'open' && (item.store_status ?? 'OPEN_NOW') !== 'OPEN_NOW') return false;
+    if (status === 'pre_order' && item.store_status !== 'PRE_ORDER') return false;
+    if (status === 'verified' && !item.ug_student_verified) return false;
+    if (status === 'featured' && !isFeaturedActive(item.is_featured, item.featured_until, nowMs)) {
+      return false;
+    }
+
+    if (q) {
+      const haystack = [
+        item.store_name,
+        item.store_description ?? '',
+        item.primary_pickup_spot ?? '',
+        item.hall_name ?? '',
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    }
+
+    return true;
+  });
+
+  return [...filtered].sort((a, b) => {
+    const aFeatured = isFeaturedActive(a.is_featured, a.featured_until, nowMs) ? 1 : 0;
+    const bFeatured = isFeaturedActive(b.is_featured, b.featured_until, nowMs) ? 1 : 0;
+    if (aFeatured !== bFeatured) return bFeatured - aFeatured;
+
+    const aOpen = (a.store_status ?? 'OPEN_NOW') === 'OPEN_NOW' ? 1 : 0;
+    const bOpen = (b.store_status ?? 'OPEN_NOW') === 'OPEN_NOW' ? 1 : 0;
+    if (aOpen !== bOpen) return bOpen - aOpen;
+
+    return a.store_name.localeCompare(b.store_name);
+  });
+}
+
+function mapFallbackDirectoryItems(
+  options?: DirectoryFilterOptions
+): StorefrontDirectoryItem[] {
+  const items: StorefrontDirectoryItem[] = Object.values(FALLBACK_STOREFRONTS).map((s) => ({
+    id: s.id,
+    store_name: s.store_name,
+    storefront_slug: s.storefront_slug,
+    storefront_image_url: resolveStorageImageUrl(s.storefront_image_url),
+    store_status: s.store_status,
+    is_featured: Boolean(s.is_featured),
+    featured_until: s.featured_until ?? null,
+    ug_student_verified: s.ug_student_verified,
+    hall_name: s.hall_name,
+    hall_slug: s.hall_slug,
+    store_description: s.store_description,
+    operating_hours_note: s.operating_hours_note,
+    primary_pickup_spot: s.primary_pickup_spot,
+    whatsapp_number: s.whatsapp_number,
+    active_listings_count: 1,
+  }));
+
+  return applyDirectoryFiltersAndSort(items, options);
+}
+
+export async function getStorefrontDirectory(
+  options?: DirectoryFilterOptions
+): Promise<StorefrontDirectoryItem[]> {
+  try {
+    if (!isSupabaseConfigured()) {
+      return mapFallbackDirectoryItems(options);
+    }
+
+    const supabase = await createServerDbClient();
+    const sellersQuery = await supabase
+      .from('seller_profiles')
+      .select(
+        'id, user_id, store_name, storefront_slug, store_description, storefront_image_url, store_status, operating_hours_note, primary_pickup_spot, is_featured, featured_until, ug_student_verified, halls!inner(name, slug)'
+      )
+      .eq('is_approved', true)
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false })
+      .limit(120);
+
+    type DirectorySellerRow = StorefrontSummaryJoinRow & {
+      user_id: string;
+      store_description?: string | null;
+      operating_hours_note?: string | null;
+      primary_pickup_spot?: string | null;
+    };
+
+    let rawRows: DirectorySellerRow[] = [];
+    if (sellersQuery.error) {
+      const legacy = await supabase
+        .from('seller_profiles')
+        .select(
+          'id, user_id, store_name, storefront_slug, store_description, storefront_image_url, halls!inner(name, slug)'
+        )
+        .eq('is_approved', true)
+        .order('created_at', { ascending: false })
+        .limit(120);
+
+      if (legacy.error || !legacy.data) {
+        return mapFallbackDirectoryItems(options);
+      }
+      rawRows = legacy.data as unknown as DirectorySellerRow[];
+    } else {
+      rawRows = (sellersQuery.data ?? []) as unknown as DirectorySellerRow[];
+    }
+
+    if (rawRows.length === 0) {
+      return [];
+    }
+
+    const userIds = Array.from(
+      new Set(rawRows.map((r) => r.user_id).filter((id): id is string => Boolean(id)))
+    );
+    const sellerIds = rawRows.map((r) => r.id);
+    const nowIso = new Date().toISOString();
+
+    const [profilesRes, listingsRes] = await Promise.all([
+      userIds.length > 0
+        ? supabase.from('profiles').select('id, whatsapp_number').in('id', userIds)
+        : Promise.resolve({ data: [] as Array<{ id: string; whatsapp_number: string }> }),
+      sellerIds.length > 0
+        ? supabase
+            .from('listings')
+            .select('seller_id')
+            .in('seller_id', sellerIds)
+            .is('deleted_at', null)
+            .in('availability_status', ['AVAILABLE', 'NEEDS_CONFIRMATION'])
+            .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
+        : Promise.resolve({ data: [] as Array<{ seller_id: string }> }),
+    ]);
+
+    const whatsappMap = new Map<string, string>();
+    for (const p of profilesRes.data ?? []) {
+      whatsappMap.set(p.id, p.whatsapp_number);
+    }
+
+    const listingCountMap = new Map<string, number>();
+    for (const l of listingsRes.data ?? []) {
+      listingCountMap.set(l.seller_id, (listingCountMap.get(l.seller_id) ?? 0) + 1);
+    }
+
+    const mapped: StorefrontDirectoryItem[] = rawRows.map((row) => ({
+      id: row.id,
+      store_name: row.store_name,
+      storefront_slug: row.storefront_slug,
+      storefront_image_url: resolveStorageImageUrl(row.storefront_image_url),
+      store_status: row.store_status ?? 'OPEN_NOW',
+      is_featured: Boolean(row.is_featured),
+      featured_until: row.featured_until ?? null,
+      ug_student_verified: Boolean(row.ug_student_verified),
+      hall_name: row.halls?.name ?? PILOT_HALL.name,
+      hall_slug: row.halls?.slug ?? PILOT_HALL.slug,
+      store_description: row.store_description ?? null,
+      operating_hours_note: row.operating_hours_note ?? null,
+      primary_pickup_spot: row.primary_pickup_spot ?? null,
+      whatsapp_number: whatsappMap.get(row.user_id) ?? '+233501234567',
+      active_listings_count: listingCountMap.get(row.id) ?? 0,
+    }));
+
+    return applyDirectoryFiltersAndSort(mapped, options);
+  } catch {
+    return mapFallbackDirectoryItems(options);
+  }
+}
+
 export async function getApprovedStorefronts(
   limit = 10,
   hallSlug?: string

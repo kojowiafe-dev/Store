@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Compass, Store, PlusCircle, Megaphone } from 'lucide-react';
+import { Compass, Store, PlusCircle, Megaphone, ShoppingBag } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface MobileBottomNavProps {
@@ -18,6 +18,7 @@ export function MobileBottomNav({ isAuthenticated = false }: MobileBottomNavProp
     pathname.startsWith('/listings/') ||
     pathname.startsWith('/seller/login') ||
     pathname.startsWith('/seller/register') ||
+    pathname.startsWith('/seller/reset-password') ||
     pathname.startsWith('/admin')
   ) {
     return null;
@@ -32,16 +33,16 @@ export function MobileBottomNav({ isAuthenticated = false }: MobileBottomNavProp
           isActive: pathname === '/',
         },
         {
+          label: 'Stores',
+          href: '/stores',
+          icon: ShoppingBag,
+          isActive: pathname === '/stores' || pathname.startsWith('/store/'),
+        },
+        {
           label: 'My Store',
           href: '/seller',
           icon: Store,
           isActive: pathname === '/seller' || pathname === '/seller/profile',
-        },
-        {
-          label: 'Promote',
-          href: '/seller/promote',
-          icon: Megaphone,
-          isActive: pathname === '/seller/promote',
         },
         {
           label: 'Post Item',
@@ -58,13 +59,19 @@ export function MobileBottomNav({ isAuthenticated = false }: MobileBottomNavProp
           isActive: pathname === '/',
         },
         {
+          label: 'Stores',
+          href: '/stores',
+          icon: ShoppingBag,
+          isActive: pathname === '/stores' || pathname.startsWith('/store/'),
+        },
+        {
           label: 'Advertise',
           href: '/seller/promote',
           icon: Megaphone,
           isActive: pathname === '/seller/promote',
         },
         {
-          label: 'Seller Portal',
+          label: 'Sell',
           href: '/seller',
           icon: Store,
           isActive:

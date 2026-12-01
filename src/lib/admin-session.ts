@@ -12,13 +12,26 @@ const DEFAULT_INTERIM_ADMIN_EMAIL = 'admin@campusstore.ug';
 const DEFAULT_INTERIM_ADMIN_PASSWORD = 'CampusAdmin#2026';
 const DEFAULT_SESSION_SECRET = 'campus-store-interim-admin-secret-2026';
 
-export function getInterimAdminCredentials() {
+type EnvLike = Record<string, string | undefined>;
+
+export function getInterimAdminCredentials(env: EnvLike = process.env) {
+  const isProd = env.NODE_ENV === 'production';
+  const configuredPassword = env.ADMIN_PORTAL_PASSWORD?.trim();
+  const disabled = env.DISABLE_INTERIM_ADMIN_LOGIN === 'true';
+
+  const enabled = isProd
+    ? !disabled &&
+      Boolean(configuredPassword) &&
+      configuredPassword!.length >= 10 &&
+      configuredPassword !== DEFAULT_INTERIM_ADMIN_PASSWORD
+    : !disabled;
+
   return {
-    email: (process.env.ADMIN_PORTAL_EMAIL ?? DEFAULT_INTERIM_ADMIN_EMAIL)
+    email: (env.ADMIN_PORTAL_EMAIL ?? DEFAULT_INTERIM_ADMIN_EMAIL)
       .trim()
       .toLowerCase(),
-    password: process.env.ADMIN_PORTAL_PASSWORD ?? DEFAULT_INTERIM_ADMIN_PASSWORD,
-    enabled: process.env.DISABLE_INTERIM_ADMIN_LOGIN !== 'true',
+    password: configuredPassword || (isProd ? '' : DEFAULT_INTERIM_ADMIN_PASSWORD),
+    enabled,
   };
 }
 
@@ -31,9 +44,13 @@ function constantTimeStringEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-export function verifyInterimAdminCredentials(email: string, password: string): boolean {
-  const creds = getInterimAdminCredentials();
-  if (!creds.enabled) return false;
+export function verifyInterimAdminCredentials(
+  email: string,
+  password: string,
+  env: EnvLike = process.env
+): boolean {
+  const creds = getInterimAdminCredentials(env);
+  if (!creds.enabled || !creds.password) return false;
   const normalizedEmail = email.trim().toLowerCase();
   if (!normalizedEmail || !password) return false;
   return (

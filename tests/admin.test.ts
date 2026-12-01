@@ -23,6 +23,39 @@ test('verifyInterimAdminCredentials matches default special admin login', () => 
   assert.equal(verifyInterimAdminCredentials('admin@campusstore.ug', 'wrong-pass'), false);
 });
 
+test('verifyInterimAdminCredentials rejects default password in production and honors disable flag', () => {
+  assert.equal(
+    verifyInterimAdminCredentials('admin@campusstore.ug', 'CampusAdmin#2026', {
+      NODE_ENV: 'production',
+    }),
+    false
+  );
+  assert.equal(
+    verifyInterimAdminCredentials('admin@campusstore.ug', 'CampusAdmin#2026', {
+      NODE_ENV: 'production',
+      ADMIN_PORTAL_PASSWORD: 'CampusAdmin#2026',
+    }),
+    false
+  );
+  assert.equal(
+    verifyInterimAdminCredentials('owner@campusstore.ug', 'CustomStrongPass!99', {
+      NODE_ENV: 'production',
+      ADMIN_PORTAL_EMAIL: 'owner@campusstore.ug',
+      ADMIN_PORTAL_PASSWORD: 'CustomStrongPass!99',
+    }),
+    true
+  );
+  assert.equal(
+    verifyInterimAdminCredentials('owner@campusstore.ug', 'CustomStrongPass!99', {
+      NODE_ENV: 'production',
+      ADMIN_PORTAL_EMAIL: 'owner@campusstore.ug',
+      ADMIN_PORTAL_PASSWORD: 'CustomStrongPass!99',
+      DISABLE_INTERIM_ADMIN_LOGIN: 'true',
+    }),
+    false
+  );
+});
+
 test('admin session tokens sign, verify, preserve roles, reject tampering, and reject expiry', async () => {
   const superToken = await createAdminSessionToken('admin@campusstore.ug', 3600, 'super_admin');
   const verifiedSuper = await verifyAdminSessionToken(superToken);

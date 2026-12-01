@@ -89,18 +89,20 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                 <span>
                   {activeHallObj
                     ? `${activeHallObj.name} · UG Legon`
-                    : `${halls.length} Campus Halls · UG Legon`}
+                    : halls.length === 1
+                      ? `${halls[0].name} · UG Legon`
+                      : `${halls.length} Campus Halls · UG Legon`}
                 </span>
               </div>
 
               <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-tight leading-[1.08] text-[#141413]">
-                Fresh meals,{' '}
+                Student brands,{' '}
                 <span className="font-serif italic font-normal text-[#0F7A5A]">curated</span>{' '}
-                thrift &amp; campus finds — right in your hall.
+                services &amp; everyday finds — right on campus.
               </h1>
 
               <p className="text-sm sm:text-[15px] text-[#57534E] font-normal leading-relaxed max-w-xl">
-                Browse live student storefronts across University of Ghana halls. Tap to chat directly on WhatsApp with zero middlemen.
+                Discover student sellers across your hall and campus, and reach them directly on WhatsApp — zero middlemen.
               </p>
             </div>
 
@@ -353,16 +355,29 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                 Hall Storefronts
               </h2>
               <span className="text-xs text-[#8A847A] shrink-0">
-                {activeHallObj ? activeHallObj.name : 'UG Campus'}
+                {activeHallObj
+                  ? activeHallObj.name
+                  : halls.length === 1
+                    ? halls[0].name
+                    : 'UG Campus'}
               </span>
             </div>
-            <Link
-              href="/seller/promote"
-              className="text-xs text-[#141413] hover:text-[#0F7A5A] font-medium inline-flex items-center gap-1 transition-colors shrink-0"
-            >
-              <Megaphone className="w-3.5 h-3.5 text-[#0F7A5A]" />
-              <span>Feature your store</span>
-            </Link>
+            <div className="flex items-center gap-3 shrink-0">
+              <Link
+                href="/stores"
+                className="text-xs text-[#57534E] hover:text-[#141413] font-medium inline-flex items-center gap-1 transition-colors"
+              >
+                <span>View all</span>
+                <ArrowRight className="w-3 h-3" />
+              </Link>
+              <Link
+                href="/seller/promote"
+                className="hidden sm:inline-flex text-xs text-[#141413] hover:text-[#0F7A5A] font-medium items-center gap-1 transition-colors"
+              >
+                <Megaphone className="w-3.5 h-3.5 text-[#0F7A5A]" />
+                <span>Feature your store</span>
+              </Link>
+            </div>
           </div>
 
           <div className="flex items-stretch gap-3 w-full max-w-full overflow-x-auto pb-2 no-scrollbar stagger-children">

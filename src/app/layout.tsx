@@ -96,6 +96,12 @@ export default async function RootLayout({
               </Link>
 
               <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                <Link
+                  href="/stores"
+                  className="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-[#57534E] hover:text-[#141413] px-3 py-1.5 rounded-full hover:bg-white/70 transition-all duration-200 shrink-0"
+                >
+                  <span>Stores</span>
+                </Link>
                 {viewer.isAdmin && (
                   <Link
                     href="/admin"
@@ -178,6 +184,13 @@ export default async function RootLayout({
               </div>
               <div className="flex flex-wrap items-center justify-center sm:justify-end gap-3 text-[11px] text-[#57534E] font-normal">
                 <span>University of Ghana &middot; Campus Marketplace</span>
+                <span>&bull;</span>
+                <Link
+                  href="/stores"
+                  className="text-[#141413] font-medium hover:underline transition-colors"
+                >
+                  All Storefronts
+                </Link>
                 <span>&bull;</span>
                 <Link
                   href="/seller/promote"
