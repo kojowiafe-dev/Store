@@ -270,7 +270,7 @@ export default async function AdminListingsPage({
                         </Link>
                         <StatusBadge status={item.availability_status} />
                         {featured && item.featured_until && (
-                          <span className="text-[10px] font-semibold bg-amber-50 text-amber-900 border border-amber-200 px-2 py-0.5 rounded-full">
+                          <span className="text-[11px] font-semibold bg-amber-50 text-amber-900 border border-amber-200 px-2 py-0.5 rounded-full">
                             Boosted until {formatAdminDateTime(item.featured_until)}
                           </span>
                         )}

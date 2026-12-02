@@ -171,7 +171,7 @@ export default function ResetPasswordPage() {
             </div>
           ) : !hasSession ? (
             <div className="space-y-4 text-center">
-              <p className="text-xs sm:text-sm text-[#57534E] leading-relaxed">
+              <p className="text-sm sm:text-[15px] text-[#57534E] leading-relaxed">
                 This password reset link is missing a valid session or has expired. Request a fresh link from the seller login page.
               </p>
               <Link

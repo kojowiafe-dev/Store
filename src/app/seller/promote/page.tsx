@@ -105,7 +105,7 @@ export default async function PromoteStorePage() {
                 <div className="space-y-3.5">
                   <div className="flex items-center justify-between gap-2">
                     <span
-                      className={`inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
+                      className={`inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
                         pkg.popular
                           ? 'bg-[#141413] text-white'
                           : 'bg-[#F6F4EF] text-[#57534E] border border-[#E7E3DA]'

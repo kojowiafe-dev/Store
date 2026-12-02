@@ -1,6 +1,5 @@
 import React from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { MapPin, Sparkles } from 'lucide-react';
 import { isFeaturedActive } from '@/lib/constants';
 import { formatPrice } from '@/lib/utils';
@@ -10,6 +9,7 @@ import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { BookmarkButton } from './BookmarkButton';
 import { WhatsAppContactButton } from './WhatsAppContactButton';
 import type { PublicListingCardDTO } from '@/types/api.types';
+import { FadeImage } from '@/components/ui/FadeImage';
 
 interface ListingCardProps {
   listing: PublicListingCardDTO;
@@ -46,7 +46,7 @@ export function ListingCard({ listing, whatsappNumber }: ListingCardProps) {
       >
         {listing.primary_image_path ? (
           <>
-            <Image
+            <FadeImage
               src={listing.primary_image_path}
               alt={listing.title}
               fill
@@ -60,7 +60,7 @@ export function ListingCard({ listing, whatsappNumber }: ListingCardProps) {
             <div className="w-10 h-10 rounded-full bg-white border border-[#E7E3DA] flex items-center justify-center mb-1.5 shadow-2xs">
               <CategoryIcon slug={listing.category_slug} className="w-4 h-4 text-[#57534E]" />
             </div>
-            <span className="text-[10px] uppercase tracking-wider text-[#57534E] font-semibold truncate max-w-[90%]">
+            <span className="text-[11px] uppercase tracking-wider text-[#57534E] font-semibold truncate max-w-[90%]">
               {listing.category_name}
             </span>
           </div>
@@ -70,7 +70,7 @@ export function ListingCard({ listing, whatsappNumber }: ListingCardProps) {
         <div className="absolute top-2.5 left-2.5 z-10 flex flex-wrap items-center gap-1.5">
           <StatusBadge status={listing.availability_status} />
           {featured && (
-            <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-amber-950 bg-amber-100/95 backdrop-blur-md border border-amber-200/80 px-2 py-0.5 rounded-full shadow-sm">
+            <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-amber-950 bg-amber-100/95 backdrop-blur-md border border-amber-200/80 px-2 py-0.5 rounded-full shadow-sm">
               <Sparkles className="w-2.5 h-2.5 text-amber-600" />
               <span>Featured</span>
             </span>
@@ -82,7 +82,7 @@ export function ListingCard({ listing, whatsappNumber }: ListingCardProps) {
 
         {/* Bottom Location Pill */}
         <div className="absolute bottom-2.5 left-2.5 z-10 max-w-[85%]">
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-medium bg-white/90 backdrop-blur-md text-[#141413] shadow-sm">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/90 backdrop-blur-md text-[#141413] shadow-sm">
             <MapPin className="w-2.5 h-2.5 text-[#0F7A5A] shrink-0" />
             <span className="truncate">{locationLabel}</span>
           </span>
@@ -108,13 +108,13 @@ export function ListingCard({ listing, whatsappNumber }: ListingCardProps) {
             />
             <span className="truncate">{listing.seller_store_name}</span>
           </Link>
-          <span className="text-[10px] uppercase tracking-wider font-medium text-[#8A847A] shrink-0 hidden sm:inline">
+          <span className="text-[11px] uppercase tracking-wider font-medium text-[#8A847A] shrink-0 hidden sm:inline">
             {listing.category_name.split('&')[0].trim()}
           </span>
         </div>
 
         <Link href={`/listings/${listing.slug}`} className="block">
-          <h3 className="font-semibold text-[#141413] text-xs sm:text-sm line-clamp-2 leading-snug min-h-[2.1rem] sm:min-h-[2.45rem] group-hover:text-[#0F7A5A] transition-colors">
+          <h3 className="font-semibold text-[#141413] text-[13px] sm:text-sm line-clamp-2 leading-snug min-h-[2.2rem] sm:min-h-[2.45rem] group-hover:text-[#0F7A5A] transition-colors">
             {listing.title}
           </h3>
         </Link>

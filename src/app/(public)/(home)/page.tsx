@@ -24,6 +24,7 @@ import { SearchBar } from '@/components/search/SearchBar';
 import { CategoryChips } from '@/components/search/CategoryChips';
 import { HallChips } from '@/components/search/HallChips';
 import { ListingFeed } from '@/components/listings/ListingFeed';
+import { FadeImage } from '@/components/ui/FadeImage';
 
 interface HomePageProps {
   searchParams: Promise<{
@@ -170,7 +171,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                 className="relative col-span-1 row-span-2 rounded-[28px] overflow-hidden min-h-[260px] sm:min-h-[340px] bg-[#EAE6DD] border border-[#E7E3DA] shadow-card hover:shadow-card-hover transition-all duration-300 group"
               >
                 {spotlightItem.primary_image_path ? (
-                  <Image
+                  <FadeImage
                     src={spotlightItem.primary_image_path}
                     alt={spotlightItem.title}
                     fill
@@ -182,12 +183,12 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                   <div className="w-full h-full hero-mesh" />
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-                <div className="absolute top-3 left-3 z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold bg-white/90 backdrop-blur-md text-[#141413] shadow-sm">
+                <div className="absolute top-3 left-3 z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/90 backdrop-blur-md text-[#141413] shadow-sm">
                   <Sparkles className="w-3 h-3 text-amber-600" />
                   <span>Spotlight</span>
                 </div>
                 <div className="absolute bottom-3 left-3 right-3 z-10 rounded-2xl bg-white/90 backdrop-blur-md p-3 border border-white/60 shadow-sm">
-                  <p className="text-[10px] font-medium text-[#57534E] truncate">
+                  <p className="text-[11px] font-medium text-[#57534E] truncate">
                     {spotlightItem.seller_store_name}
                   </p>
                   <p className="text-xs font-semibold text-[#141413] line-clamp-1 mt-0.5">
@@ -200,7 +201,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               </Link>
             ) : (
               <div className="col-span-1 row-span-2 rounded-[28px] hero-mesh text-white p-5 flex flex-col justify-between min-h-[260px] shadow-card">
-                <span className="inline-flex self-start px-2.5 py-1 rounded-full text-[10px] font-semibold bg-white/15 backdrop-blur-md">
+                <span className="inline-flex self-start px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/15 backdrop-blur-md">
                   Campus Pick
                 </span>
                 <div>
@@ -221,7 +222,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                 className="relative rounded-[24px] overflow-hidden min-h-[155px] bg-[#EAE6DD] border border-[#E7E3DA] shadow-card hover:shadow-card-hover transition-all duration-300 group"
               >
                 {secondaryItem.primary_image_path ? (
-                  <Image
+                  <FadeImage
                     src={secondaryItem.primary_image_path}
                     alt={secondaryItem.title}
                     fill
@@ -236,7 +237,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                   {formatPrice(secondaryItem.price, secondaryItem.currency, false)}
                 </div>
                 <div className="absolute bottom-2.5 left-3 right-3 text-white">
-                  <p className="text-[10px] text-white/80 truncate">
+                  <p className="text-[11px] text-white/80 truncate">
                     {secondaryItem.seller_store_name}
                   </p>
                   <p className="text-xs font-semibold line-clamp-1 leading-snug">
@@ -246,7 +247,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               </Link>
             ) : (
               <div className="rounded-[24px] surface-editorial p-4 flex flex-col justify-between min-h-[155px]">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8A847A]">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8A847A]">
                   Zero Fees
                 </span>
                 <p className="font-display text-sm font-bold text-[#141413]">
@@ -265,7 +266,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                   {storefronts.slice(0, 4).map((store) => (
                     <div
                       key={store.id}
-                      className="relative w-7 h-7 rounded-full bg-white/15 border-2 border-[#111827] overflow-hidden flex items-center justify-center text-[10px] font-semibold"
+                      className="relative w-7 h-7 rounded-full bg-white/15 border-2 border-[#111827] overflow-hidden flex items-center justify-center text-[11px] font-semibold"
                     >
                       {store.storefront_image_url ? (
                         <Image
@@ -428,7 +429,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                     </div>
 
                     {featured ? (
-                      <span className="inline-flex items-center gap-0.5 text-[9px] font-semibold uppercase tracking-wide text-amber-900 bg-amber-100/90 px-2 py-0.5 rounded-full">
+                      <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-900 bg-amber-100/90 px-2 py-0.5 rounded-full">
                         <Sparkles className="w-2.5 h-2.5 text-amber-600" />
                         Featured
                       </span>
@@ -485,7 +486,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                   {viewer.seller?.store_name ?? 'your storefront'}
                 </span>
               </h3>
-              <p className="text-xs sm:text-sm text-[#57534E] leading-relaxed font-normal max-w-xl">
+              <p className="text-sm sm:text-[15px] text-[#57534E] leading-relaxed font-normal max-w-xl">
                 Pin your products to the top of campus hall feeds or spotlight your store in the Hall Storefronts bar.
               </p>
             </div>
@@ -571,7 +572,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                 </span>
               </h3>
 
-              <p className="text-xs sm:text-sm text-[#57534E] leading-relaxed font-normal max-w-xl">
+              <p className="text-sm sm:text-[15px] text-[#57534E] leading-relaxed font-normal max-w-xl">
                 Launch your clean storefront link in under two minutes, share a 9:16 WhatsApp Status flyer, and accept direct student orders.
               </p>
 
@@ -623,14 +624,14 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                     </p>
                   </div>
                 </div>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-[#0F7A5A] border border-emerald-200/80 shrink-0">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-[#0F7A5A] border border-emerald-200/80 shrink-0">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                   Open Now
                 </span>
               </div>
 
               <div className="rounded-xl bg-emerald-50/80 border border-emerald-200/70 p-3 space-y-1">
-                <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-[#0F7A5A]">
+                <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#0F7A5A]">
                   <span className="inline-flex items-center gap-1">
                     <MessageCircle className="w-3 h-3" />
                     Direct Order Ping

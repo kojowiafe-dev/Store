@@ -231,12 +231,12 @@ export function AdminHallsManager({ halls }: { halls: AdminHallRow[] }) {
                       {hall.name}
                     </h3>
                     {isPilot && (
-                      <span className="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-[#141413] text-white">
+                      <span className="text-[11px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-[#141413] text-white">
                         Pilot Hall
                       </span>
                     )}
                     <span
-                      className={`inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide px-2.5 py-0.5 rounded-full ${
+                      className={`inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide px-2.5 py-0.5 rounded-full ${
                         hall.is_active
                           ? 'bg-emerald-50 text-[#0F7A5A]'
                           : 'bg-[#F6F4EF] text-[#57534E] border border-[#E7E3DA]'

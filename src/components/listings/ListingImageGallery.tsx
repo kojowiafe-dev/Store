@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import Image from 'next/image';
+import { FadeImage } from '@/components/ui/FadeImage';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 
 interface GalleryImage {
@@ -44,7 +44,8 @@ export function ListingImageGallery({
   return (
     <div className="space-y-3">
       <div className="relative aspect-[4/5] sm:aspect-square rounded-[28px] overflow-hidden bg-[#EAE6DD] border border-[#E7E3DA] shadow-card">
-        <Image
+        <FadeImage
+          key={currentImage.id}
           src={currentImage.storage_path}
           alt={title}
           fill
@@ -68,7 +69,7 @@ export function ListingImageGallery({
                   : 'border-[#E7E3DA] opacity-70 hover:opacity-100'
               }`}
             >
-              <Image
+              <FadeImage
                 src={img.storage_path}
                 alt={`${title} thumbnail ${idx + 1}`}
                 fill

@@ -234,7 +234,7 @@ export default async function AdminActivityPage({
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`text-[10px] font-semibold uppercase tracking-wide px-2.5 py-0.5 rounded-full ${badgeTone(
+                      className={`text-[11px] font-semibold uppercase tracking-wide px-2.5 py-0.5 rounded-full ${badgeTone(
                         item.category
                       )}`}
                     >

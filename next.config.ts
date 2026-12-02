@@ -1,8 +1,28 @@
+import { networkInterfaces } from 'node:os';
 import type { NextConfig } from 'next';
+
+/**
+ * Dev only: let phones on the same Wi-Fi open the dev server via this
+ * machine's LAN IP (e.g. http://10.x.x.x:3000). Without this, Next blocks the
+ * dev-only requests from non-localhost origins and the page never hydrates.
+ * Extra hosts can be added with DEV_ALLOWED_ORIGINS=host1,host2.
+ */
+function lanDevOrigins(): string[] {
+  const lanIps = Object.values(networkInterfaces())
+    .flat()
+    .filter((iface) => iface && iface.family === 'IPv4' && !iface.internal)
+    .map((iface) => iface!.address);
+  const extra = (process.env.DEV_ALLOWED_ORIGINS ?? '')
+    .split(',')
+    .map((host) => host.trim())
+    .filter(Boolean);
+  return [...new Set([...lanIps, ...extra])];
+}
 
 const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || '.next',
   reactStrictMode: true,
+  ...(process.env.NODE_ENV !== 'production' ? { allowedDevOrigins: lanDevOrigins() } : {}),
   images: {
     remotePatterns: [
       {

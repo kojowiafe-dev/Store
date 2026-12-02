@@ -109,7 +109,7 @@ export default async function AdminTeamPage() {
           id: 'primary-super-admin',
           email: shell.adminEmail,
           display_name: 'Campus Store Super Admin',
-          whatsapp_number: process.env.NEXT_PUBLIC_ADMIN_WHATSAPP ?? '+233240000000',
+          whatsapp_number: process.env.NEXT_PUBLIC_ADMIN_WHATSAPP ?? '+233547226840',
           role: 'super_admin',
           is_primary: true,
           created_at: new Date().toISOString(),

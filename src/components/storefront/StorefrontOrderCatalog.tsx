@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
-import Image from 'next/image';
 import {
   Plus,
   Minus,
@@ -13,6 +13,7 @@ import {
   Package,
   ChevronUp,
   ChevronDown,
+  Check,
 } from 'lucide-react';
 import { formatPrice } from '@/lib/utils';
 import { buildMultiItemOrderWhatsAppUrl } from '@/lib/whatsapp';
@@ -20,6 +21,7 @@ import { StatusBadge } from '@/components/ui/Badge';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import { BookmarkButton } from '@/components/listings/BookmarkButton';
 import type { PublicListingCardDTO } from '@/types/api.types';
+import { FadeImage } from '@/components/ui/FadeImage';
 
 interface StorefrontOrderCatalogProps {
   listings: PublicListingCardDTO[];
@@ -42,6 +44,9 @@ export function StorefrontOrderCatalog({
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const increment = (id: string) => {
+    if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+      navigator.vibrate?.(8);
+    }
     setQuantities((prev) => ({
       ...prev,
       [id]: Math.min(20, (prev[id] ?? 0) + 1),
@@ -113,7 +118,9 @@ export function StorefrontOrderCatalog({
         <div className="w-11 h-11 rounded-full bg-neutral-100 text-neutral-400 flex items-center justify-center mb-3">
           <Package className="w-5 h-5" strokeWidth={1.5} />
         </div>
-        <p className="text-neutral-800 font-medium text-sm mb-1">Nothing here yet</p>
+        <p className="text-neutral-800 font-medium text-sm mb-1">
+          Nothing here yet
+        </p>
         <p className="text-neutral-400 text-xs max-w-xs font-normal leading-relaxed">
           {emptyMessage}
         </p>
@@ -124,13 +131,17 @@ export function StorefrontOrderCatalog({
   const shortHallName = hallName.replace(/\s+Hall$/i, '');
 
   return (
-    <div className={totalCount > 0 ? 'pb-24 sm:pb-20' : ''}>
+    <div className={totalCount > 0 ? 'pb-28 sm:pb-24' : ''}>
       {/* Helper Tip */}
       <div className="mb-4 flex items-center justify-between gap-2 text-xs text-[#57534E] bg-white/85 border border-[#E7E3DA] rounded-2xl px-4 py-2.5 shadow-2xs">
         <span className="inline-flex items-center gap-2">
           <ShoppingBag className="w-3.5 h-3.5 text-[#0F7A5A] shrink-0" />
           <span>
-            Tap <strong className="font-semibold text-[#141413]">+ Add to enquiry</strong> on multiple items to send one combined WhatsApp order.
+            {'Tap '}
+            <strong className="font-semibold text-[#141413]">
+              + Add to enquiry
+            </strong>
+            {' on multiple items to send one combined WhatsApp order.'}
           </span>
         </span>
         {totalCount > 0 && (
@@ -154,13 +165,15 @@ export function StorefrontOrderCatalog({
               {/* Thumbnail */}
               <Link
                 href={`/listings/${listing.slug}`}
-                className={`relative block aspect-[4/5] rounded-[22px] bg-[#EAE6DD] overflow-hidden shadow-card group-hover:shadow-card-hover transition-all duration-300 ease-out ring-1 ${
-                  qty > 0 ? 'ring-2 ring-[#141413]' : 'ring-black/[0.05]'
+                className={`relative block aspect-[4/5] rounded-[22px] bg-[#EAE6DD] overflow-hidden shadow-card group-hover:shadow-card-hover transition-all duration-300 ease-out ${
+                  qty > 0
+                    ? 'ring-[1.5px] ring-[#0F7A5A]'
+                    : 'ring-1 ring-black/[0.05]'
                 }`}
               >
                 {listing.primary_image_path ? (
                   <>
-                    <Image
+                    <FadeImage
                       src={listing.primary_image_path}
                       alt={listing.title}
                       fill
@@ -177,7 +190,7 @@ export function StorefrontOrderCatalog({
                         className="w-4 h-4 text-[#57534E]"
                       />
                     </div>
-                    <span className="text-[10px] uppercase tracking-wider text-[#57534E] font-semibold truncate max-w-[90%]">
+                    <span className="text-[11px] uppercase tracking-wider text-[#57534E] font-semibold truncate max-w-[90%]">
                       {listing.category_name}
                     </span>
                   </div>
@@ -189,6 +202,16 @@ export function StorefrontOrderCatalog({
                 <div className="absolute top-2.5 right-2.5 z-10">
                   <BookmarkButton listingId={listing.id} />
                 </div>
+                {qty > 0 && (
+                  <div className="absolute bottom-2.5 left-2.5 z-10 animate-scale-in">
+                    <span className="inline-flex items-center gap-1 pl-1 pr-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/95 backdrop-blur-md text-[#0F7A5A] shadow-sm tabular-nums">
+                      <span className="w-4 h-4 rounded-full bg-[#0F7A5A] text-white flex items-center justify-center">
+                        <Check className="w-2.5 h-2.5" strokeWidth={3} />
+                      </span>
+                      {qty} in enquiry
+                    </span>
+                  </div>
+                )}
               </Link>
 
               {/* Card Body */}
@@ -197,9 +220,11 @@ export function StorefrontOrderCatalog({
                   <span className="font-medium text-[#57534E] truncate flex-1 min-w-0">
                     {listing.category_name}
                   </span>
-                  <span className="inline-flex items-center gap-0.5 text-[#8A847A] shrink-0 text-[10px]">
+                  <span className="inline-flex items-center gap-0.5 text-[#8A847A] shrink-0 text-[11px]">
                     <MapPin className="w-2.5 h-2.5 shrink-0" />
-                    <span className="truncate max-w-[65px] sm:max-w-[85px]">{shortHallName}</span>
+                    <span className="truncate max-w-[65px] sm:max-w-[85px]">
+                      {shortHallName}
+                    </span>
                   </span>
                 </div>
 
@@ -211,7 +236,11 @@ export function StorefrontOrderCatalog({
 
                 <div>
                   <p className="font-display text-base sm:text-lg font-bold text-[#141413] tracking-tight tabular-nums">
-                    {formatPrice(listing.price, listing.currency, listing.price_negotiable)}
+                    {formatPrice(
+                      listing.price,
+                      listing.currency,
+                      listing.price_negotiable
+                    )}
                   </p>
                 </div>
 
@@ -221,31 +250,31 @@ export function StorefrontOrderCatalog({
                     <button
                       type="button"
                       onClick={() => increment(listing.id)}
-                      className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold text-[#141413] bg-white hover:bg-[#141413] hover:text-white border border-[#E7E3DA] transition-all duration-200 cursor-pointer active:scale-[0.98] shadow-2xs"
+                      className="w-full min-h-10 sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold text-[#141413] bg-white hover:bg-[#141413] hover:text-white active:bg-[#EFECE4] border border-[#E7E3DA] transition-all duration-200 cursor-pointer active:scale-[0.97] shadow-2xs select-none"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Add to enquiry</span>
                     </button>
                   ) : (
-                    <div className="w-full flex items-center justify-between gap-1 bg-[#141413] text-white rounded-full p-1 shadow-xs">
+                    <div className="w-full min-h-10 sm:min-h-0 flex items-center justify-between gap-1 bg-[#0F7A5A] text-white rounded-full p-1 shadow-xs animate-scale-in select-none">
                       <button
                         type="button"
                         onClick={() => decrement(listing.id)}
                         aria-label={`Remove one ${listing.title}`}
-                        className="w-6 h-6 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition-colors cursor-pointer"
+                        className="w-8 h-8 sm:w-6 sm:h-6 rounded-full bg-white/15 hover:bg-white/25 active:bg-white/30 active:scale-90 flex items-center justify-center transition-all cursor-pointer"
                       >
-                        <Minus className="w-3 h-3" />
+                        <Minus className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                       </button>
                       <span className="text-xs font-semibold tabular-nums">
-                        {qty} in order
+                        {qty} added
                       </span>
                       <button
                         type="button"
                         onClick={() => increment(listing.id)}
                         aria-label={`Add one more ${listing.title}`}
-                        className="w-6 h-6 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center transition-colors cursor-pointer"
+                        className="w-8 h-8 sm:w-6 sm:h-6 rounded-full bg-white/15 hover:bg-white/25 active:bg-white/30 active:scale-90 flex items-center justify-center transition-all cursor-pointer"
                       >
-                        <Plus className="w-3 h-3" />
+                        <Plus className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
                       </button>
                     </div>
                   )}
@@ -256,85 +285,96 @@ export function StorefrontOrderCatalog({
         })}
       </div>
 
-      {/* Floating WhatsApp Multi-Item Order Summary Bar */}
-      {totalCount > 0 && (
-        <div className="fixed left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-full sm:max-w-xl bottom-[82px] sm:bottom-6 z-40 animate-scale-in">
-          <div className="bg-[#141413]/95 backdrop-blur-xl text-white rounded-3xl shadow-glass border border-white/15 overflow-hidden">
-            {/* Expandable Order Line-Items */}
-            {drawerOpen && (
-              <div className="px-4 pt-3 pb-2 border-b border-white/10 max-h-52 overflow-y-auto space-y-2 bg-ug-navy-dark/50">
-                <div className="flex items-center justify-between text-[11px] text-neutral-300">
-                  <span className="font-medium">Selected Items for {storeName}</span>
-                  <button
-                    type="button"
-                    onClick={clearOrder}
-                    className="inline-flex items-center gap-1 text-neutral-300 hover:text-white cursor-pointer"
-                  >
-                    <X className="w-3 h-3" />
-                    <span>Clear all</span>
-                  </button>
-                </div>
-                {selectedItems.map((item) => (
-                  <div
-                    key={item.id}
-                    className="flex items-center justify-between gap-2 text-xs py-1 border-t border-white/5"
-                  >
-                    <span className="truncate flex-1 text-neutral-100">
-                      <span className="font-semibold text-emerald-300">{item.quantity}x</span>{' '}
-                      {item.title}
+      {/* Floating WhatsApp Multi-Item Order Summary Bar.
+          Portaled to <body>: the page wrapper animates with a transform, which
+          would otherwise make this `fixed` bar pin to the catalog instead of the
+          viewport. Only rendered after a tap, so document always exists here. */}
+      {totalCount > 0 &&
+        createPortal(
+          <div className="fixed left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-full sm:max-w-xl bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-6 z-50">
+            <div className="animate-scale-in bg-[#141413] sm:bg-[#141413]/95 sm:backdrop-blur-xl text-white rounded-3xl shadow-glass border border-white/15 overflow-hidden">
+              {/* Expandable Order Line-Items */}
+              {drawerOpen && (
+                <div className="px-4 pt-3 pb-2 border-b border-white/10 max-h-52 overflow-y-auto space-y-2 bg-ug-navy-dark/50">
+                  <div className="flex items-center justify-between text-[11px] text-neutral-300">
+                    <span className="font-medium">
+                      Selected Items for {storeName}
                     </span>
-                    <span className="text-neutral-300 shrink-0 tabular-nums">
-                      {item.price !== null
-                        ? `GH₵${(item.price * item.quantity).toFixed(2)}`
-                        : 'Enquire'}
-                    </span>
+                    <button
+                      type="button"
+                      onClick={clearOrder}
+                      className="inline-flex items-center gap-1 text-neutral-300 hover:text-white cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                      <span>Clear all</span>
+                    </button>
                   </div>
-                ))}
+                  {selectedItems.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center justify-between gap-2 text-xs py-1 border-t border-white/5"
+                    >
+                      <span className="truncate flex-1 text-neutral-100">
+                        <span className="font-semibold text-emerald-300">
+                          {item.quantity}x
+                        </span>{' '}
+                        {item.title}
+                      </span>
+                      <span className="text-neutral-300 shrink-0 tabular-nums">
+                        {item.price !== null
+                          ? `GH₵${(item.price * item.quantity).toFixed(2)}`
+                          : 'Enquire'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Main Sticky Summary Row */}
+              <div className="px-3.5 py-2.5 sm:px-4 sm:py-3 flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => setDrawerOpen((prev) => !prev)}
+                  className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
+                >
+                  <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+                    <ShoppingBag className="w-4 h-4 text-emerald-300" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1 text-[11px] text-neutral-300 whitespace-nowrap">
+                      <span>
+                        {totalCount} {totalCount === 1 ? 'item' : 'items'}{' '}
+                        selected
+                      </span>
+                      {drawerOpen ? (
+                        <ChevronDown className="w-3 h-3" />
+                      ) : (
+                        <ChevronUp className="w-3 h-3" />
+                      )}
+                    </div>
+                    <p className="text-xs sm:text-sm font-semibold text-white truncate">
+                      {knownTotal > 0
+                        ? `GH₵${knownTotal.toFixed(2)}${hasUnpriced ? ' + enquiry' : ''}`
+                        : 'Price on enquiry'}
+                    </p>
+                  </div>
+                </button>
+
+                <a
+                  href={orderWhatsAppUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold bg-gradient-to-r from-[#0F8A68] to-[#0B6E52] hover:from-[#0B6E52] hover:to-[#075E54] text-white transition-all shadow-xs shrink-0"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  <span className="sm:hidden">Order</span>
+                  <span className="hidden sm:inline">Order on WhatsApp</span>
+                </a>
               </div>
-            )}
-
-            {/* Main Sticky Summary Row */}
-            <div className="px-3.5 py-2.5 sm:px-4 sm:py-3 flex items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={() => setDrawerOpen((prev) => !prev)}
-                className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
-              >
-                <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
-                  <ShoppingBag className="w-4 h-4 text-emerald-300" />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1 text-[11px] text-neutral-300">
-                    <span>
-                      {totalCount} {totalCount === 1 ? 'item' : 'items'} selected
-                    </span>
-                    {drawerOpen ? (
-                      <ChevronDown className="w-3 h-3" />
-                    ) : (
-                      <ChevronUp className="w-3 h-3" />
-                    )}
-                  </div>
-                  <p className="text-xs sm:text-sm font-semibold text-white truncate">
-                    {knownTotal > 0
-                      ? `GH₵${knownTotal.toFixed(2)}${hasUnpriced ? ' + enquiry' : ''}`
-                      : 'Price on enquiry'}
-                  </p>
-                </div>
-              </button>
-
-              <a
-                href={orderWhatsAppUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold bg-gradient-to-r from-[#0F8A68] to-[#0B6E52] hover:from-[#0B6E52] hover:to-[#075E54] text-white transition-all shadow-xs shrink-0"
-              >
-                <MessageCircle className="w-4 h-4" />
-                <span>Order on WhatsApp</span>
-              </a>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

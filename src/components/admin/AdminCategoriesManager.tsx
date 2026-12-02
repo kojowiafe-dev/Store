@@ -95,7 +95,7 @@ function CategoryRowEditor({ category }: { category: AdminCategoryRow }) {
             {category.name}
           </h3>
           <span
-            className={`inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide px-2.5 py-0.5 rounded-full ${
+            className={`inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide px-2.5 py-0.5 rounded-full ${
               category.is_active
                 ? 'bg-emerald-50 text-[#0F7A5A]'
                 : 'bg-[#F6F4EF] text-[#57534E] border border-[#E7E3DA]'

@@ -30,7 +30,7 @@ interface SellerSettingsData {
 export default async function SellerProfilePage() {
   let seller: SellerSettingsData | null = null;
   let displayName = 'Ama Osei';
-  let whatsappNumber = '+233501234567';
+  let whatsappNumber = '+233547226840';
   let bio = '';
   let avatarUrl = '';
   let userEmail: string | undefined;

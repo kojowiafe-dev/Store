@@ -25,7 +25,62 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+@layer base {
+  /* Consistent keyboard focus ring. Elements that set their own
+     focus:outline-none / focus:ring styles keep them (higher specificity). */
+  :focus-visible {
+    outline: 2px solid #0f7a5a;
+    outline-offset: 2px;
+  }
+
+  /* Instrument Serif runs small next to Bricolage: nudge italic accents up */
+  .font-serif {
+    font-size: 1.08em;
+    letter-spacing: -0.005em;
+  }
+
+  /* iOS Safari zooms on focus when inputs are < 16px. Pinch-zoom is allowed
+     now, so keep form fields at 16px on iOS only. */
+  @supports (-webkit-touch-callout: none) {
+    input,
+    textarea,
+    select {
+      font-size: max(16px, 1em) !important;
+    }
+  }
+}
+
 @layer components {
+  /* Photos fade in once decoded instead of popping in */
+  .img-fade {
+    opacity: 0;
+    transition:
+      opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .img-fade[data-loaded='true'] {
+    opacity: 1;
+  }
+  /* Failsafe: if JS never reports the load (slow/failed hydration), reveal
+     the photo anyway rather than leaving it invisible. */
+  .img-fade[data-loaded='false'] {
+    animation: img-failsafe 0.4s ease-out 1.5s forwards;
+  }
+
+  /* Soft shimmer for image wells while loading */
+  .img-well {
+    background-color: #eae6dd;
+    background-image: linear-gradient(
+      100deg,
+      transparent 20%,
+      rgb(255 255 255 / 0.45) 50%,
+      transparent 80%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.6s ease-in-out infinite;
+  }
+
+
   .surface-card {
     @apply bg-white border border-[#E7E3DA] rounded-3xl shadow-card;
   }
@@ -72,6 +127,21 @@ body {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes img-failsafe {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
   }
 }
 

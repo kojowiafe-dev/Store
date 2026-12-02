@@ -167,7 +167,7 @@ export function AdminShell({
               </div>
             </div>
             <span
-              className={`text-[9px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0 ${
+              className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0 ${
                 isSuperAdmin
                   ? 'bg-amber-400/20 text-amber-200 border border-amber-300/30'
                   : 'bg-white/10 text-white/80'
@@ -186,7 +186,7 @@ export function AdminShell({
               />
               {isLiveBackend ? 'Live Database' : 'Interactive Preview'}
             </span>
-            <span className="text-white/60 text-[10px]">UG Legon</span>
+            <span className="text-white/60 text-[11px]">UG Legon</span>
           </div>
         </div>
 
@@ -196,7 +196,7 @@ export function AdminShell({
         >
           {navGroups.map((section) => (
             <div key={section.group} className="space-y-1">
-              <p className="px-2.5 text-[10px] font-semibold uppercase tracking-wider text-[#8A847A]">
+              <p className="px-2.5 text-[11px] font-semibold uppercase tracking-wider text-[#8A847A]">
                 {section.group}
               </p>
               <div className="space-y-0.5">
@@ -235,7 +235,7 @@ export function AdminShell({
 
                       {showBadge && (
                         <span
-                          className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-bold tabular-nums ${badgeClass}`}
+                          className={`inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold tabular-nums ${badgeClass}`}
                         >
                           {item.badgeCount}
                         </span>
@@ -310,7 +310,7 @@ export function AdminShell({
                   <span>{item.label}</span>
                   {showBadge && (
                     <span
-                      className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-semibold tabular-nums ${
+                      className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[11px] font-semibold tabular-nums ${
                         isActive
                           ? 'bg-emerald-400 text-[#141413]'
                           : 'bg-amber-100 text-amber-900'

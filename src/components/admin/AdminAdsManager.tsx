@@ -641,7 +641,7 @@ export function AdminAdsManager({
                           {camp.seller_name}
                         </Link>
                         <span
-                          className={`text-[10px] font-semibold uppercase tracking-wide px-2.5 py-0.5 rounded-full ${statusPillClass}`}
+                          className={`text-[11px] font-semibold uppercase tracking-wide px-2.5 py-0.5 rounded-full ${statusPillClass}`}
                         >
                           {prog.effectiveStatus === 'active' && prog.isExpiringSoon
                             ? 'Expiring Soon'

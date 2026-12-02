@@ -124,11 +124,11 @@ function LoginForm() {
   const liveActivityCard = (
     <div className="rounded-2xl bg-white/95 backdrop-blur-md text-[#141413] p-4 border border-white/70 shadow-glass space-y-2.5">
       <div className="flex items-center justify-between">
-        <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#0F7A5A]">
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#0F7A5A]">
           <MessageCircle className="w-3 h-3" />
           <span>New WhatsApp Enquiry</span>
         </span>
-        <span className="text-[10px] text-[#8A847A] font-medium">Just now</span>
+        <span className="text-[11px] text-[#8A847A] font-medium">Just now</span>
       </div>
       <p className="font-display text-sm font-bold text-[#141413] leading-snug">
         2x Hot Jollof Rice &amp; Chilled Zobo

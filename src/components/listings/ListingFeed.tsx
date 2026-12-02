@@ -2,7 +2,6 @@
 
 import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { LayoutGrid, List, PackageSearch, Bookmark, Sparkles } from 'lucide-react';
 import { isFeaturedActive } from '@/lib/constants';
 import { formatPrice } from '@/lib/utils';
@@ -15,6 +14,7 @@ import { BookmarkButton } from './BookmarkButton';
 import { ListingCard } from './ListingCard';
 import { WhatsAppContactButton } from './WhatsAppContactButton';
 import type { PublicListingCardDTO } from '@/types/api.types';
+import { FadeImage } from '@/components/ui/FadeImage';
 
 interface ListingFeedProps {
   listings: PublicListingCardDTO[];
@@ -214,7 +214,7 @@ export function ListingFeed({
                   className="relative w-20 h-24 sm:w-24 sm:h-28 rounded-2xl overflow-hidden bg-[#EAE6DD] shrink-0"
                 >
                   {listing.primary_image_path ? (
-                    <Image
+                    <FadeImage
                       src={listing.primary_image_path}
                       alt={listing.title}
                       fill
@@ -236,7 +236,7 @@ export function ListingFeed({
                       </span>
                       <StatusBadge status={listing.availability_status} />
                       {featured && (
-                        <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-amber-900 bg-amber-100 border border-amber-200/80 px-2 py-0.5 rounded-full shrink-0">
+                        <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-amber-900 bg-amber-100 border border-amber-200/80 px-2 py-0.5 rounded-full shrink-0">
                           <Sparkles className="w-2.5 h-2.5 text-amber-600" />
                           <span>Featured</span>
                         </span>

@@ -129,7 +129,7 @@ export function AdminTeamManager({
                 <ShieldCheck className="w-4 h-4 text-[#0F7A5A]" />
                 Hall Admin Access
               </span>
-              <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-white text-[#57534E] border border-[#E7E3DA]">
+              <span className="text-[11px] font-semibold uppercase px-2 py-0.5 rounded-full bg-white text-[#57534E] border border-[#E7E3DA]">
                 Single Super Admin Policy
               </span>
             </div>
@@ -287,7 +287,7 @@ export function AdminTeamManager({
                         {member.display_name}
                       </span>
                       <span
-                        className={`inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide px-2.5 py-0.5 rounded-full ${
+                        className={`inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide px-2.5 py-0.5 rounded-full ${
                           member.role === 'super_admin'
                             ? 'bg-amber-100 text-amber-900'
                             : 'bg-emerald-50 text-[#0F7A5A]'
@@ -306,12 +306,12 @@ export function AdminTeamManager({
                         )}
                       </span>
                       {isSelf && (
-                        <span className="text-[10px] font-semibold bg-[#F6F4EF] text-[#57534E] border border-[#E7E3DA] px-2 py-0.5 rounded-full">
+                        <span className="text-[11px] font-semibold bg-[#F6F4EF] text-[#57534E] border border-[#E7E3DA] px-2 py-0.5 rounded-full">
                           You
                         </span>
                       )}
                       {member.is_primary && (
-                        <span className="text-[10px] font-semibold bg-[#141413] text-white px-2 py-0.5 rounded-full">
+                        <span className="text-[11px] font-semibold bg-[#141413] text-white px-2 py-0.5 rounded-full">
                           Primary
                         </span>
                       )}

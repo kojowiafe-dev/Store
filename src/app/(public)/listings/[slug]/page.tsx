@@ -169,7 +169,7 @@ export default async function ListingDetailPage({ params }: ListingPageProps) {
               <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#8A847A]">
                 About this item
               </h3>
-              <p className="text-xs sm:text-sm text-[#57534E] leading-relaxed font-normal whitespace-pre-line">
+              <p className="text-sm sm:text-[15px] text-[#57534E] leading-relaxed font-normal whitespace-pre-line">
                 {listing.description}
               </p>
             </div>
@@ -249,7 +249,7 @@ export default async function ListingDetailPage({ params }: ListingPageProps) {
         style={{ paddingBottom: 'max(0.6rem, env(safe-area-inset-bottom))' }}
       >
         <div className="min-w-0">
-          <span className="text-[10px] text-[#8A847A] block font-normal leading-tight">Price</span>
+          <span className="text-[11px] text-[#8A847A] block font-normal leading-tight">Price</span>
           <span className="font-display text-base font-bold text-[#141413] tracking-tight tabular-nums truncate block">
             {formatPrice(listing.price, listing.currency, false)}
           </span>

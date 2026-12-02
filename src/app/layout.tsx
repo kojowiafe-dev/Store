@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
-import { Plus_Jakarta_Sans, Bricolage_Grotesque } from 'next/font/google';
+import { Plus_Jakarta_Sans, Bricolage_Grotesque, Instrument_Serif } from 'next/font/google';
 import { Store, Plus, Megaphone, ShieldCheck } from 'lucide-react';
 import { MobileBottomNav } from '@/components/navigation/MobileBottomNav';
 import { ToastProvider } from '@/components/ui/Toast';
@@ -21,6 +21,14 @@ const bricolage = Bricolage_Grotesque({
   variable: '--font-display',
   display: 'swap',
   weight: ['500', '600', '700', '800'],
+});
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ['latin'],
+  variable: '--font-serif',
+  display: 'swap',
+  weight: '400',
+  style: ['normal', 'italic'],
 });
 
 const DEFAULT_TITLE = 'Campus Store — University of Ghana Discovery';
@@ -57,8 +65,6 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   themeColor: '#141413',
 };
 
@@ -74,7 +80,7 @@ export default async function RootLayout({
   });
 
   return (
-    <html lang="en" className={`${plusJakarta.variable} ${bricolage.variable}`}>
+    <html lang="en" className={`${plusJakarta.variable} ${bricolage.variable} ${instrumentSerif.variable}`}>
       <body className="min-h-screen flex flex-col bg-[#F6F4EF] text-[#141413] antialiased font-sans selection:bg-[#141413]/10 selection:text-[#141413] pb-24 sm:pb-0 overflow-x-clip">
         <ToastProvider>
           {/* Warm Frosted Editorial Header */}
@@ -89,7 +95,7 @@ export default async function RootLayout({
                   <span className="font-display text-base sm:text-lg font-bold tracking-tight text-[#141413]">
                     Campus<span className="font-normal text-[#57534E]">Store</span>
                   </span>
-                  <span className="hidden md:inline-flex text-[10px] uppercase tracking-wider font-semibold bg-white text-[#57534E] px-2.5 py-0.5 rounded-full border border-[#E7E3DA] shadow-2xs">
+                  <span className="hidden md:inline-flex text-[11px] uppercase tracking-wider font-semibold bg-white text-[#57534E] px-2.5 py-0.5 rounded-full border border-[#E7E3DA] shadow-2xs">
                     UG Legon &middot; Campus
                   </span>
                 </div>

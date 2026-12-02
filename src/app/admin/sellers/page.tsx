@@ -326,7 +326,7 @@ export default async function AdminSellersPage({
                         <h3 className="text-sm font-semibold text-[#141413] truncate">
                           {seller.store_name}
                         </h3>
-                        <span className="text-[10px] font-semibold uppercase tracking-wide text-amber-900 bg-amber-100/80 px-2 py-0.5 rounded-full">
+                        <span className="text-[11px] font-semibold uppercase tracking-wide text-amber-900 bg-amber-100/80 px-2 py-0.5 rounded-full">
                           Pending Approval
                         </span>
                       </div>
@@ -515,11 +515,11 @@ export default async function AdminSellersPage({
 
                           {isDeleted ? (
                             <>
-                              <span className="text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">
+                              <span className="text-[11px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">
                                 Deleted
                               </span>
                               {countdown && (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">
+                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">
                                   <Clock className="w-3 h-3" />
                                   Auto-purge: {countdown.label}
                                 </span>
@@ -528,7 +528,7 @@ export default async function AdminSellersPage({
                           ) : (
                             <>
                               <span
-                                className={`text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full ${
+                                className={`text-[11px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full ${
                                   seller.is_approved
                                     ? 'bg-emerald-50 text-[#0F7A5A]'
                                     : 'bg-amber-100 text-amber-900'
@@ -537,13 +537,13 @@ export default async function AdminSellersPage({
                                 {seller.is_approved ? 'Approved' : 'Pending Approval'}
                               </span>
                               {seller.ug_student_verified && (
-                                <span className="inline-flex items-center gap-1 text-[10px] font-semibold bg-white text-[#141413] border border-[#E7E3DA] px-2 py-0.5 rounded-full">
+                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-white text-[#141413] border border-[#E7E3DA] px-2 py-0.5 rounded-full">
                                   <GraduationCap className="w-3 h-3 text-[#0F7A5A]" />
                                   UG Verified
                                 </span>
                               )}
                               {featured && seller.featured_until && (
-                                <span className="text-[10px] font-semibold bg-amber-50 text-amber-900 border border-amber-200 px-2 py-0.5 rounded-full">
+                                <span className="text-[11px] font-semibold bg-amber-50 text-amber-900 border border-amber-200 px-2 py-0.5 rounded-full">
                                   Boosted until {formatAdminDateTime(seller.featured_until)}
                                 </span>
                               )}

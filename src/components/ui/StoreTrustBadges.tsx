@@ -35,7 +35,7 @@ export function StoreStatusPill({
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full border font-medium ${styles.badge} ${
-        compact ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-0.5 text-[11px]'
+        compact ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-0.5 text-[11px]'
       }`}
     >
       <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${styles.dot}`} />
@@ -64,7 +64,7 @@ export function UgVerifiedBadge({
     return (
       <span
         className={`inline-flex items-center gap-1 rounded-full font-medium text-ug-navy bg-ug-navy/5 border border-ug-navy/15 ${
-          compact ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-0.5 text-[11px]'
+          compact ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-0.5 text-[11px]'
         }`}
         title="Verified University of Ghana student email (@st.ug.edu.gh)"
       >
@@ -78,7 +78,7 @@ export function UgVerifiedBadge({
     return (
       <span
         className={`inline-flex items-center gap-1 rounded-full font-medium text-emerald-700 bg-emerald-50 border border-emerald-200/70 ${
-          compact ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-0.5 text-[11px]'
+          compact ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-0.5 text-[11px]'
         }`}
       >
         <CheckCircle2 className={compact ? 'w-2.5 h-2.5 text-emerald-600' : 'w-3 h-3 text-emerald-600'} />

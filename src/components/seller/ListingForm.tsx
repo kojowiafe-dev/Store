@@ -348,7 +348,7 @@ export function ListingForm({ categories, initialListing }: ListingFormProps) {
                   className="w-full h-full object-cover"
                 />
                 {index === 0 && (
-                  <span className="absolute bottom-1.5 left-1.5 text-[9px] font-medium bg-ug-navy/85 text-white px-1.5 py-0.5 rounded-md">
+                  <span className="absolute bottom-1.5 left-1.5 text-[10px] font-medium bg-ug-navy/85 text-white px-1.5 py-0.5 rounded-md">
                     Cover
                   </span>
                 )}

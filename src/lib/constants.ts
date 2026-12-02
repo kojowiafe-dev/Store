@@ -50,7 +50,7 @@ export const MAX_PHOTO_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB
 export const STORAGE_BUCKET_PRODUCT_IMAGES = 'product-images';
 
 export const ADMIN_WHATSAPP_NUMBER =
-  process.env.NEXT_PUBLIC_ADMIN_WHATSAPP ?? '+233240000000';
+  process.env.NEXT_PUBLIC_ADMIN_WHATSAPP ?? '+233547226840';
 
 export interface AdPackage {
   id: string;

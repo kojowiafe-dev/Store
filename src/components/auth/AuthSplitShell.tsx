@@ -181,7 +181,7 @@ export function LiveStorefrontPreviewCard({
 
   return (
     <div className="rounded-2xl bg-white/95 backdrop-blur-md text-[#141413] p-4 border border-white/70 shadow-glass space-y-3">
-      <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-[#8A847A]">
+      <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#8A847A]">
         <span>Live Storefront Preview</span>
         <span className="inline-flex items-center gap-1 text-[#0F7A5A]">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
@@ -199,7 +199,7 @@ export function LiveStorefrontPreviewCard({
               {displayName}
             </p>
             {ugVerified && (
-              <span className="inline-flex items-center gap-1 text-[9px] font-semibold text-[#001F3F] bg-[#001F3F]/10 px-1.5 py-0.5 rounded-full">
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#001F3F] bg-[#001F3F]/10 px-1.5 py-0.5 rounded-full">
                 <GraduationCap className="w-2.5 h-2.5" />
                 UG Verified
               </span>
@@ -230,7 +230,7 @@ export function LiveStorefrontPreviewCard({
             sizes="160px"
             className="object-cover"
           />
-          <span className="absolute bottom-1 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-white/90 text-[#141413] tabular-nums">
+          <span className="absolute bottom-1 left-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-white/90 text-[#141413] tabular-nums">
             GH₵35.00
           </span>
         </div>
@@ -242,7 +242,7 @@ export function LiveStorefrontPreviewCard({
             sizes="160px"
             className="object-cover"
           />
-          <span className="absolute bottom-1 left-1.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-white/90 text-[#141413] tabular-nums">
+          <span className="absolute bottom-1 left-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-white/90 text-[#141413] tabular-nums">
             GH₵120.00
           </span>
         </div>

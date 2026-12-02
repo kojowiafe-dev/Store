@@ -175,7 +175,7 @@ export default async function AdminReportsPage() {
                       ) : (
                         <span className="font-semibold text-sm text-[#141413]">Listing</span>
                       )}
-                      <span className="text-[10px] font-semibold text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-full uppercase">
+                      <span className="text-[11px] font-semibold text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-full uppercase">
                         {report.reason.replace('_', ' ')}
                       </span>
                     </div>
@@ -232,7 +232,7 @@ export default async function AdminReportsPage() {
                   </p>
                 </div>
                 <span
-                  className={`text-[10px] font-semibold uppercase tracking-wide px-2.5 py-0.5 rounded-full ${
+                  className={`text-[11px] font-semibold uppercase tracking-wide px-2.5 py-0.5 rounded-full ${
                     report.status === 'actioned'
                       ? 'bg-rose-50 text-rose-700'
                       : 'bg-[#F6F4EF] text-[#57534E] border border-[#E7E3DA]'

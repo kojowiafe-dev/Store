@@ -63,7 +63,7 @@ export function AdminNav({
                 <span>{tab.label}</span>
                 {showBadge && (
                   <span
-                    className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-semibold tabular-nums ${
+                    className={`inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[11px] font-semibold tabular-nums ${
                       isActive
                         ? 'bg-emerald-400 text-[#141413]'
                         : 'bg-amber-100 text-amber-900'

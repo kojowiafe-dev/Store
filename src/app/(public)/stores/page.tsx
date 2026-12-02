@@ -309,18 +309,18 @@ export default async function StoresDirectoryPage({ searchParams }: StoresPagePr
                       </div>
 
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#F6F4EF] text-[#141413] border border-[#E7E3DA]">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#F6F4EF] text-[#141413] border border-[#E7E3DA]">
                           <span className={`w-1.5 h-1.5 rounded-full ${statusDotClass}`} />
                           {statusLabel}
                         </span>
                         {featured && (
-                          <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-900 bg-amber-100/90 px-2 py-0.5 rounded-full">
+                          <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-900 bg-amber-100/90 px-2 py-0.5 rounded-full">
                             <Sparkles className="w-2.5 h-2.5 text-amber-600" />
                             Featured
                           </span>
                         )}
                         {store.ug_student_verified && (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#0F7A5A] bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0F7A5A] bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full">
                             <GraduationCap className="w-3 h-3" />
                             UG Verified
                           </span>

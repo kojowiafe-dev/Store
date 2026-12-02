@@ -424,7 +424,7 @@ export async function ensureSellerProfileForAuthUser(authUser: {
   const normalizedPhone = normalizeGhanaPhone(rawPhone);
   const safeWhatsapp = /^\+233\d{9}$/.test(normalizedPhone)
     ? normalizedPhone
-    : '+233500000000';
+    : '+233547226840';
   const metaHallId =
     typeof meta.hall_id === 'string' && /^[0-9a-f-]{36}$/i.test(meta.hall_id.trim())
       ? meta.hall_id.trim()

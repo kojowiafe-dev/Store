@@ -493,7 +493,7 @@ export default async function AdminOverviewPage({
                       <span className="text-[11px] text-[#57534E]">
                         &middot; {camp.package_name}
                       </span>
-                      <span className="text-[10px] font-semibold text-[#0F7A5A] bg-emerald-50 px-2 py-0.5 rounded-full tabular-nums">
+                      <span className="text-[11px] font-semibold text-[#0F7A5A] bg-emerald-50 px-2 py-0.5 rounded-full tabular-nums">
                         GH₵{camp.amount_ghs.toFixed(0)}
                       </span>
                     </div>
@@ -505,7 +505,7 @@ export default async function AdminOverviewPage({
 
                   <div className="flex items-center gap-2 shrink-0">
                     <span
-                      className={`text-[10px] font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full ${
+                      className={`text-[11px] font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full ${
                         prog.effectiveStatus === 'active'
                           ? prog.isExpiringSoon
                             ? 'bg-amber-100 text-amber-900'

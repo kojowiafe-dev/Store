@@ -120,10 +120,10 @@ ON CONFLICT (id) DO NOTHING;
 -- UUIDs prefixed with aaaaaaaa-0000-...
 INSERT INTO public.profiles (id, display_name, whatsapp_number, bio, is_admin, is_active)
 VALUES
-  ('aaaaaaaa-0000-0000-0000-000000000001', 'Ama Mensah', '+233501234567', 'Homemade food and fresh juices in Jean Nelson AKA Hall Block B.', FALSE, TRUE),
-  ('aaaaaaaa-0000-0000-0000-000000000002', 'Kofi Asante', '+233541112233', 'Curated thrifted streetwear and accessories.', FALSE, TRUE),
-  ('aaaaaaaa-0000-0000-0000-000000000003', 'Esi Boateng', '+233203334455', 'Genuine fast chargers and audio accessories.', FALSE, TRUE),
-  ('aaaaaaaa-0000-0000-0000-000000000099', 'Admin Coordinator', '+233240000000', 'Campus Store Moderator & Hall Liaison.', TRUE, TRUE)
+  ('aaaaaaaa-0000-0000-0000-000000000001', 'Ama Mensah', '+233547226840', 'Homemade food and fresh juices in Jean Nelson AKA Hall Block B.', FALSE, TRUE),
+  ('aaaaaaaa-0000-0000-0000-000000000002', 'Kofi Asante', '+233547226840', 'Curated thrifted streetwear and accessories.', FALSE, TRUE),
+  ('aaaaaaaa-0000-0000-0000-000000000003', 'Esi Boateng', '+233547226840', 'Genuine fast chargers and audio accessories.', FALSE, TRUE),
+  ('aaaaaaaa-0000-0000-0000-000000000099', 'Admin Coordinator', '+233547226840', 'Campus Store Moderator & Hall Liaison.', TRUE, TRUE)
 ON CONFLICT (id) DO NOTHING;
 
 -- 5. Test Seller Profiles (Digital Storefronts)

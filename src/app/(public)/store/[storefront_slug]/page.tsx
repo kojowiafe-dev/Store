@@ -171,10 +171,10 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
 
       {/* Catalog Section */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between border-b border-[#E7E3DA] pb-3">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[#E7E3DA] pb-3">
+          <div className="flex items-center gap-2 shrink-0">
             <Package className="w-4 h-4 text-[#8A847A]" strokeWidth={1.75} />
-            <h2 className="font-display text-lg sm:text-xl font-bold text-[#141413]">
+            <h2 className="font-display text-lg sm:text-xl font-bold text-[#141413] whitespace-nowrap">
               Storefront Catalog
             </h2>
             <span className="text-xs font-medium text-[#8A847A] bg-white border border-[#E7E3DA] px-2 py-0.5 rounded-full">
@@ -182,7 +182,7 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
             </span>
           </div>
 
-          <span className="text-xs text-[#57534E] font-medium">
+          <span className="text-xs text-[#57534E] font-medium truncate max-w-full">
             Pickup: {storefront.primary_pickup_spot ?? storefront.hall_name}
           </span>
         </div>
