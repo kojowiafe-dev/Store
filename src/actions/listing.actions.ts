@@ -9,6 +9,7 @@ import {
   getErrorMessage,
   isSupabaseConfigured,
 } from '@/lib/constants';
+import { isAllowedListingImagePath } from '@/lib/storage-url';
 import { CreateListingSchema, type CreateListingInput } from '@/schemas/listing.schema';
 import type { ActionResult } from '@/types/api.types';
 
@@ -21,6 +22,7 @@ interface OwnedListingRow {
   id: string;
   slug: string;
   expires_at: string | null;
+  availability_status: string;
   deleted_at: string | null;
   seller_profiles: { user_id: string; storefront_slug: string } | null;
   categories: CategoryTiming | null;
@@ -34,6 +36,15 @@ function generateSlug(title: string): string {
     .slice(0, 50);
   const randomSuffix = Math.random().toString(36).substring(2, 6);
   return `${base}-${randomSuffix}`;
+}
+
+function validateListingPhotoPaths(
+  photos: string[] | undefined
+): { ok: true } | { ok: false; error: string } {
+  if (photos?.some((path) => !isAllowedListingImagePath(path))) {
+    return { ok: false, error: 'One or more photos could not be verified. Please re-upload them.' };
+  }
+  return { ok: true };
 }
 
 function computeExpiryWindow(category: CategoryTiming | null, now = new Date()) {
@@ -82,6 +93,7 @@ async function getAuthenticatedOwnedListing(listingId: string): Promise<
       id,
       slug,
       expires_at,
+      availability_status,
       deleted_at,
       seller_profiles!inner(user_id, storefront_slug),
       categories(default_expiry_hours, default_confirm_lead_hours)
@@ -100,7 +112,9 @@ async function getAuthenticatedOwnedListing(listingId: string): Promise<
   }
 
   // Deleted listings (including admin takedowns) must not be revived by the seller.
-  if (typedListing.deleted_at) {
+  // Removed listings (seller-deleted or admin takedown) are final for the seller.
+  // Without this, resume/confirm/edit would silently reverse a moderation action.
+  if (typedListing.availability_status === 'REMOVED' || typedListing.deleted_at) {
     return {
       ok: false,
       error: 'This listing has been removed and can no longer be changed.',
@@ -162,7 +176,7 @@ export async function createListing(
 
     const { data: seller, error: sellerError } = await db
       .from('seller_profiles')
-      .select('id, storefront_slug, is_approved')
+      .select('id, storefront_slug, is_approved, deleted_at')
       .eq('user_id', user.id)
       .single();
 
@@ -177,20 +191,12 @@ export async function createListing(
       return { success: false, error: 'Your seller account is awaiting administrator approval.' };
     }
 
-    // Storefronts in the admin trash cannot publish new listings.
-    // (Ignore errors so older schemas without seller_profiles.deleted_at keep working.)
-    const { data: trashState } = await db
-      .from('seller_profiles')
-      .select('deleted_at')
-      .eq('id', seller.id)
-      .maybeSingle();
-
-    if (trashState?.deleted_at) {
-      return {
-        success: false,
-        error: 'Your storefront has been suspended by an administrator. Contact support to restore it.',
-      };
+    if (seller.deleted_at) {
+      return { success: false, error: 'This storefront has been removed by an administrator.' };
     }
+
+    const photoCheck = validateListingPhotoPaths(input.photos);
+    if (!photoCheck.ok) return { success: false, error: photoCheck.error };
 
     const { data: category } = await db
       .from('categories')
@@ -271,6 +277,9 @@ export async function updateListing(
 
     const { supabase, userId, listing } = auth;
     const input = parseResult.data;
+
+    const photoCheck = validateListingPhotoPaths(input.photos);
+    if (!photoCheck.ok) return { success: false, error: photoCheck.error };
 
     const { error: updateError } = await supabase
       .from('listings')

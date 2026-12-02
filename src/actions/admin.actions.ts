@@ -15,7 +15,7 @@ import { sanitizeHallSlug, STOREFRONT_TRASH_RETENTION_DAYS } from '@/lib/ad-life
 import { getErrorMessage, isSupabaseConfigured, PILOT_HALL } from '@/lib/constants';
 import { executeListingExpirySweep, type ExpirySweepResult } from '@/lib/cron-expiry';
 import type { ActionResult } from '@/types/api.types';
-import type { AdTargetType, AdminRole } from '@/types/database.types';
+import type { AdTargetType, AdminRole, Database } from '@/types/database.types';
 
 const UG_UNIVERSITY_ID = '00000000-0000-0000-0000-000000000001';
 
@@ -1946,7 +1946,7 @@ export async function updateCategory(
     }
 
     const adminClient = createAdminClient();
-    const updatePayload: Record<string, unknown> = {
+    const updatePayload: Database['public']['Tables']['categories']['Update'] = {
       updated_at: new Date().toISOString(),
     };
 

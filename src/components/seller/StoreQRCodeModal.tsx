@@ -13,11 +13,6 @@ export function StoreQRCodeModal({ storeName, storefrontSlug }: StoreQRCodeModal
   const [storeUrl, setStoreUrl] = useState('');
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      setStoreUrl(`${window.location.origin}/store/${storefrontSlug}`);
-    }
-  }, [storefrontSlug]);
 
   useEffect(() => {
     if (!open) return;
@@ -47,7 +42,10 @@ export function StoreQRCodeModal({ storeName, storefrontSlug }: StoreQRCodeModal
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setStoreUrl(`${window.location.origin}/store/${storefrontSlug}`);
+          setOpen(true);
+        }}
         className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl text-xs font-medium bg-white hover:bg-neutral-50 text-neutral-700 border border-neutral-200/90 shadow-2xs transition-all active:scale-[0.98] cursor-pointer"
       >
         <QrCode className="w-3.5 h-3.5" strokeWidth={1.75} />

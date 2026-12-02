@@ -32,7 +32,7 @@ export const CreateSellerProfileSchema = z.object({
       /^[a-z0-9]+(-[a-z0-9]+)*$/,
       'Slug must consist only of lowercase letters, numbers, and hyphens (e.g. akua-delights).'
     ),
-  hall_id: z.string().uuid('Please select a valid campus hall.'),
+  hall_id: z.guid('Please select a valid campus hall.'),
   whatsapp_number: z
     .string()
     .regex(
@@ -75,7 +75,7 @@ export const UpdateSellerProfileSchema = z
             'Store URL handle may only contain lowercase letters, numbers, and hyphens.'
           )
       ),
-    hall_id: z.string().uuid('Please select a valid campus hall.'),
+    hall_id: z.guid('Please select a valid campus hall.'),
     store_description: z
       .string()
       .max(500, 'Store description cannot exceed 500 characters.')

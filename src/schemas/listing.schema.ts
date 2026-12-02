@@ -14,12 +14,12 @@ export const CreateListingSchema = z.object({
     .transform(stripHtml)
     .optional(),
   price: z
-    .number({ invalid_type_error: 'Price must be a number.' })
+    .number({ error: 'Price must be a number.' })
     .min(0, 'Price cannot be negative.')
     .nullable()
     .optional(),
   price_negotiable: z.boolean().default(false),
-  category_id: z.string().uuid('Please select a valid category.'),
+  category_id: z.guid('Please select a valid category.'),
   photos: z
     .array(
       z

@@ -1,6 +1,6 @@
 'use server';
 
-import { cookies, headers } from 'next/headers';
+import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { createClient, createServerDbClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -14,11 +14,17 @@ import {
   PILOT_HALL,
   getErrorMessage,
   isSupabaseConfigured,
-  isUgStudentEmail,
 } from '@/lib/constants';
 import { FALLBACK_CATEGORIES } from '@/repositories/category.repository';
+import {
+  RATE_LIMITS,
+  RATE_LIMIT_MESSAGE,
+  consumeRateLimits,
+  getClientIp,
+} from '@/lib/rate-limit';
+import { getSiteUrl } from '@/lib/site-url';
 import type { ActionResult } from '@/types/api.types';
-import type { StoreOperatingStatus } from '@/types/database.types';
+import type { Database, StoreOperatingStatus } from '@/types/database.types';
 
 const UG_UNIVERSITY_ID = '00000000-0000-0000-0000-000000000001';
 
@@ -226,19 +232,34 @@ async function saveProfileAndSellerStorefront(
     .eq('user_id', params.userId)
     .maybeSingle();
 
-  const ugStudentVerified = isUgStudentEmail(params.email);
+  // The UG badge is only granted after the seller proves they own their
+  // @st.ug.edu.gh inbox (see requestUgStudentVerification). Accounts are created
+  // without email confirmation, so the email domain alone proves nothing.
+  const ugStudentVerified = false;
 
-  const sellerPayload = {
-    user_id: params.userId,
-    hall_id: targetHallId,
-    store_name: params.storeName,
-    storefront_slug: finalSlug,
-    store_description: params.storeDescription,
-    ug_student_verified: ugStudentVerified,
-    is_approved: true,
-    approved_at: now,
-    updated_at: now,
-  };
+  // Approval and verification are only set when the storefront is first created.
+  // Updating an existing storefront must never re-approve a seller an admin has
+  // suspended, nor override an admin's UG-verification decision.
+  const sellerPayload: Database['public']['Tables']['seller_profiles']['Insert'] = ownSeller
+    ? {
+        user_id: params.userId,
+        hall_id: targetHallId,
+        store_name: params.storeName,
+        storefront_slug: finalSlug,
+        store_description: params.storeDescription,
+        updated_at: now,
+      }
+    : {
+        user_id: params.userId,
+        hall_id: targetHallId,
+        store_name: params.storeName,
+        storefront_slug: finalSlug,
+        store_description: params.storeDescription,
+        ug_student_verified: ugStudentVerified,
+        is_approved: true,
+        approved_at: now,
+        updated_at: now,
+      };
 
   let { data: savedSeller, error: sellerError } = ownSeller
     ? await db
@@ -254,16 +275,8 @@ async function saveProfileAndSellerStorefront(
         .single();
 
   if (sellerError?.message?.includes('ug_student_verified')) {
-    const legacyPayload = {
-      user_id: params.userId,
-      hall_id: targetHallId,
-      store_name: params.storeName,
-      storefront_slug: finalSlug,
-      store_description: params.storeDescription,
-      is_approved: true,
-      approved_at: now,
-      updated_at: now,
-    };
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { ug_student_verified: _omit, ...legacyPayload } = sellerPayload;
     const fallbackResult = ownSeller
       ? await db
           .from('seller_profiles')
@@ -322,6 +335,40 @@ async function findAuthUserByEmail(
   return null;
 }
 
+async function isLoginAllowed(kind: 'seller' | 'admin', email: string): Promise<boolean> {
+  const ip = await getClientIp();
+  return consumeRateLimits([
+    { action: `${kind}-login-ip`, identifier: ip, rule: RATE_LIMITS.loginPerIp },
+    { action: `${kind}-login-email`, identifier: email, rule: RATE_LIMITS.loginPerEmail },
+  ]);
+}
+
+function isEmailNotConfirmedError(error: { message?: string; code?: string } | null): boolean {
+  if (!error) return false;
+  return (
+    error.code === 'email_not_confirmed' ||
+    Boolean(error.message?.toLowerCase().includes('email not confirmed'))
+  );
+}
+
+/**
+ * Supabase only reports "email not confirmed" once the password has been
+ * accepted, so this path is reached only by the account owner. Sellers are
+ * created pre-confirmed, so this mainly unblocks accounts made via plain signUp.
+ */
+async function confirmEmailAndRetrySignIn(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  email: string,
+  password: string
+) {
+  const adminClient = createAdminClient();
+  const existingUser = await findAuthUserByEmail(adminClient, email);
+  if (existingUser && !existingUser.email_confirmed_at) {
+    await adminClient.auth.admin.updateUserById(existingUser.id, { email_confirm: true });
+  }
+  return supabase.auth.signInWithPassword({ email, password });
+}
+
 export async function ensureSellerProfileForAuthUser(authUser: {
   id: string;
   email?: string;
@@ -339,15 +386,7 @@ export async function ensureSellerProfileForAuthUser(authUser: {
     .maybeSingle();
 
   if (existingSeller) {
-    const profile = existingSeller as unknown as ProvisionedSellerProfile;
-    if (!profile.ug_student_verified && isUgStudentEmail(authUser.email)) {
-      await db
-        .from('seller_profiles')
-        .update({ ug_student_verified: true })
-        .eq('id', profile.id);
-      profile.ug_student_verified = true;
-    }
-    return profile;
+    return existingSeller as unknown as ProvisionedSellerProfile;
   }
 
   if (existingErr) {
@@ -363,7 +402,7 @@ export async function ensureSellerProfileForAuthUser(authUser: {
         store_status: 'OPEN_NOW',
         operating_hours_note: null,
         primary_pickup_spot: null,
-        ug_student_verified: isUgStudentEmail(authUser.email),
+        ug_student_verified: false,
       };
     }
   }
@@ -455,6 +494,13 @@ export async function registerSellerAccount(
       };
     }
 
+    const registerAllowed = await consumeRateLimits([
+      { action: 'register-ip', identifier: await getClientIp(), rule: RATE_LIMITS.registerPerIp },
+    ]);
+    if (!registerAllowed) {
+      return { success: false, error: RATE_LIMIT_MESSAGE };
+    }
+
     if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
       const resolvedHallId = rawInput.hallId?.trim() || PILOT_HALL.id;
       const supabase = await createClient();
@@ -536,44 +582,18 @@ export async function registerSellerAccount(
         };
       }
 
-      const existingUser = await findAuthUserByEmail(adminClient, email);
-      if (!existingUser) {
-        return {
-          success: false,
-          error: 'An account with this email already exists. Please sign in instead.',
-        };
-      }
+      // Never overwrite an existing account's password from the public registration
+      // form — that would let anyone take over any account (including admins) just
+      // by knowing its email. Existing users sign in and finish setup from the dashboard.
+      return {
+        success: false,
+        error:
+          'An account with this email already exists. Please sign in to finish setting up your storefront.',
+      };
+    }
 
-      const { data: existingSeller } = await adminClient
-        .from('seller_profiles')
-        .select('id')
-        .eq('user_id', existingUser.id)
-        .maybeSingle();
-
-      if (existingSeller) {
-        return {
-          success: false,
-          error: 'An account with this email already exists. Please sign in instead.',
-        };
-      }
-
-      // Never overwrite an existing account's password here: that would let anyone
-      // take over an account (including admin accounts without a storefront) just
-      // by "registering" with its email. Require proof of ownership instead.
-      const ownershipCheck = await (await createClient()).auth.signInWithPassword({
-        email,
-        password,
-      });
-
-      if (ownershipCheck.error || ownershipCheck.data.user?.id !== existingUser.id) {
-        return {
-          success: false,
-          error:
-            'An account with this email already exists. Please sign in (or reset your password) to finish setting up your storefront.',
-        };
-      }
-
-      userId = existingUser.id;
+    if (!userId) {
+      return { success: false, error: 'Failed to register user account.' };
     }
 
     const saved = await saveProfileAndSellerStorefront(adminClient, {
@@ -634,6 +654,10 @@ export async function loginSellerAccount(
       return { success: false, error: 'Please enter both your email and password.' };
     }
 
+    if (!(await isLoginAllowed('seller', email))) {
+      return { success: false, error: RATE_LIMIT_MESSAGE };
+    }
+
     const supabase = await createClient();
     let { data: signInData, error: signInError } =
       await supabase.auth.signInWithPassword({
@@ -641,43 +665,25 @@ export async function loginSellerAccount(
         password,
       });
 
-    if (signInError && process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      const adminClient = createAdminClient();
-      const existingUser = await findAuthUserByEmail(adminClient, email);
-
-      if (!existingUser) {
-        return {
-          success: false,
-          error:
-            'No seller account found with this email. Please register your storefront first.',
-        };
-      }
-
-      if (!existingUser.email_confirmed_at) {
-        await adminClient.auth.admin.updateUserById(existingUser.id, {
-          email_confirm: true,
-        });
-
-        const retry = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
-        signInData = retry.data;
-        signInError = retry.error;
-      }
+    if (isEmailNotConfirmedError(signInError) && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      const retry = await confirmEmailAndRetrySignIn(supabase, email, password);
+      signInData = retry.data;
+      signInError = retry.error;
     }
 
     if (signInError || !signInData.user) {
-      if (signInError?.message?.toLowerCase().includes('email not confirmed')) {
+      if (isEmailNotConfirmedError(signInError)) {
         return {
           success: false,
           error:
             'Please verify your email link before signing in, or contact the campus coordinator.',
         };
       }
+      // Same message whether or not the email exists, so the form can't be used
+      // to discover which emails are registered.
       return {
         success: false,
-        error: 'Incorrect password for this email. Please try again.',
+        error: 'Incorrect email or password. Please try again.',
       };
     }
 
@@ -704,6 +710,10 @@ export async function loginAdminAccount(
       return { success: false, error: 'Please enter both your admin email and password.' };
     }
 
+    if (!(await isLoginAllowed('admin', email))) {
+      return { success: false, error: RATE_LIMIT_MESSAGE };
+    }
+
     // 1. Special interim Super Admin credentials (works immediately offline or alongside Supabase)
     if (verifyInterimAdminCredentials(email, password)) {
       const token = await createAdminSessionToken(email, 60 * 60 * 24 * 7, 'super_admin');
@@ -722,7 +732,9 @@ export async function loginAdminAccount(
     }
 
     // 2. Demo Admin Team credentials added in Interactive Preview mode
-    if (!isSupabaseConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    // Demo accounts use passwords committed to the repo, so never honour them in production.
+    const isProduction = process.env.NODE_ENV === 'production';
+    if (!isProduction && (!isSupabaseConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY)) {
       const demoAdmin = verifyDemoAdminCredentials(email, password);
       if (demoAdmin) {
         const token = await createAdminSessionToken(
@@ -734,7 +746,7 @@ export async function loginAdminAccount(
         cookieStore.set(ADMIN_SESSION_COOKIE, token, {
           httpOnly: true,
           sameSite: 'lax',
-          secure: process.env.NODE_ENV === 'production',
+          secure: isProduction,
           maxAge: 60 * 60 * 24 * 7,
           path: '/',
         });
@@ -743,13 +755,13 @@ export async function loginAdminAccount(
         revalidatePath('/', 'layout');
         return { success: true, data: { redirectTo: '/admin' } };
       }
+    }
 
-      if (!isSupabaseConfigured()) {
-        return {
-          success: false,
-          error: 'Invalid admin email or password.',
-        };
-      }
+    if (!isSupabaseConfigured()) {
+      return {
+        success: false,
+        error: 'Invalid admin email or password.',
+      };
     }
 
     const supabase = await createClient();
@@ -759,29 +771,10 @@ export async function loginAdminAccount(
         password,
       });
 
-    if (signInError && process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      const adminClient = createAdminClient();
-      const existingUser = await findAuthUserByEmail(adminClient, email);
-
-      if (!existingUser) {
-        return {
-          success: false,
-          error: 'No account found with this email address.',
-        };
-      }
-
-      if (!existingUser.email_confirmed_at) {
-        await adminClient.auth.admin.updateUserById(existingUser.id, {
-          email_confirm: true,
-        });
-
-        const retry = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
-        signInData = retry.data;
-        signInError = retry.error;
-      }
+    if (isEmailNotConfirmedError(signInError) && process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      const retry = await confirmEmailAndRetrySignIn(supabase, email, password);
+      signInData = retry.data;
+      signInError = retry.error;
     }
 
     if (signInError || !signInData.user) {
@@ -950,18 +943,23 @@ export async function requestPasswordReset(
       };
     }
 
-    const headerStore = await headers();
-    const requestOrigin =
-      headerStore.get('origin') ||
-      (headerStore.get('host')
-        ? `${headerStore.get('x-forwarded-proto') ?? 'http'}://${headerStore.get('host')}`
-        : null);
+    const resetAllowed = await consumeRateLimits([
+      {
+        action: 'password-reset-ip',
+        identifier: await getClientIp(),
+        rule: RATE_LIMITS.passwordResetPerIp,
+      },
+      {
+        action: 'password-reset-email',
+        identifier: cleanEmail,
+        rule: RATE_LIMITS.passwordResetPerEmail,
+      },
+    ]);
+    if (!resetAllowed) {
+      return { success: false, error: RATE_LIMIT_MESSAGE };
+    }
 
-    const siteUrl = (
-      process.env.NEXT_PUBLIC_SITE_URL ||
-      requestOrigin ||
-      'http://localhost:3000'
-    ).replace(/\/$/, '');
+    const siteUrl = await getSiteUrl();
 
     const supabase = await createClient();
     const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {

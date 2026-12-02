@@ -59,14 +59,17 @@ export function verifyInterimAdminCredentials(
   );
 }
 
-function getAdminSessionSecret(): string | null {
+function getAdminSessionSecret(): string {
   const configured =
     process.env.ADMIN_SESSION_SECRET?.trim() ||
     process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   if (configured) return configured;
-  // Never fall back to the publicly known default secret in production:
-  // anyone could forge a Super Admin session cookie with it.
-  if (process.env.NODE_ENV === 'production') return null;
+
+  // The default secret is public (it lives in this repo), so anyone could forge
+  // a super-admin cookie with it. Only allow it for local development.
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('ADMIN_SESSION_SECRET must be configured in production.');
+  }
   return DEFAULT_SESSION_SECRET;
 }
 
