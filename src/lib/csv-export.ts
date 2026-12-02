@@ -2,7 +2,12 @@ function escapeCsvCell(value: string | number | boolean | null | undefined): str
   if (value === null || value === undefined) {
     return '';
   }
-  const str = String(value);
+  let str = String(value);
+  // Guard against CSV/formula injection: seller-entered text such as "=HYPERLINK(...)"
+  // would otherwise execute when an admin opens the export in Excel/Sheets.
+  if (typeof value === 'string' && /^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
   if (/[",\r\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }

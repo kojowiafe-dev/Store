@@ -37,3 +37,40 @@ export function formatRelativeDate(isoDate: string): string {
   return date.toLocaleDateString('en-GH', { month: 'short', day: 'numeric' });
 }
 
+/**
+ * Strip characters that carry meaning in PostgREST filter strings (, ( ) " \ :)
+ * and ILIKE wildcards (% _ *), so user search text can't break or extend an
+ * `.or()` filter. Without this, a query like "rice, beans" makes the query error
+ * and the marketplace silently falls back to the demo listings.
+ */
+export function sanitizeSearchTerm(raw: string): string {
+  return raw
+    .replace(/[,()"\\%_*:]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 100);
+}
+
+/**
+ * Returns `candidate` only if it is a same-origin relative path (optionally under
+ * `requiredPrefix`), otherwise `fallback`. Rejects protocol-relative ("//evil.com")
+ * and backslash ("/\evil.com") forms that browsers treat as off-site URLs.
+ */
+export function getSafeRedirectPath(
+  candidate: string | null | undefined,
+  fallback: string,
+  requiredPrefix = '/'
+): string {
+  if (!candidate || !candidate.startsWith('/')) return fallback;
+  if (candidate.startsWith('//') || candidate.startsWith('/\\')) return fallback;
+  if (/[\u0000-\u001f]/.test(candidate)) return fallback;
+  if (requiredPrefix !== '/') {
+    const isUnderPrefix =
+      candidate === requiredPrefix ||
+      candidate.startsWith(`${requiredPrefix}/`) ||
+      candidate.startsWith(`${requiredPrefix}?`);
+    if (!isUnderPrefix) return fallback;
+  }
+  return candidate;
+}
+

@@ -21,7 +21,16 @@ export const CreateListingSchema = z.object({
   price_negotiable: z.boolean().default(false),
   category_id: z.guid('Please select a valid category.'),
   photos: z
-    .array(z.string())
+    .array(
+      z
+        .string()
+        .trim()
+        .max(500, 'Photo URL is too long.')
+        .refine(
+          (val) => /^https?:\/\//i.test(val) || /^[a-zA-Z0-9][\w\-./]*$/.test(val),
+          'Invalid photo reference.'
+        )
+    )
     .max(3, 'You can upload a maximum of 3 photos.')
     .default([]),
 });

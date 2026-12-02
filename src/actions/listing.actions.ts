@@ -111,6 +111,7 @@ async function getAuthenticatedOwnedListing(listingId: string): Promise<
     return { ok: false, error: 'You are not authorized to update this listing.' };
   }
 
+  // Deleted listings (including admin takedowns) must not be revived by the seller.
   // Removed listings (seller-deleted or admin takedown) are final for the seller.
   // Without this, resume/confirm/edit would silently reverse a moderation action.
   if (typedListing.availability_status === 'REMOVED' || typedListing.deleted_at) {

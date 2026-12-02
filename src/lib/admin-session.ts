@@ -94,10 +94,14 @@ function base64UrlToBytes(input: string): Uint8Array {
 }
 
 async function signValue(payloadSegment: string): Promise<string> {
+  const secret = getAdminSessionSecret();
+  if (!secret) {
+    throw new Error('ADMIN_SESSION_SECRET is not configured in production.');
+  }
   const encoder = new TextEncoder();
   const key = await crypto.subtle.importKey(
     'raw',
-    encoder.encode(getAdminSessionSecret()),
+    encoder.encode(secret),
     { name: 'HMAC', hash: 'SHA-256' },
     false,
     ['sign']

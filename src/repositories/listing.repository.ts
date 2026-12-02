@@ -6,6 +6,7 @@ import {
   PILOT_HALL,
 } from '@/lib/constants';
 import { resolveStorageImageUrl } from '@/lib/storage-url';
+import { sanitizeSearchTerm } from '@/lib/utils';
 import type {
   PublicListingCardDTO,
   MarketplaceSearchParams,
@@ -438,11 +439,15 @@ const FALLBACK_LISTINGS: ListingDetailDTO[] = [
   },
 ];
 
+function toSafeInt(value: number | undefined, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.floor(value) : fallback;
+}
+
 export async function getMarketplaceListings(
   params: MarketplaceSearchParams = {}
 ): Promise<PaginatedResponse<PublicListingCardDTO>> {
-  const page = Math.max(1, params.page ?? 1);
-  const limit = Math.min(50, Math.max(1, params.limit ?? 20));
+  const page = Math.max(1, toSafeInt(params.page, 1));
+  const limit = Math.min(50, Math.max(1, toSafeInt(params.limit, 20)));
   const offset = (page - 1) * limit;
 
   try {
@@ -472,8 +477,8 @@ export async function getMarketplaceListings(
         query = query.eq('seller_profiles.halls.slug', params.hall);
       }
 
-      if (params.q && params.q.trim().length > 0) {
-        const searchTerm = params.q.trim();
+      const searchTerm = params.q ? sanitizeSearchTerm(params.q) : '';
+      if (searchTerm.length > 0) {
         query = query.or(`title.ilike.%${searchTerm}%,description.ilike.%${searchTerm}%`);
       }
 

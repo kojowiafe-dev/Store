@@ -321,13 +321,18 @@ async function findAuthUserByEmail(
   email: string
 ) {
   const target = email.trim().toLowerCase();
-  const { data, error } = await adminClient.auth.admin.listUsers({
-    page: 1,
-    perPage: 1000,
-  });
+  const perPage = 1000;
 
-  if (error || !data?.users) return null;
-  return data.users.find((u) => u.email?.toLowerCase() === target) ?? null;
+  for (let page = 1; page <= 50; page += 1) {
+    const { data, error } = await adminClient.auth.admin.listUsers({ page, perPage });
+    if (error || !data?.users?.length) return null;
+
+    const found = data.users.find((u) => u.email?.toLowerCase() === target);
+    if (found) return found;
+    if (data.users.length < perPage) return null;
+  }
+
+  return null;
 }
 
 async function isLoginAllowed(kind: 'seller' | 'admin', email: string): Promise<boolean> {

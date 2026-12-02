@@ -113,6 +113,20 @@ async function verifyAdminUser(): Promise<
   };
 }
 
+async function isProfileSuperAdmin(
+  adminClient: ReturnType<typeof createAdminClient>,
+  profileId: string
+): Promise<boolean> {
+  const { data, error } = await adminClient
+    .from('profiles')
+    .select('is_super_admin')
+    .eq('id', profileId)
+    .maybeSingle();
+  // Older schemas without is_super_admin have no protected role to guard.
+  if (error) return false;
+  return Boolean(data?.is_super_admin);
+}
+
 async function verifySuperAdminUser() {
   const auth = await verifyAdminUser();
   if (!auth.ok) return auth;
@@ -1193,6 +1207,12 @@ export async function addAdminAccount(
     let createdNewAuthUser = false;
 
     if (existingUser) {
+      if (await isProfileSuperAdmin(adminClient, existingUser.id)) {
+        return {
+          success: false,
+          error: 'This email belongs to the Super Admin account and cannot be re-added as a Hall Admin.',
+        };
+      }
       userId = existingUser.id;
     } else {
       if (!input.password || input.password.length < 8) {
@@ -1301,6 +1321,9 @@ export async function updateAdminRole(
     }
 
     const adminClient = createAdminClient();
+    if (await isProfileSuperAdmin(adminClient, targetId)) {
+      return { success: false, error: 'The Super Admin role cannot be changed here.' };
+    }
     const { error: updateError } = await adminClient
       .from('profiles')
       .update({
@@ -1353,6 +1376,9 @@ export async function revokeAdminAccess(
     }
 
     const adminClient = createAdminClient();
+    if (await isProfileSuperAdmin(adminClient, targetId)) {
+      return { success: false, error: 'Super Admin access cannot be revoked.' };
+    }
     const nowIso = new Date().toISOString();
     const { error: updateError } = await adminClient
       .from('profiles')
