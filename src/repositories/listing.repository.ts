@@ -491,6 +491,13 @@ export async function getMarketplaceListings(
       } else if (params.sort === 'price_desc') {
         query = query.order('price', { ascending: false, nullsFirst: false });
       } else {
+        // Featured first across the whole result set, not just within the
+        // fetched page; promoteFeaturedListings below then demotes any whose
+        // featured_until lapsed since the last expiry sweep. The legacy schema
+        // (filterDeletedStorefront = false) predates is_featured.
+        if (filterDeletedStorefront) {
+          query = query.order('is_featured', { ascending: false });
+        }
         query = query.order('created_at', { ascending: false });
       }
 

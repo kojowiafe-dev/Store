@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { cookies } from 'next/headers';
 import { createClient, createServerDbClient } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/constants';
@@ -26,7 +27,9 @@ const GUEST_VIEWER: ViewerContext = {
   seller: null,
 };
 
-export async function getCurrentViewer(): Promise<ViewerContext> {
+// Memoized per request: the root layout and pages both need the viewer, and
+// without cache() each call repeats the Auth check and two profile queries.
+export const getCurrentViewer = cache(async (): Promise<ViewerContext> => {
   try {
     const cookieStore = await cookies();
     const adminSession = await verifyAdminSessionToken(
@@ -112,4 +115,4 @@ export async function getCurrentViewer(): Promise<ViewerContext> {
   } catch {
     return GUEST_VIEWER;
   }
-}
+});
