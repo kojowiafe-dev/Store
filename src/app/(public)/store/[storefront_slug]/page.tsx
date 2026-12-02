@@ -101,6 +101,8 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
                   src={storefront.storefront_image_url}
                   alt={storefront.store_name}
                   fill
+                  sizes="96px"
+                  loading="eager"
                   className="object-cover"
                 />
               ) : (

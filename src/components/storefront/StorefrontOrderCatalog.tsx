@@ -157,7 +157,7 @@ export function StorefrontOrderCatalog({
 
       {/* Product Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-7 sm:gap-x-5 sm:gap-y-8 stagger-children">
-        {listings.map((listing) => {
+        {listings.map((listing, index) => {
           const qty = quantities[listing.id] ?? 0;
 
           return (
@@ -178,6 +178,8 @@ export function StorefrontOrderCatalog({
                       alt={listing.title}
                       fill
                       sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                      // First row is above the fold on every breakpoint: load it immediately (LCP)
+                      loading={index < 2 ? 'eager' : 'lazy'}
                       className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                     />
                     <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/25 to-transparent opacity-60 group-hover:opacity-90 transition-opacity duration-300" />

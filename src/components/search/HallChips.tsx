@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Building2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { LinkPendingIndicator } from '@/components/ui/LinkPendingIndicator';
 import type { PublicHallOption } from '@/repositories/hall.repository';
 
 interface HallChipsProps {
@@ -50,9 +51,11 @@ export function HallChips({ halls, activeHall = 'all' }: HallChipsProps) {
                   : 'bg-[#F6F4EF]/90 text-[#44403C] border-[#E7E3DA] hover:bg-white hover:border-[#0F7A5A]/40 font-medium'
               )}
             >
-              <Building2
-                className={`w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-[#0F7A5A]'}`}
-              />
+              <LinkPendingIndicator className={isActive ? 'text-white' : 'text-[#0F7A5A]'}>
+                <Building2
+                  className={`w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-[#0F7A5A]'}`}
+                />
+              </LinkPendingIndicator>
               <span>{hall.name}</span>
             </Link>
           );

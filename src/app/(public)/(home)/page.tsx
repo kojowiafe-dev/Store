@@ -1,19 +1,14 @@
 import React, { Suspense } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import {
   Store,
-  BadgeCheck,
   Megaphone,
   MessageCircle,
   Plus,
   Sparkles,
   ArrowRight,
-  ArrowUpRight,
   CheckCircle2,
 } from 'lucide-react';
-import { isFeaturedActive } from '@/lib/constants';
-import { formatPrice } from '@/lib/utils';
 import { getActiveCategories } from '@/repositories/category.repository';
 import { getActiveHalls } from '@/repositories/hall.repository';
 import { getMarketplaceListings } from '@/repositories/listing.repository';
@@ -23,8 +18,15 @@ import { buildAdminAdWhatsAppUrl } from '@/lib/whatsapp';
 import { SearchBar } from '@/components/search/SearchBar';
 import { CategoryChips } from '@/components/search/CategoryChips';
 import { HallChips } from '@/components/search/HallChips';
-import { ListingFeed } from '@/components/listings/ListingFeed';
-import { FadeImage } from '@/components/ui/FadeImage';
+import {
+  HeroTiles,
+  HeroTilesSkeleton,
+  HomeFeed,
+  HomeFeedSkeleton,
+  LiveItemsCount,
+  StorefrontStrip,
+  StorefrontStripSkeleton,
+} from '@/components/home/HomeAsyncSections';
 
 interface HomePageProps {
   searchParams: Promise<{
@@ -44,27 +46,28 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const sort = resolvedParams.sort ?? 'recent';
   const page = resolvedParams.page ? parseInt(resolvedParams.page, 10) : 1;
 
-  const [categories, halls, listingsResult, storefronts, viewer] = await Promise.all([
+  // Start the slow queries now, but only block the page shell on the small
+  // ones the hero/search/chips need. Listings + storefronts stream in below.
+  const listingsPromise = getMarketplaceListings({
+    q,
+    category,
+    hall,
+    sort,
+    page,
+    limit: 24,
+  });
+  const storefrontsPromise = getApprovedStorefronts(10, hall);
+  const [categories, halls, viewer] = await Promise.all([
     getActiveCategories(),
     getActiveHalls(),
-    getMarketplaceListings({
-      q,
-      category,
-      hall,
-      sort,
-      page,
-      limit: 24,
-    }),
-    getApprovedStorefronts(10, hall),
     getCurrentViewer(),
   ]);
+  const feedKey = JSON.stringify({ q, category, hall, sort, page });
 
   const activeCategoryObj = categories.find((c) => c.slug === category);
   const activeHallObj = halls.find((h) => h.slug === hall);
   const pageTitle = activeCategoryObj ? activeCategoryObj.name : 'Campus Finds';
   const isDefaultExplore = !q && category === 'all' && hall === 'all';
-  const spotlightItem = listingsResult.data[0];
-  const secondaryItem = listingsResult.data[1];
 
   const adminAdUrl = buildAdminAdWhatsAppUrl({
     storeName: viewer.seller?.store_name,
@@ -98,12 +101,15 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
               <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-tight leading-[1.08] text-[#141413]">
                 Student brands,{' '}
-                <span className="font-serif italic font-normal text-[#0F7A5A]">curated</span>{' '}
+                <span className="font-serif italic font-normal text-[#0F7A5A]">
+                  curated
+                </span>{' '}
                 services &amp; everyday finds — right on campus.
               </h1>
 
               <p className="text-sm sm:text-[15px] text-[#57534E] font-normal leading-relaxed max-w-xl">
-                Discover student sellers across your hall and campus, and reach them directly on WhatsApp — zero middlemen.
+                Discover student sellers across your hall and campus, and reach
+                them directly on WhatsApp — zero middlemen.
               </p>
             </div>
 
@@ -155,148 +161,21 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                   )}
                 </div>
 
-                <span className="text-[11px] text-[#8A847A] font-medium">
-                  {listingsResult.total} live items today
-                </span>
+                <Suspense fallback={<span className="h-3 w-24" />}>
+                  <LiveItemsCount listingsPromise={listingsPromise} />
+                </Suspense>
               </div>
             </div>
           </div>
 
           {/* Right 5 Cols: Visual Bento Grid */}
-          <div className="lg:col-span-5 min-w-0 grid grid-cols-2 gap-3.5">
-            {/* Tall Spotlight Photo Tile */}
-            {spotlightItem ? (
-              <Link
-                href={`/listings/${spotlightItem.slug}`}
-                className="relative col-span-1 row-span-2 rounded-[28px] overflow-hidden min-h-[260px] sm:min-h-[340px] bg-[#EAE6DD] border border-[#E7E3DA] shadow-card hover:shadow-card-hover transition-all duration-300 group"
-              >
-                {spotlightItem.primary_image_path ? (
-                  <FadeImage
-                    src={spotlightItem.primary_image_path}
-                    alt={spotlightItem.title}
-                    fill
-                    sizes="(max-width: 1024px) 50vw, 22vw"
-                    className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-                    priority
-                  />
-                ) : (
-                  <div className="w-full h-full hero-mesh" />
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-                <div className="absolute top-3 left-3 z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/90 backdrop-blur-md text-[#141413] shadow-sm">
-                  <Sparkles className="w-3 h-3 text-amber-600" />
-                  <span>Spotlight</span>
-                </div>
-                <div className="absolute bottom-3 left-3 right-3 z-10 rounded-2xl bg-white/90 backdrop-blur-md p-3 border border-white/60 shadow-sm">
-                  <p className="text-[11px] font-medium text-[#57534E] truncate">
-                    {spotlightItem.seller_store_name}
-                  </p>
-                  <p className="text-xs font-semibold text-[#141413] line-clamp-1 mt-0.5">
-                    {spotlightItem.title}
-                  </p>
-                  <p className="font-display text-sm font-bold text-[#0F7A5A] mt-0.5 tabular-nums">
-                    {formatPrice(spotlightItem.price, spotlightItem.currency, false)}
-                  </p>
-                </div>
-              </Link>
-            ) : (
-              <div className="col-span-1 row-span-2 rounded-[28px] hero-mesh text-white p-5 flex flex-col justify-between min-h-[260px] shadow-card">
-                <span className="inline-flex self-start px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/15 backdrop-blur-md">
-                  Campus Pick
-                </span>
-                <div>
-                  <p className="font-display text-lg font-bold leading-snug">
-                    Hall Discovery Made Simple
-                  </p>
-                  <p className="text-xs text-white/75 mt-1">
-                    Verified student sellers at your doorstep.
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {/* Top-Right Photo Tile */}
-            {secondaryItem ? (
-              <Link
-                href={`/listings/${secondaryItem.slug}`}
-                className="relative rounded-[24px] overflow-hidden min-h-[155px] bg-[#EAE6DD] border border-[#E7E3DA] shadow-card hover:shadow-card-hover transition-all duration-300 group"
-              >
-                {secondaryItem.primary_image_path ? (
-                  <FadeImage
-                    src={secondaryItem.primary_image_path}
-                    alt={secondaryItem.title}
-                    fill
-                    sizes="(max-width: 1024px) 50vw, 20vw"
-                    className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-                  />
-                ) : (
-                  <div className="w-full h-full bg-[#EFECE4]" />
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-                <div className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-display font-bold bg-white/90 backdrop-blur-md text-[#141413] shadow-sm tabular-nums">
-                  {formatPrice(secondaryItem.price, secondaryItem.currency, false)}
-                </div>
-                <div className="absolute bottom-2.5 left-3 right-3 text-white">
-                  <p className="text-[11px] text-white/80 truncate">
-                    {secondaryItem.seller_store_name}
-                  </p>
-                  <p className="text-xs font-semibold line-clamp-1 leading-snug">
-                    {secondaryItem.title}
-                  </p>
-                </div>
-              </Link>
-            ) : (
-              <div className="rounded-[24px] surface-editorial p-4 flex flex-col justify-between min-h-[155px]">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8A847A]">
-                  Zero Fees
-                </span>
-                <p className="font-display text-sm font-bold text-[#141413]">
-                  Direct WhatsApp ordering with hall sellers.
-                </p>
-              </div>
-            )}
-
-            {/* Bottom-Right Dark Ink Stats & Stores Tile */}
-            <Link
-              href={viewer.isAuthenticated ? '/seller' : '/seller/register'}
-              className="rounded-[24px] hero-mesh text-white p-4 sm:p-5 flex flex-col justify-between min-h-[155px] shadow-card hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-200 group"
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex -space-x-2">
-                  {storefronts.slice(0, 4).map((store) => (
-                    <div
-                      key={store.id}
-                      className="relative w-7 h-7 rounded-full bg-white/15 border-2 border-[#111827] overflow-hidden flex items-center justify-center text-[11px] font-semibold"
-                    >
-                      {store.storefront_image_url ? (
-                        <Image
-                          src={store.storefront_image_url}
-                          alt={store.store_name}
-                          fill
-                          sizes="28px"
-                          className="object-cover"
-                        />
-                      ) : (
-                        store.store_name.charAt(0).toUpperCase()
-                      )}
-                    </div>
-                  ))}
-                </div>
-                <span className="w-7 h-7 rounded-full bg-white/10 group-hover:bg-white/20 flex items-center justify-center transition-colors">
-                  <ArrowUpRight className="w-3.5 h-3.5 text-emerald-300" />
-                </span>
-              </div>
-
-              <div className="space-y-0.5">
-                <p className="font-display text-lg font-bold tracking-tight tabular-nums">
-                  {storefronts.length}+ Hall Stores
-                </p>
-                <p className="text-[11px] text-white/75 font-normal">
-                  {viewer.isAuthenticated ? 'Manage your storefront' : 'Launch your store in 2 mins'}
-                </p>
-              </div>
-            </Link>
-          </div>
+          <Suspense fallback={<HeroTilesSkeleton />}>
+            <HeroTiles
+              listingsPromise={listingsPromise}
+              storefrontsPromise={storefrontsPromise}
+              isAuthenticated={viewer.isAuthenticated}
+            />
+          </Suspense>
         </section>
       ) : (
         /* Streamlined Search Header when Filtering/Searching */
@@ -304,7 +183,9 @@ export default async function HomePage({ searchParams }: HomePageProps) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-[11px] uppercase tracking-wider font-semibold text-[#8A847A]">
-                {activeHallObj ? activeHallObj.name : 'University of Ghana · All Halls'}
+                {activeHallObj
+                  ? activeHallObj.name
+                  : 'University of Ghana · All Halls'}
               </p>
               <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-[#141413]">
                 {q ? `Search: "${q}"` : pageTitle}
@@ -348,125 +229,23 @@ export default async function HomePage({ searchParams }: HomePageProps) {
       </div>
 
       {/* Horizontal Verified Hall Stores Creator Strip */}
-      {storefronts.length > 0 && (
-        <section aria-label="Verified hall stores" className="space-y-3 animate-fade-up min-w-0 max-w-full">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-baseline gap-2 min-w-0">
-              <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-[#141413] truncate">
-                Hall Storefronts
-              </h2>
-              <span className="text-xs text-[#8A847A] shrink-0">
-                {activeHallObj
-                  ? activeHallObj.name
-                  : halls.length === 1
-                    ? halls[0].name
-                    : 'UG Campus'}
-              </span>
-            </div>
-            <div className="flex items-center gap-3 shrink-0">
-              <Link
-                href="/stores"
-                className="text-xs text-[#57534E] hover:text-[#141413] font-medium inline-flex items-center gap-1 transition-colors"
-              >
-                <span>View all</span>
-                <ArrowRight className="w-3 h-3" />
-              </Link>
-              <Link
-                href="/seller/promote"
-                className="hidden sm:inline-flex text-xs text-[#141413] hover:text-[#0F7A5A] font-medium items-center gap-1 transition-colors"
-              >
-                <Megaphone className="w-3.5 h-3.5 text-[#0F7A5A]" />
-                <span>Feature your store</span>
-              </Link>
-            </div>
-          </div>
+      <Suspense key={`stores-${hall}`} fallback={<StorefrontStripSkeleton />}>
+        <StorefrontStrip
+          storefrontsPromise={storefrontsPromise}
+          halls={halls}
+          activeHallObj={activeHallObj}
+        />
+      </Suspense>
 
-          <div className="flex items-stretch gap-3 w-full max-w-full overflow-x-auto pb-2 no-scrollbar stagger-children">
-            {storefronts.map((store) => {
-              const featured = isFeaturedActive(store.is_featured, store.featured_until);
-              const statusDotColor =
-                store.store_status === 'CLOSED'
-                  ? 'bg-neutral-400'
-                  : store.store_status === 'PRE_ORDER'
-                    ? 'bg-amber-500'
-                    : 'bg-emerald-500';
-              const statusLabel =
-                store.store_status === 'CLOSED'
-                  ? 'Closed'
-                  : store.store_status === 'PRE_ORDER'
-                    ? 'Pre-Order'
-                    : 'Open Now';
-
-              return (
-                <Link
-                  key={store.id}
-                  href={`/store/${store.storefront_slug}`}
-                  className={`w-40 sm:w-44 shrink-0 rounded-2xl p-3.5 flex flex-col justify-between gap-2.5 transition-all duration-200 hover:-translate-y-1 hover:shadow-card-hover shadow-card border ${
-                    featured
-                      ? 'bg-amber-50/45 border-amber-300/90 ring-1 ring-amber-200/70'
-                      : 'bg-white border-[#E7E3DA] hover:border-[#141413]/30'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="relative w-11 h-11 shrink-0">
-                      <div className="relative w-11 h-11 rounded-2xl bg-[#141413] text-white flex items-center justify-center text-sm font-display font-bold overflow-hidden ring-1 ring-black/5">
-                        {store.storefront_image_url ? (
-                          <Image
-                            src={store.storefront_image_url}
-                            alt={store.store_name}
-                            fill
-                            sizes="44px"
-                            className="object-cover"
-                          />
-                        ) : (
-                          store.store_name.charAt(0).toUpperCase()
-                        )}
-                      </div>
-                      <span
-                        title={statusLabel}
-                        className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white ${statusDotColor}`}
-                      />
-                    </div>
-
-                    {featured ? (
-                      <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-900 bg-amber-100/90 px-2 py-0.5 rounded-full">
-                        <Sparkles className="w-2.5 h-2.5 text-amber-600" />
-                        Featured
-                      </span>
-                    ) : (
-                      <BadgeCheck className="w-4 h-4 text-[#0F7A5A] shrink-0" />
-                    )}
-                  </div>
-
-                  <div className="min-w-0">
-                    <p className="text-xs sm:text-sm font-semibold text-[#141413] truncate">
-                      {store.store_name}
-                    </p>
-                    <p className="text-[11px] text-[#8A847A] font-medium mt-0.5 truncate">
-                      {statusLabel}
-                      {store.hall_name ? ` · ${store.hall_name.replace(/\s+Hall$/i, '')}` : ''}
-                    </p>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* Main Listing Feed (Grid / List Toggle + Sort) */}
-      <ListingFeed
-        listings={listingsResult.data}
-        title={pageTitle}
-        total={listingsResult.total}
-        searchQuery={q}
-        currentSort={sort}
-        emptyMessage={
-          q
-            ? `No items found matching "${q}". Try another search term.`
-            : 'No items currently available in this category. Check back soon.'
-        }
-      />
+      {/* Main Listing Feed: keyed by filters so only the grid re-suspends */}
+      <Suspense key={feedKey} fallback={<HomeFeedSkeleton />}>
+        <HomeFeed
+          listingsPromise={listingsPromise}
+          title={pageTitle}
+          q={q}
+          sort={sort}
+        />
+      </Suspense>
 
       {/* Warm Editorial Bento Split Bottom Card */}
       {viewer.isAuthenticated ? (
@@ -487,7 +266,8 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                 </span>
               </h3>
               <p className="text-sm sm:text-[15px] text-[#57534E] leading-relaxed font-normal max-w-xl">
-                Pin your products to the top of campus hall feeds or spotlight your store in the Hall Storefronts bar.
+                Pin your products to the top of campus hall feeds or spotlight
+                your store in the Hall Storefronts bar.
               </p>
             </div>
 
@@ -530,7 +310,8 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                 </span>
               </div>
               <p className="text-xs text-[#57534E] leading-relaxed">
-                Keep your fastest-moving meals or gadgets pinned at the top of hall searches.
+                Keep your fastest-moving meals or gadgets pinned at the top of
+                hall searches.
               </p>
             </div>
 
@@ -545,7 +326,8 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                 </span>
               </div>
               <p className="text-xs text-[#57534E] leading-relaxed">
-                Appear first in the verified Hall Storefronts strip across UG campus halls.
+                Appear first in the verified Hall Storefronts strip across UG
+                campus halls.
               </p>
             </div>
           </div>
@@ -573,19 +355,22 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               </h3>
 
               <p className="text-sm sm:text-[15px] text-[#57534E] leading-relaxed font-normal max-w-xl">
-                Launch your clean storefront link in under two minutes, share a 9:16 WhatsApp Status flyer, and accept direct student orders.
+                Launch your clean storefront link in under two minutes, share a
+                9:16 WhatsApp Status flyer, and accept direct student orders.
               </p>
 
               <div className="flex flex-wrap items-center gap-2 pt-1">
-                {['Free Store Link', '9:16 Status Flyers', '0% Commission'].map((perk) => (
-                  <span
-                    key={perk}
-                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-[#F6F4EF] text-[#141413] border border-[#E7E3DA]"
-                  >
-                    <CheckCircle2 className="w-3 h-3 text-[#0F7A5A]" />
-                    <span>{perk}</span>
-                  </span>
-                ))}
+                {['Free Store Link', '9:16 Status Flyers', '0% Commission'].map(
+                  (perk) => (
+                    <span
+                      key={perk}
+                      className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium bg-[#F6F4EF] text-[#141413] border border-[#E7E3DA]"
+                    >
+                      <CheckCircle2 className="w-3 h-3 text-[#0F7A5A]" />
+                      <span>{perk}</span>
+                    </span>
+                  )
+                )}
               </div>
             </div>
 
@@ -636,10 +421,13 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                     <MessageCircle className="w-3 h-3" />
                     Direct Order Ping
                   </span>
-                  <span className="text-[#8A847A] font-normal normal-case">WhatsApp</span>
+                  <span className="text-[#8A847A] font-normal normal-case">
+                    WhatsApp
+                  </span>
                 </div>
                 <p className="text-xs text-[#141413] leading-snug">
-                  &ldquo;Hi! Is 1x Jollof + Zobo available at Porter&apos;s Lodge?&rdquo;
+                  &ldquo;Hi! Is 1x Jollof + Zobo available at Porter&apos;s
+                  Lodge?&rdquo;
                 </p>
               </div>
             </div>

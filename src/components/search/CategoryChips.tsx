@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { cn } from '@/lib/utils';
+import { LinkPendingIndicator } from '@/components/ui/LinkPendingIndicator';
 import { CategoryIcon } from '@/components/ui/CategoryIcon';
 import type { Database } from '@/types/database.types';
 
@@ -57,10 +58,12 @@ export function CategoryChips({ categories, activeCategory = 'all' }: CategoryCh
                   : 'bg-white/90 text-[#44403C] border-[#E7E3DA] hover:bg-white hover:border-[#141413]/30 hover:-translate-y-0.5 font-medium shadow-2xs'
               )}
             >
-              <CategoryIcon
-                slug={cat.slug}
-                className={`w-3.5 h-3.5 transition-colors ${isActive ? 'text-emerald-300' : 'text-[#8A847A]'}`}
-              />
+              <LinkPendingIndicator className={isActive ? 'text-emerald-300' : 'text-[#0F7A5A]'}>
+                <CategoryIcon
+                  slug={cat.slug}
+                  className={`w-3.5 h-3.5 transition-colors ${isActive ? 'text-emerald-300' : 'text-[#8A847A]'}`}
+                />
+              </LinkPendingIndicator>
               <span>{cat.name}</span>
             </Link>
           );
