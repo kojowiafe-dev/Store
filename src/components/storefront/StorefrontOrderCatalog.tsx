@@ -26,7 +26,7 @@ import { FadeImage } from '@/components/ui/FadeImage';
 interface StorefrontOrderCatalogProps {
   listings: PublicListingCardDTO[];
   storeName: string;
-  whatsappNumber: string;
+  whatsappNumber: string | null;
   hallName: string;
   pickupSpot?: string | null;
   emptyMessage: string;
@@ -102,13 +102,15 @@ export function StorefrontOrderCatalog({
 
   const orderWhatsAppUrl = useMemo(
     () =>
-      buildMultiItemOrderWhatsAppUrl({
-        whatsappNumber,
-        storeName,
-        items: selectedItems,
-        hallName,
-        pickupSpot,
-      }),
+      whatsappNumber
+        ? buildMultiItemOrderWhatsAppUrl({
+            whatsappNumber,
+            storeName,
+            items: selectedItems,
+            hallName,
+            pickupSpot,
+          })
+        : null,
     [whatsappNumber, storeName, selectedItems, hallName, pickupSpot]
   );
 
@@ -362,16 +364,18 @@ export function StorefrontOrderCatalog({
                   </div>
                 </button>
 
-                <a
-                  href={orderWhatsAppUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold bg-gradient-to-r from-[#0F8A68] to-[#0B6E52] hover:from-[#0B6E52] hover:to-[#075E54] text-white transition-all shadow-xs shrink-0"
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  <span className="sm:hidden">Order</span>
-                  <span className="hidden sm:inline">Order on WhatsApp</span>
-                </a>
+                {orderWhatsAppUrl && (
+                  <a
+                    href={orderWhatsAppUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold bg-gradient-to-r from-[#0F8A68] to-[#0B6E52] hover:from-[#0B6E52] hover:to-[#075E54] text-white transition-all shadow-xs shrink-0"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    <span className="sm:hidden">Order</span>
+                    <span className="hidden sm:inline">Order on WhatsApp</span>
+                  </a>
+                )}
               </div>
             </div>
           </div>,

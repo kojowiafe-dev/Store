@@ -119,6 +119,32 @@ test('UpdateSellerProfileSchema validates storefront and personal fields with Gh
   assert.strictEqual(invalidSlug.success, false);
 });
 
+test('Seller image URLs must point at hosts next/image is configured for', () => {
+  const unsplash = 'https://images.unsplash.com/photo-123';
+  const foreign = 'https://evil.example.com/logo.png';
+
+  assert.equal(UpdateSellerProfileSchema.safeParse({ avatar_url: unsplash }).success, true);
+  assert.equal(UpdateSellerProfileSchema.safeParse({ storefront_image_url: '' }).success, true);
+  assert.equal(UpdateSellerProfileSchema.safeParse({ storefront_image_url: null }).success, true);
+  assert.equal(UpdateSellerProfileSchema.safeParse({ avatar_url: foreign }).success, false);
+  assert.equal(UpdateSellerProfileSchema.safeParse({ storefront_image_url: foreign }).success, false);
+
+  const base = {
+    store_name: 'Akua Delights',
+    storefront_slug: 'akua-delights',
+    hall_id: '00000000-0000-4000-8000-000000000001',
+    whatsapp_number: '+233501234567',
+  };
+  assert.equal(
+    CreateSellerProfileSchema.safeParse({ ...base, storefront_image_url: foreign }).success,
+    false
+  );
+  assert.equal(
+    CreateSellerProfileSchema.safeParse({ ...base, storefront_image_url: unsplash }).success,
+    true
+  );
+});
+
 test('ChangePasswordSchema validates minimum length and matching confirmation', () => {
   assert.ok(
     ChangePasswordSchema.safeParse({

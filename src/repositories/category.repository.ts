@@ -1,6 +1,7 @@
 import { createServerDbClient } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/constants';
 import type { Database } from '@/types/database.types';
+import { logRepositoryError } from '@/lib/repository-errors';
 
 export type CategoryRow = Database['public']['Tables']['categories']['Row'];
 
@@ -94,11 +95,14 @@ export async function getActiveCategories(): Promise<CategoryRow[]> {
       .order('sort_order', { ascending: true });
 
     if (error || !data || data.length === 0) {
+      // Reference data mirrors the seed, so falling back keeps forms usable.
+      if (error) logRepositoryError('getActiveCategories', error);
       return FALLBACK_CATEGORIES;
     }
 
     return data;
-  } catch {
+  } catch (err) {
+    logRepositoryError('getActiveCategories', err);
     return FALLBACK_CATEGORIES;
   }
 }

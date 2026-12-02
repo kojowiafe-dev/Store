@@ -23,6 +23,7 @@ export const RATE_LIMITS = {
   reportPerIp: { limit: 10, windowSeconds: 60 * 60 },
   reportPerListingPerIp: { limit: 2, windowSeconds: 24 * 60 * 60 },
   ugVerificationPerUser: { limit: 3, windowSeconds: 60 * 60 },
+  contactTapPerListingPerIp: { limit: 3, windowSeconds: 60 * 60 },
 } as const satisfies Record<string, RateLimitRule>;
 
 export const RATE_LIMIT_MESSAGE =

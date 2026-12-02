@@ -4,6 +4,10 @@ import { getActiveCategories } from '@/repositories/category.repository';
 import { getApprovedStorefronts } from '@/repositories/seller.repository';
 import { getMarketplaceListings } from '@/repositories/listing.repository';
 
+// The listing query reads the request's cookies, which can't happen during the
+// build-time prerender. Render per request so the sitemap reflects live data.
+export const dynamic = 'force-dynamic';
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getSiteUrl();
   const now = new Date();

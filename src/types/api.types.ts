@@ -27,7 +27,8 @@ export interface PublicListingCardDTO {
   seller_store_name: string;
   storefront_slug: string;
   hall_name: string;
-  whatsapp_number: string;
+  /** Null when the seller's profile could not be read: hide contact actions. */
+  whatsapp_number: string | null;
   primary_image_path: string | null;
   created_at: string;
   store_status?: StoreOperatingStatus;
@@ -45,7 +46,8 @@ export interface PublicStorefrontDTO {
   store_description: string | null;
   storefront_image_url: string | null;
   hall_name: string;
-  whatsapp_number: string;
+  /** Null when the seller's profile could not be read: hide contact actions. */
+  whatsapp_number: string | null;
   store_status?: StoreOperatingStatus;
   operating_hours_note?: string | null;
   primary_pickup_spot?: string | null;

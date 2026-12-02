@@ -1,5 +1,6 @@
 import { createServerDbClient } from '@/lib/supabase/server';
 import { PILOT_HALL, isSupabaseConfigured } from '@/lib/constants';
+import { logRepositoryError } from '@/lib/repository-errors';
 
 export interface PublicHallOption {
   id: string;
@@ -29,11 +30,14 @@ export async function getActiveHalls(): Promise<PublicHallOption[]> {
       .order('name', { ascending: true });
 
     if (error || !data || data.length === 0) {
+      // Reference data mirrors the seed, so falling back keeps forms usable.
+      if (error) logRepositoryError('getActiveHalls', error);
       return FALLBACK_HALLS;
     }
 
     return data;
-  } catch {
+  } catch (err) {
+    logRepositoryError('getActiveHalls', err);
     return FALLBACK_HALLS;
   }
 }

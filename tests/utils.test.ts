@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { formatPrice } from '../src/lib/utils.ts';
 import { isFeaturedActive, isUgStudentEmail } from '../src/lib/constants.ts';
+import { isNoRowsError } from '../src/lib/repository-errors.ts';
 import { validateCronAuthorization } from '../src/lib/cron-auth.ts';
 import { isAllowedListingImagePath, resolveStorageImageUrl } from '../src/lib/storage-url.ts';
 
@@ -123,4 +124,11 @@ test('isAllowedListingImagePath only accepts our storage, relative paths, and se
   assert.ok(!isAllowedListingImagePath('../../etc/passwd', base));
   assert.ok(!isAllowedListingImagePath('/absolute.png', base));
   assert.ok(!isAllowedListingImagePath('', base));
+});
+
+test('isNoRowsError treats only PostgREST PGRST116 as a normal not-found', () => {
+  assert.equal(isNoRowsError({ code: 'PGRST116', message: 'no rows' }), true);
+  assert.equal(isNoRowsError({ code: '57014', message: 'statement timeout' }), false);
+  assert.equal(isNoRowsError(new Error('fetch failed')), false);
+  assert.equal(isNoRowsError(null), false);
 });

@@ -18,11 +18,13 @@ interface ListingCardProps {
 
 export function ListingCard({ listing, whatsappNumber }: ListingCardProps) {
   const resolvedWhatsapp = whatsappNumber ?? listing.whatsapp_number;
-  const whatsappUrl = buildWhatsAppUrl({
-    whatsappNumber: resolvedWhatsapp,
-    productTitle: listing.title,
-    storeName: listing.seller_store_name,
-  });
+  const whatsappUrl = resolvedWhatsapp
+    ? buildWhatsAppUrl({
+        whatsappNumber: resolvedWhatsapp,
+        productTitle: listing.title,
+        storeName: listing.seller_store_name,
+      })
+    : null;
 
   const locationLabel = listing.primary_pickup_spot
     ? listing.primary_pickup_spot.replace(/^Jean Nelson\s+/i, '')

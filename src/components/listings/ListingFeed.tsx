@@ -187,11 +187,13 @@ export function ListingFeed({
       ) : (
         <div className="flex flex-col gap-3 stagger-children">
           {displayedListings.map((listing) => {
-            const whatsappUrl = buildWhatsAppUrl({
-              whatsappNumber: listing.whatsapp_number,
-              productTitle: listing.title,
-              storeName: listing.seller_store_name,
-            });
+            const whatsappUrl = listing.whatsapp_number
+              ? buildWhatsAppUrl({
+                  whatsappNumber: listing.whatsapp_number,
+                  productTitle: listing.title,
+                  storeName: listing.seller_store_name,
+                })
+              : null;
             const featured = isFeaturedActive(listing.is_featured, listing.featured_until);
             const storeDotClass =
               listing.store_status === 'CLOSED'

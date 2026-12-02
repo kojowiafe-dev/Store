@@ -98,7 +98,8 @@ export async function ensurePilotReferenceData(
       country: 'GH',
       is_active: true,
     },
-    { onConflict: 'id' }
+    // Insert only when missing: never overwrite admin edits (e.g. deactivation).
+    { onConflict: 'id', ignoreDuplicates: true }
   );
 
   if (uniError) {
@@ -113,7 +114,7 @@ export async function ensurePilotReferenceData(
       slug: PILOT_HALL.slug,
       is_active: true,
     },
-    { onConflict: 'id' }
+    { onConflict: 'id', ignoreDuplicates: true }
   );
 
   if (hallError) {

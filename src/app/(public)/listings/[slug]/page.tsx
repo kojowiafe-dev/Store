@@ -70,11 +70,13 @@ export default async function ListingDetailPage({ params }: ListingPageProps) {
     notFound();
   }
 
-  const whatsappUrl = buildWhatsAppUrl({
-    whatsappNumber: listing.whatsapp_number,
-    productTitle: listing.title,
-    storeName: listing.seller_store_name,
-  });
+  const whatsappUrl = listing.whatsapp_number
+    ? buildWhatsAppUrl({
+        whatsappNumber: listing.whatsapp_number,
+        productTitle: listing.title,
+        storeName: listing.seller_store_name,
+      })
+    : null;
 
   const isNeedsConfirmation = listing.availability_status === 'NEEDS_CONFIRMATION';
 

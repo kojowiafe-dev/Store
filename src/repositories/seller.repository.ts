@@ -1,6 +1,7 @@
 import { createServerDbClient } from '@/lib/supabase/server';
 import { isFeaturedActive, isSupabaseConfigured, PILOT_HALL } from '@/lib/constants';
 import { resolveStorageImageUrl } from '@/lib/storage-url';
+import { logRepositoryError } from '@/lib/repository-errors';
 import type { Database, StoreOperatingStatus } from '@/types/database.types';
 
 export type SellerProfileRow = Database['public']['Tables']['seller_profiles']['Row'];
@@ -20,7 +21,7 @@ export interface StorefrontDetails {
   featured_until?: string | null;
   hall_name: string;
   hall_slug: string;
-  whatsapp_number: string;
+  whatsapp_number: string | null;
   seller_display_name: string;
   user_id: string;
 }
@@ -190,7 +191,8 @@ export async function getStorefrontBySlug(slug: string): Promise<StorefrontDetai
     }
 
     if (error || !data) {
-      return FALLBACK_STOREFRONTS[slug] ?? null;
+      if (error) logRepositoryError('getStorefrontBySlug', error);
+      return null;
     }
 
     return {
@@ -208,12 +210,13 @@ export async function getStorefrontBySlug(slug: string): Promise<StorefrontDetai
       featured_until: data.featured_until ?? null,
       hall_name: data.halls?.name ?? PILOT_HALL.name,
       hall_slug: data.halls?.slug ?? PILOT_HALL.slug,
-      whatsapp_number: data.profiles?.whatsapp_number ?? '+233547226840',
+      whatsapp_number: data.profiles?.whatsapp_number ?? null,
       seller_display_name: data.profiles?.display_name ?? data.store_name,
       user_id: data.user_id,
     };
-  } catch {
-    return FALLBACK_STOREFRONTS[slug] ?? null;
+  } catch (err) {
+    logRepositoryError('getStorefrontBySlug', err);
+    return null;
   }
 }
 
@@ -297,7 +300,7 @@ export interface StorefrontDirectoryItem extends StorefrontSummary {
   store_description: string | null;
   operating_hours_note: string | null;
   primary_pickup_spot: string | null;
-  whatsapp_number: string;
+  whatsapp_number: string | null;
   active_listings_count: number;
 }
 
@@ -415,7 +418,8 @@ export async function getStorefrontDirectory(
         .limit(120);
 
       if (legacy.error || !legacy.data) {
-        return mapFallbackDirectoryItems(options);
+        logRepositoryError('getStorefrontDirectory', legacy.error ?? sellersQuery.error);
+        return [];
       }
       rawRows = legacy.data as unknown as DirectorySellerRow[];
     } else {
@@ -471,13 +475,14 @@ export async function getStorefrontDirectory(
       store_description: row.store_description ?? null,
       operating_hours_note: row.operating_hours_note ?? null,
       primary_pickup_spot: row.primary_pickup_spot ?? null,
-      whatsapp_number: whatsappMap.get(row.user_id) ?? '+233547226840',
+      whatsapp_number: whatsappMap.get(row.user_id) ?? null,
       active_listings_count: listingCountMap.get(row.id) ?? 0,
     }));
 
     return applyDirectoryFiltersAndSort(mapped, options);
-  } catch {
-    return mapFallbackDirectoryItems(options);
+  } catch (err) {
+    logRepositoryError('getStorefrontDirectory', err);
+    return [];
   }
 }
 
@@ -525,7 +530,8 @@ export async function getApprovedStorefronts(
     }
 
     if (error || !data) {
-      return mapFallbackStorefrontSummaries(hallSlug).slice(0, limit);
+      if (error) logRepositoryError('getApprovedStorefronts', error);
+      return [];
     }
 
     const rows = data as unknown as StorefrontSummaryJoinRow[];
@@ -543,7 +549,8 @@ export async function getApprovedStorefronts(
     }));
 
     return sortStorefrontSummaries(mapped);
-  } catch {
-    return mapFallbackStorefrontSummaries(hallSlug).slice(0, limit);
+  } catch (err) {
+    logRepositoryError('getApprovedStorefronts', err);
+    return [];
   }
 }

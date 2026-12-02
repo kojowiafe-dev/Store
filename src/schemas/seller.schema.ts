@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isAllowedListingImagePath } from '../lib/storage-url.ts';
 
 const stripHtml = (val: string) => val.replace(/<[^>]*>/g, '').trim();
 
@@ -13,8 +14,16 @@ export function normalizeGhanaWhatsapp(raw: string): string {
   return cleaned;
 }
 
+// Images render through next/image, which throws on hosts missing from
+// next.config.ts, so only accept absolute URLs on hosts we serve images from.
+const hostedImageUrl = z
+  .string()
+  .trim()
+  .url('Enter a valid image URL.')
+  .refine(isAllowedListingImagePath, 'Please upload the image instead of linking to it.');
+
 const optionalUrlOrNull = z
-  .union([z.string().trim().url('Enter a valid image URL.'), z.literal(''), z.null()])
+  .union([hostedImageUrl, z.literal(''), z.null()])
   .transform((val) => (val === '' ? null : val))
   .optional();
 
@@ -44,7 +53,7 @@ export const CreateSellerProfileSchema = z.object({
     .max(500, 'Description cannot exceed 500 characters.')
     .transform(stripHtml)
     .optional(),
-  storefront_image_url: z.string().url('Invalid image URL.').optional(),
+  storefront_image_url: hostedImageUrl.optional(),
 });
 
 export const StoreOperatingStatusSchema = z.enum(['OPEN_NOW', 'PRE_ORDER', 'CLOSED']);

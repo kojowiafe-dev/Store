@@ -6,6 +6,7 @@ import {
   PILOT_HALL,
 } from '@/lib/constants';
 import { resolveStorageImageUrl } from '@/lib/storage-url';
+import { logRepositoryError } from '@/lib/repository-errors';
 import { sanitizeSearchTerm } from '@/lib/utils';
 import type {
   PublicListingCardDTO,
@@ -169,7 +170,7 @@ function mapRowToCardDTO(item: ListingCardJoinRow): PublicListingCardDTO {
     seller_store_name: item.seller_profiles?.store_name ?? 'Student Store',
     storefront_slug: item.seller_profiles?.storefront_slug ?? 'store',
     hall_name: item.seller_profiles?.halls?.name ?? PILOT_HALL.name,
-    whatsapp_number: item.seller_profiles?.profiles?.whatsapp_number ?? '+233547226840',
+    whatsapp_number: item.seller_profiles?.profiles?.whatsapp_number ?? null,
     primary_image_path: primaryImage,
     created_at: item.created_at,
     store_status: item.seller_profiles?.store_status ?? 'OPEN_NOW',
@@ -505,7 +506,8 @@ export async function getMarketplaceListings(
     }
 
     if (error) {
-      return filterFallbackListings(params, page, limit);
+      logRepositoryError('getMarketplaceListings', error);
+      return emptyPage(page, limit);
     }
 
     const rows = (data ?? []) as unknown as ListingCardJoinRow[];
@@ -521,8 +523,9 @@ export async function getMarketplaceListings(
       limit,
       hasMore: offset + cards.length < total,
     };
-  } catch {
-    return filterFallbackListings(params, page, limit);
+  } catch (err) {
+    logRepositoryError('getMarketplaceListings', err);
+    return emptyPage(page, limit);
   }
 }
 
@@ -594,7 +597,8 @@ export async function getListingBySlug(slug: string): Promise<ListingDetailDTO |
     }
 
     if (error || !data) {
-      return FALLBACK_LISTINGS.find((item) => item.slug === slug) ?? null;
+      if (error) logRepositoryError('getListingBySlug', error);
+      return null;
     }
 
     const item = data as unknown as ListingDetailJoinRow;
@@ -614,8 +618,9 @@ export async function getListingBySlug(slug: string): Promise<ListingDetailDTO |
       expires_at: item.expires_at,
       images,
     };
-  } catch {
-    return FALLBACK_LISTINGS.find((item) => item.slug === slug) ?? null;
+  } catch (err) {
+    logRepositoryError('getListingBySlug', err);
+    return null;
   }
 }
 
@@ -658,14 +663,20 @@ export async function getListingsByStorefrontSlug(
     }
 
     if (error || !data) {
-      return FALLBACK_LISTINGS.filter((l) => l.storefront_slug === storefrontSlug);
+      if (error) logRepositoryError('getListingsByStorefrontSlug', error);
+      return [];
     }
 
     const rows = data as unknown as ListingCardJoinRow[];
     return rows.map(mapRowToCardDTO);
-  } catch {
-    return FALLBACK_LISTINGS.filter((l) => l.storefront_slug === storefrontSlug);
+  } catch (err) {
+    logRepositoryError('getListingsByStorefrontSlug', err);
+    return [];
   }
+}
+
+function emptyPage(page: number, limit: number): PaginatedResponse<PublicListingCardDTO> {
+  return { data: [], total: 0, page, limit, hasMore: false };
 }
 
 function filterFallbackListings(

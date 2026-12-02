@@ -72,10 +72,12 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
 
   const listings = await getListingsByStorefrontSlug(storefront_slug);
 
-  const directWhatsAppUrl = buildDirectStoreWhatsAppUrl({
-    whatsappNumber: storefront.whatsapp_number,
-    storeName: storefront.store_name,
-  });
+  const directWhatsAppUrl = storefront.whatsapp_number
+    ? buildDirectStoreWhatsAppUrl({
+        whatsappNumber: storefront.whatsapp_number,
+        storeName: storefront.store_name,
+      })
+    : null;
 
   return (
     <div className="space-y-7 animate-fade-up">
@@ -158,15 +160,17 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
               variant="secondary"
               className="flex-1 sm:flex-initial"
             />
-            <a
-              href={directWhatsAppUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-[#0F8A68] to-[#0B6E52] hover:from-[#0B6E52] hover:to-[#075E54] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97] shadow-xs"
-            >
-              <MessageCircle className="w-4 h-4" strokeWidth={1.85} />
-              <span>Message Store</span>
-            </a>
+            {directWhatsAppUrl && (
+              <a
+                href={directWhatsAppUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-[#0F8A68] to-[#0B6E52] hover:from-[#0B6E52] hover:to-[#075E54] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97] shadow-xs"
+              >
+                <MessageCircle className="w-4 h-4" strokeWidth={1.85} />
+                <span>Message Store</span>
+              </a>
+            )}
           </div>
         </div>
       </div>

@@ -257,10 +257,12 @@ export default async function StoresDirectoryPage({ searchParams }: StoresPagePr
                 : store.store_status === 'PRE_ORDER'
                   ? 'Pre-Order'
                   : 'Open Now';
-            const whatsappUrl = buildDirectStoreWhatsAppUrl({
-              whatsappNumber: store.whatsapp_number,
-              storeName: store.store_name,
-            });
+            const whatsappUrl = store.whatsapp_number
+              ? buildDirectStoreWhatsAppUrl({
+                  whatsappNumber: store.whatsapp_number,
+                  storeName: store.store_name,
+                })
+              : null;
 
             return (
               <article
@@ -371,15 +373,17 @@ export default async function StoresDirectoryPage({ searchParams }: StoresPagePr
                     <span>Visit Store</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </Link>
-                  <a
-                    href={whatsappUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold text-[#0F7A5A] bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200/80 transition-colors shrink-0"
-                  >
-                    <MessageCircle className="w-3.5 h-3.5" />
-                    <span>WhatsApp</span>
-                  </a>
+                  {whatsappUrl && (
+                    <a
+                      href={whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold text-[#0F7A5A] bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200/80 transition-colors shrink-0"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>WhatsApp</span>
+                    </a>
+                  )}
                 </div>
               </article>
             );

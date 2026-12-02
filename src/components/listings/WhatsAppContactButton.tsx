@@ -7,7 +7,8 @@ import { cn } from '@/lib/utils';
 
 interface WhatsAppContactButtonProps {
   listingId: string;
-  whatsappUrl: string;
+  /** Null when the seller has no reachable WhatsApp number. */
+  whatsappUrl: string | null;
   label?: string;
   className?: string;
   size?: 'sm' | 'md' | 'lg';
@@ -34,6 +35,25 @@ export function WhatsAppContactButton({
     lg: 'text-sm py-3.5 px-6 gap-2.5 rounded-full font-semibold shadow-sm',
   };
 
+  const iconClass = size === 'sm' ? 'w-3.5 h-3.5' : size === 'lg' ? 'w-4 h-4' : 'w-3.5 h-3.5';
+
+  if (!whatsappUrl) {
+    return (
+      <span
+        aria-disabled="true"
+        title="This seller's contact details are unavailable right now."
+        className={cn(
+          'inline-flex items-center justify-center font-semibold text-[#8A847A] bg-[#EFECE4] cursor-not-allowed',
+          sizeClasses[size],
+          className
+        )}
+      >
+        <MessageCircle className={iconClass} strokeWidth={1.85} />
+        <span>Contact unavailable</span>
+      </span>
+    );
+  }
+
   return (
     <a
       href={whatsappUrl}
@@ -46,10 +66,7 @@ export function WhatsAppContactButton({
         className
       )}
     >
-      <MessageCircle
-        className={size === 'sm' ? 'w-3.5 h-3.5' : size === 'lg' ? 'w-4 h-4' : 'w-3.5 h-3.5'}
-        strokeWidth={1.85}
-      />
+      <MessageCircle className={iconClass} strokeWidth={1.85} />
       <span>{label}</span>
     </a>
   );

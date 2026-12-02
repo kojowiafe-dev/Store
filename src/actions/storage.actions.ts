@@ -44,20 +44,8 @@ export async function uploadListingPhotos(
       };
     }
 
+    // The bucket itself is provisioned by the phase 5 storage migration.
     const db = await createServerDbClient();
-
-    // Ensure the public bucket exists when running with service role credentials
-    if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      const { data: buckets } = await db.storage.listBuckets();
-      const hasBucket = buckets?.some((b) => b.name === STORAGE_BUCKET_PRODUCT_IMAGES);
-      if (!hasBucket) {
-        await db.storage.createBucket(STORAGE_BUCKET_PRODUCT_IMAGES, {
-          public: true,
-          fileSizeLimit: MAX_PHOTO_SIZE_BYTES,
-          allowedMimeTypes: Array.from(ALLOWED_MIME_TYPES),
-        });
-      }
-    }
 
     const urls: string[] = [];
 

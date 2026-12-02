@@ -10,6 +10,7 @@ import {
   isSupabaseConfigured,
 } from '@/lib/constants';
 import { isAllowedListingImagePath } from '@/lib/storage-url';
+import { RATE_LIMITS, consumeRateLimit, getClientIp } from '@/lib/rate-limit';
 import { CreateListingSchema, type CreateListingInput } from '@/schemas/listing.schema';
 import type { ActionResult } from '@/types/api.types';
 
@@ -27,6 +28,8 @@ interface OwnedListingRow {
   seller_profiles: { user_id: string; storefront_slug: string } | null;
   categories: CategoryTiming | null;
 }
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function generateSlug(title: string): string {
   const base = title
@@ -130,6 +133,22 @@ export async function recordContactTap(
   try {
     if (!isSupabaseConfigured()) {
       return { success: true, data: { recorded: true } };
+    }
+
+    if (!UUID_PATTERN.test(listingId)) {
+      return { success: true, data: { recorded: false } };
+    }
+
+    // Public and unauthenticated: cap repeat taps so the counts stay meaningful
+    // and the events table can't be flooded through the service-role client.
+    const ip = await getClientIp();
+    const allowed = await consumeRateLimit(
+      'contact-tap',
+      `${ip}|${listingId}`,
+      RATE_LIMITS.contactTapPerListingPerIp
+    );
+    if (!allowed) {
+      return { success: true, data: { recorded: false } };
     }
 
     const db = await createServerDbClient();
