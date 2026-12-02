@@ -1,54 +1,68 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
 
 const STORAGE_KEY = 'campus-store:saved-ids';
 const SYNC_EVENT = 'campus-store:saved-updated';
 
-function readSavedIds(): string[] {
-  if (typeof window === 'undefined') return [];
+function readRaw(): string | null {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
+    return window.localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function parseIds(raw: string | null): string[] {
+  if (!raw) return [];
+  try {
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string') : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((id): id is string => typeof id === 'string')
+      : [];
   } catch {
     return [];
   }
 }
 
+function subscribe(onChange: () => void) {
+  window.addEventListener(SYNC_EVENT, onChange);
+  window.addEventListener('storage', onChange);
+  return () => {
+    window.removeEventListener(SYNC_EVENT, onChange);
+    window.removeEventListener('storage', onChange);
+  };
+}
+
+const noopSubscribe = () => () => {};
+
+/**
+ * Saved (bookmarked) listings kept in this browser's localStorage and synced
+ * across components and tabs. Server render and first client render see an
+ * empty list (hydrated = false), so markup always matches.
+ */
 export function useSavedListings() {
-  const [savedIds, setSavedIds] = useState<string[]>([]);
-  const [hydrated, setHydrated] = useState(false);
-
-  useEffect(() => {
-    setSavedIds(readSavedIds());
-    setHydrated(true);
-
-    const handleSync = () => {
-      setSavedIds(readSavedIds());
-    };
-
-    window.addEventListener(SYNC_EVENT, handleSync);
-    window.addEventListener('storage', handleSync);
-    return () => {
-      window.removeEventListener(SYNC_EVENT, handleSync);
-      window.removeEventListener('storage', handleSync);
-    };
-  }, []);
+  // The raw string is a stable snapshot, so React only re-renders on real changes.
+  const raw = useSyncExternalStore(subscribe, readRaw, () => null);
+  const hydrated = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false
+  );
+  const savedIds = useMemo(() => parseIds(raw), [raw]);
 
   const toggleSaved = useCallback((listingId: string) => {
-    const current = readSavedIds();
-    const exists = current.includes(listingId);
-    const next = exists ? current.filter((id) => id !== listingId) : [listingId, ...current];
+    const current = parseIds(readRaw());
+    const next = current.includes(listingId)
+      ? current.filter((id) => id !== listingId)
+      : [listingId, ...current];
 
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      window.dispatchEvent(new Event(SYNC_EVENT));
     } catch {
-      // Ignore storage quota errors
+      // Ignore storage quota / private-mode errors
     }
-    setSavedIds(next);
+    window.dispatchEvent(new Event(SYNC_EVENT));
   }, []);
 
   const isSaved = useCallback(
@@ -64,4 +78,3 @@ export function useSavedListings() {
     hydrated,
   };
 }
-

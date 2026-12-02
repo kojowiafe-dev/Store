@@ -14,8 +14,10 @@ import {
   type UpdateSellerProfileInput,
   type UpdateStoreStatusInput,
 } from '@/schemas/seller.schema';
+import { RATE_LIMITS, RATE_LIMIT_MESSAGE, consumeRateLimit } from '@/lib/rate-limit';
+import { getSiteUrl } from '@/lib/site-url';
 import type { ActionResult } from '@/types/api.types';
-import type { StoreOperatingStatus } from '@/types/database.types';
+import type { Database, StoreOperatingStatus } from '@/types/database.types';
 
 export async function createSellerProfile(
   rawInput: CreateSellerProfileInput
@@ -98,7 +100,7 @@ export async function createSellerProfile(
         storefront_slug: input.storefront_slug,
         store_description: input.store_description ?? null,
         storefront_image_url: input.storefront_image_url ?? null,
-        ug_student_verified: isUgStudentEmail(user.email),
+        ug_student_verified: false, // granted only via requestUgStudentVerification
         is_approved: true,
         approved_at: new Date().toISOString(),
       })
@@ -209,7 +211,7 @@ export async function updateSellerProfile(
 
     const nowIso = new Date().toISOString();
 
-    const sellerUpdatePayload: Record<string, unknown> = {
+    const sellerUpdatePayload: Database['public']['Tables']['seller_profiles']['Update'] = {
       updated_at: nowIso,
     };
 
@@ -257,7 +259,7 @@ export async function updateSellerProfile(
       }
     }
 
-    const profileUpdatePayload: Record<string, unknown> = {
+    const profileUpdatePayload: Database['public']['Tables']['profiles']['Update'] = {
       updated_at: nowIso,
     };
 
@@ -447,3 +449,82 @@ export async function updateStoreOperatingStatus(
   }
 }
 
+
+/**
+ * Emails a one-time sign-in link to the seller's @st.ug.edu.gh address. The
+ * UG Verified badge is granted only when that link comes back through
+ * /seller/verify-student/callback, which proves the seller controls the inbox.
+ */
+export async function requestUgStudentVerification(): Promise<ActionResult<{ sentTo: string }>> {
+  try {
+    if (!isSupabaseConfigured()) {
+      return {
+        success: false,
+        error: 'Student verification requires a configured Supabase connection.',
+      };
+    }
+
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user?.email) {
+      return { success: false, error: 'You must be signed in to verify your student email.' };
+    }
+
+    if (!isUgStudentEmail(user.email)) {
+      return {
+        success: false,
+        error: 'Only accounts registered with an @st.ug.edu.gh student email can be verified.',
+      };
+    }
+
+    const db = await createServerDbClient();
+    const { data: seller } = await db
+      .from('seller_profiles')
+      .select('id, ug_student_verified')
+      .eq('user_id', user.id)
+      .maybeSingle();
+
+    if (!seller) {
+      return { success: false, error: 'Set up your storefront before verifying your email.' };
+    }
+    if (seller.ug_student_verified) {
+      return { success: false, error: 'Your storefront is already UG verified.' };
+    }
+
+    const allowed = await consumeRateLimit(
+      'ug-verification-user',
+      user.id,
+      RATE_LIMITS.ugVerificationPerUser
+    );
+    if (!allowed) {
+      return { success: false, error: RATE_LIMIT_MESSAGE };
+    }
+
+    const siteUrl = await getSiteUrl();
+    const { error: otpError } = await supabase.auth.signInWithOtp({
+      email: user.email,
+      options: {
+        shouldCreateUser: false,
+        emailRedirectTo: `${siteUrl}/seller/verify-student/callback`,
+      },
+    });
+
+    if (otpError) {
+      return {
+        success: false,
+        error: getErrorMessage(otpError, 'Could not send the verification email right now.'),
+      };
+    }
+
+    return { success: true, data: { sentTo: user.email } };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: getErrorMessage(err, 'Could not send the verification email right now.'),
+    };
+  }
+}

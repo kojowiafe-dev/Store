@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from '@/lib/admin-session';
 import type { Database } from '@/types/database.types';
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   let response = NextResponse.next({
     request: {
       headers: request.headers,
@@ -90,6 +90,7 @@ export async function middleware(request: NextRequest) {
     !pathname.startsWith('/seller/login') &&
     !pathname.startsWith('/seller/register') &&
     !pathname.startsWith('/seller/reset-password') &&
+    !pathname.startsWith('/seller/verify-student/callback') &&
     !pathname.startsWith('/seller/promote')
   ) {
     if (!user) {

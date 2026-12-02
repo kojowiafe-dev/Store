@@ -225,3 +225,27 @@ test('purgeExpiredDemoStorefronts removes only trashed stores past scheduled_pur
   // Clean up test fixture
   state.sellers = state.sellers.filter((s) => s.id !== 'temp-recoverable-store');
 });
+
+test('admin session tokens cannot be minted or verified with the default secret in production', async () => {
+  const env = process.env as Record<string, string | undefined>;
+  const saved = {
+    NODE_ENV: env.NODE_ENV,
+    ADMIN_SESSION_SECRET: env.ADMIN_SESSION_SECRET,
+    SUPABASE_SERVICE_ROLE_KEY: env.SUPABASE_SERVICE_ROLE_KEY,
+  };
+  try {
+    delete env.ADMIN_SESSION_SECRET;
+    delete env.SUPABASE_SERVICE_ROLE_KEY;
+    env.NODE_ENV = 'development';
+    const devToken = await createAdminSessionToken('admin@campusstore.ug');
+
+    env.NODE_ENV = 'production';
+    assert.strictEqual(await verifyAdminSessionToken(devToken), null);
+    await assert.rejects(() => createAdminSessionToken('admin@campusstore.ug'));
+  } finally {
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete env[key];
+      else env[key] = value;
+    }
+  }
+});

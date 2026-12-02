@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { formatPrice } from '../src/lib/utils.ts';
 import { isFeaturedActive, isUgStudentEmail } from '../src/lib/constants.ts';
 import { validateCronAuthorization } from '../src/lib/cron-auth.ts';
-import { resolveStorageImageUrl } from '../src/lib/storage-url.ts';
+import { isAllowedListingImagePath, resolveStorageImageUrl } from '../src/lib/storage-url.ts';
 
 test('formatPrice formats null and undefined gracefully', () => {
   assert.strictEqual(formatPrice(null, 'GHS', false), 'Contact for Price');
@@ -107,3 +107,20 @@ test('resolveStorageImageUrl normalizes full URLs, relative storage paths, and e
   assert.strictEqual(resolveStorageImageUrl('user-123/item.jpg', ''), null);
 });
 
+
+test('isAllowedListingImagePath only accepts our storage, relative paths, and seed CDN', () => {
+  const base = 'https://abc.supabase.co';
+  assert.ok(isAllowedListingImagePath('user-id/123-abc.jpg', base));
+  assert.ok(
+    isAllowedListingImagePath(`${base}/storage/v1/object/public/product-images/u/1.jpg`, base)
+  );
+  assert.ok(isAllowedListingImagePath('https://images.unsplash.com/photo-1?w=800', base));
+
+  assert.ok(!isAllowedListingImagePath('https://evil.example.com/tracker.png', base));
+  assert.ok(!isAllowedListingImagePath('https://other.supabase.co/storage/v1/object/public/x.jpg', base));
+  assert.ok(!isAllowedListingImagePath(`${base}/rest/v1/profiles`, base));
+  assert.ok(!isAllowedListingImagePath('javascript:alert(1)', base));
+  assert.ok(!isAllowedListingImagePath('../../etc/passwd', base));
+  assert.ok(!isAllowedListingImagePath('/absolute.png', base));
+  assert.ok(!isAllowedListingImagePath('', base));
+});

@@ -16,16 +16,24 @@ import {
 import { createClient, createServerDbClient } from '@/lib/supabase/server';
 import { ensureSellerProfileForAuthUser } from '@/actions/auth.actions';
 import { getActiveHalls } from '@/repositories/hall.repository';
-import { PILOT_HALL, isSupabaseConfigured } from '@/lib/constants';
+import {
+  PILOT_HALL,
+  isSupabaseConfigured,
+  isUgStudentEmail,
+} from '@/lib/constants';
 import { buildAdminAdWhatsAppUrl } from '@/lib/whatsapp';
 import { CompleteStorefrontSetup } from '@/components/seller/CompleteStorefrontSetup';
 import { SellerListingItem } from '@/components/seller/SellerListingItem';
 import { SignOutButton } from '@/components/seller/SignOutButton';
 import { StoreQRCodeModal } from '@/components/seller/StoreQRCodeModal';
 import { StoreStatusQuickBar } from '@/components/seller/StoreStatusQuickBar';
+import { VerifyUgEmailCard } from '@/components/seller/VerifyUgEmailCard';
 import { UgVerifiedBadge } from '@/components/ui/StoreTrustBadges';
 import { ShareButton } from '@/components/ui/ShareButton';
-import type { ListingAvailabilityStatus, StoreOperatingStatus } from '@/types/database.types';
+import type {
+  ListingAvailabilityStatus,
+  StoreOperatingStatus,
+} from '@/types/database.types';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,7 +65,46 @@ interface DashboardSeller {
   halls: { name: string } | null;
 }
 
-export default async function SellerDashboardPage() {
+/** Sample listings shown when Supabase isn't configured (local preview). */
+function buildDemoListings(now = Date.now()): DashboardListing[] {
+  return [
+    {
+      id: 'cccccccc-0000-0000-0000-000000000001',
+      slug: 'hot-jollof-chicken-shito-8f1',
+      title: 'Hot Jollof Rice with Grilled Chicken & Shito',
+      price: 35.0,
+      currency: 'GHS',
+      price_negotiable: false,
+      availability_status: 'AVAILABLE',
+      confirm_before: new Date(now + 10 * 3600 * 1000).toISOString(),
+      expires_at: new Date(now + 12 * 3600 * 1000).toISOString(),
+      created_at: new Date(now - 3600 * 1000).toISOString(),
+    },
+    {
+      id: 'cccccccc-0000-0000-0000-000000000002',
+      slug: 'fried-plantain-beans-redred-a4c',
+      title: 'Red Red (Beans Stew with Fried Sweet Plantain & Gari)',
+      price: 25.0,
+      currency: 'GHS',
+      price_negotiable: false,
+      availability_status: 'NEEDS_CONFIRMATION',
+      confirm_before: new Date(now - 10 * 60 * 1000).toISOString(),
+      expires_at: new Date(now + 2 * 3600 * 1000).toISOString(),
+      created_at: new Date(now - 10 * 3600 * 1000).toISOString(),
+    },
+  ];
+}
+
+export default async function SellerDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ ug_verification?: string }>;
+}) {
+  const { ug_verification } = await searchParams;
+  const ugVerificationResult =
+    ug_verification === 'success' || ug_verification === 'failed'
+      ? ug_verification
+      : undefined;
   let seller: DashboardSeller | null = null;
   let listings: DashboardListing[] = [];
   let whatsappTaps = 0;
@@ -88,25 +135,30 @@ export default async function SellerDashboardPage() {
         .order('created_at', { ascending: false });
 
       type RawDashboardRow = Omit<DashboardListing, 'primary_image_path'> & {
-        listing_images?: Array<{ storage_path: string; is_primary: boolean }> | null;
+        listing_images?: Array<{
+          storage_path: string;
+          is_primary: boolean;
+        }> | null;
       };
 
-      listings = ((listingData ?? []) as unknown as RawDashboardRow[]).map((row) => ({
-        id: row.id,
-        slug: row.slug,
-        title: row.title,
-        price: row.price,
-        currency: row.currency,
-        price_negotiable: row.price_negotiable,
-        availability_status: row.availability_status,
-        confirm_before: row.confirm_before,
-        expires_at: row.expires_at,
-        created_at: row.created_at,
-        primary_image_path:
-          row.listing_images?.find((img) => img.is_primary)?.storage_path ??
-          row.listing_images?.[0]?.storage_path ??
-          null,
-      }));
+      listings = ((listingData ?? []) as unknown as RawDashboardRow[]).map(
+        (row) => ({
+          id: row.id,
+          slug: row.slug,
+          title: row.title,
+          price: row.price,
+          currency: row.currency,
+          price_negotiable: row.price_negotiable,
+          availability_status: row.availability_status,
+          confirm_before: row.confirm_before,
+          expires_at: row.expires_at,
+          created_at: row.created_at,
+          primary_image_path:
+            row.listing_images?.find((img) => img.is_primary)?.storage_path ??
+            row.listing_images?.[0]?.storage_path ??
+            null,
+        })
+      );
 
       if (listings.length > 0) {
         const listingIds = listings.map((l) => l.id);
@@ -134,32 +186,7 @@ export default async function SellerDashboardPage() {
       halls: { name: PILOT_HALL.name },
     };
 
-    listings = [
-      {
-        id: 'cccccccc-0000-0000-0000-000000000001',
-        slug: 'hot-jollof-chicken-shito-8f1',
-        title: 'Hot Jollof Rice with Grilled Chicken & Shito',
-        price: 35.0,
-        currency: 'GHS',
-        price_negotiable: false,
-        availability_status: 'AVAILABLE',
-        confirm_before: new Date(Date.now() + 10 * 3600 * 1000).toISOString(),
-        expires_at: new Date(Date.now() + 12 * 3600 * 1000).toISOString(),
-        created_at: new Date(Date.now() - 3600 * 1000).toISOString(),
-      },
-      {
-        id: 'cccccccc-0000-0000-0000-000000000002',
-        slug: 'fried-plantain-beans-redred-a4c',
-        title: 'Red Red (Beans Stew with Fried Sweet Plantain & Gari)',
-        price: 25.0,
-        currency: 'GHS',
-        price_negotiable: false,
-        availability_status: 'NEEDS_CONFIRMATION',
-        confirm_before: new Date(Date.now() - 10 * 60 * 1000).toISOString(),
-        expires_at: new Date(Date.now() + 2 * 3600 * 1000).toISOString(),
-        created_at: new Date(Date.now() - 10 * 3600 * 1000).toISOString(),
-      },
-    ];
+    listings = buildDemoListings();
   }
 
   if (!seller) {
@@ -168,7 +195,9 @@ export default async function SellerDashboardPage() {
   }
 
   const hallName = seller.halls?.name ?? PILOT_HALL.name;
-  const activeCount = listings.filter((l) => l.availability_status === 'AVAILABLE').length;
+  const activeCount = listings.filter(
+    (l) => l.availability_status === 'AVAILABLE'
+  ).length;
   const needsConfirmCount = listings.filter(
     (l) => l.availability_status === 'NEEDS_CONFIRMATION'
   ).length;
@@ -186,14 +215,18 @@ export default async function SellerDashboardPage() {
               Storefront Temporarily Deleted
             </p>
             <p className="leading-relaxed">
-              Your storefront is currently hidden and scheduled for permanent removal on{' '}
+              Your storefront is currently hidden and scheduled for permanent
+              removal on{' '}
               <strong>
                 {seller.scheduled_purge_at
-                  ? new Date(seller.scheduled_purge_at).toLocaleDateString('en-GH', {
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                    })
+                  ? new Date(seller.scheduled_purge_at).toLocaleDateString(
+                      'en-GH',
+                      {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric',
+                      }
+                    )
                   : 'in 10 days'}
               </strong>
               . Message the Campus Store Admin if you would like it restored.
@@ -210,6 +243,24 @@ export default async function SellerDashboardPage() {
           </a>
         </div>
       )}
+
+      {ugVerificationResult === 'success' && seller.ug_student_verified && (
+        <div
+          role="status"
+          className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-xs text-emerald-900"
+        >
+          <p className="font-semibold text-sm">
+            You&apos;re UG Student Verified 🎓
+          </p>
+          <p>Your badge now shows on your storefront and listings.</p>
+        </div>
+      )}
+
+      {!seller.ug_student_verified &&
+        userEmail &&
+        isUgStudentEmail(userEmail) && (
+          <VerifyUgEmailCard email={userEmail} result={ugVerificationResult} />
+        )}
 
       {/* Seller Header */}
       <div className="surface-card p-5 sm:p-6">
@@ -231,7 +282,10 @@ export default async function SellerDashboardPage() {
                 </span>
               )}
               {seller.ug_student_verified && (
-                <UgVerifiedBadge ugStudentVerified hallApproved={seller.is_approved} />
+                <UgVerifiedBadge
+                  ugStudentVerified
+                  hallApproved={seller.is_approved}
+                />
               )}
             </div>
 
@@ -302,18 +356,28 @@ export default async function SellerDashboardPage() {
       {/* Quick Seller Insights */}
       <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
         <div className="surface-card p-3.5 sm:p-4 hover:-translate-y-0.5 transition-transform duration-200">
-          <p className="text-[11px] text-neutral-400 font-medium">Active Items</p>
-          <p className="font-display text-xl sm:text-2xl font-bold text-neutral-900 mt-0.5 tabular-nums">{activeCount}</p>
+          <p className="text-[11px] text-neutral-400 font-medium">
+            Active Items
+          </p>
+          <p className="font-display text-xl sm:text-2xl font-bold text-neutral-900 mt-0.5 tabular-nums">
+            {activeCount}
+          </p>
         </div>
         <div className="surface-card p-3.5 sm:p-4 hover:-translate-y-0.5 transition-transform duration-200">
-          <p className="text-[11px] text-neutral-400 font-medium">Needs Stock Check</p>
+          <p className="text-[11px] text-neutral-400 font-medium">
+            Needs Stock Check
+          </p>
           <p className="font-display text-xl sm:text-2xl font-bold text-amber-600 mt-0.5 tabular-nums">
             {needsConfirmCount}
           </p>
         </div>
         <div className="surface-card p-3.5 sm:p-4 hover:-translate-y-0.5 transition-transform duration-200">
-          <p className="text-[11px] text-neutral-400 font-medium">WhatsApp Taps</p>
-          <p className="font-display text-xl sm:text-2xl font-bold text-emerald-700 mt-0.5 tabular-nums">{whatsappTaps}</p>
+          <p className="text-[11px] text-neutral-400 font-medium">
+            WhatsApp Taps
+          </p>
+          <p className="font-display text-xl sm:text-2xl font-bold text-emerald-700 mt-0.5 tabular-nums">
+            {whatsappTaps}
+          </p>
         </div>
       </div>
 
@@ -328,7 +392,8 @@ export default async function SellerDashboardPage() {
             Boost Your Storefront &amp; Products in {hallName}
           </h2>
           <p className="text-xs text-neutral-200/90 font-normal leading-relaxed">
-            Pin your listings to the top of the homepage or feature {seller.store_name} first in the Hall Stores bar.
+            Pin your listings to the top of the homepage or feature{' '}
+            {seller.store_name} first in the Hall Stores bar.
           </p>
         </div>
 
@@ -356,8 +421,15 @@ export default async function SellerDashboardPage() {
       <div className="p-3.5 bg-neutral-50/80 border border-neutral-200/80 rounded-xl text-xs text-neutral-600 flex items-start gap-2.5 font-normal leading-relaxed">
         <Clock className="w-4 h-4 text-ug-navy shrink-0 mt-0.5" />
         <p>
-          <span className="font-medium text-neutral-800">Availability Rule: </span>
-          Listings automatically expire based on category duration. When an item asks for confirmation, tap <span className="font-medium text-neutral-900">&ldquo;Confirm Stock&rdquo;</span> to refresh its timer and keep it visible in {hallName}.
+          <span className="font-medium text-neutral-800">
+            Availability Rule:{' '}
+          </span>
+          Listings automatically expire based on category duration. When an item
+          asks for confirmation, tap{' '}
+          <span className="font-medium text-neutral-900">
+            &ldquo;Confirm Stock&rdquo;
+          </span>{' '}
+          to refresh its timer and keep it visible in {hallName}.
         </p>
       </div>
 
@@ -371,10 +443,16 @@ export default async function SellerDashboardPage() {
 
         {listings.length === 0 ? (
           <div className="bg-white border border-neutral-200/80 rounded-2xl p-8 text-center flex flex-col items-center shadow-2xs">
-            <Store className="w-9 h-9 text-neutral-300 mb-2.5" strokeWidth={1.5} />
-            <h3 className="text-sm font-medium text-neutral-800 mb-1">No Listings Yet</h3>
+            <Store
+              className="w-9 h-9 text-neutral-300 mb-2.5"
+              strokeWidth={1.5}
+            />
+            <h3 className="text-sm font-medium text-neutral-800 mb-1">
+              No Listings Yet
+            </h3>
             <p className="text-xs text-neutral-400 max-w-xs mb-4 font-normal">
-              Publish your first product to start receiving WhatsApp enquiries from fellow students.
+              Publish your first product to start receiving WhatsApp enquiries
+              from fellow students.
             </p>
             <Link
               href="/seller/listings/new"

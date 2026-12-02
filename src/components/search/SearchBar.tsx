@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { Search, X } from 'lucide-react';
 
@@ -18,10 +18,13 @@ export function SearchBar({
   const searchParams = useSearchParams();
   const initialQuery = searchParams.get('q') ?? '';
   const [query, setQuery] = useState(initialQuery);
+  const [syncedQuery, setSyncedQuery] = useState(initialQuery);
 
-  useEffect(() => {
-    setQuery(searchParams.get('q') ?? '');
-  }, [searchParams]);
+  // Keep the input in sync when the URL's ?q= changes (e.g. back/forward navigation).
+  if (initialQuery !== syncedQuery) {
+    setSyncedQuery(initialQuery);
+    setQuery(initialQuery);
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

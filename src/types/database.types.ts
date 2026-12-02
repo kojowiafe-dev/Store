@@ -559,6 +559,12 @@ export interface Database {
           },
         ];
       };
+      rate_limit_hits: {
+        Row: { key: string; window_start: string; hits: number };
+        Insert: { key: string; window_start?: string; hits?: number };
+        Update: { key?: string; window_start?: string; hits?: number };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -567,6 +573,14 @@ export interface Database {
       process_listing_expiry_transitions: {
         Args: Record<PropertyKey, never>;
         Returns: Json;
+      };
+      consume_rate_limit: {
+        Args: { p_key: string; p_limit: number; p_window_seconds: number };
+        Returns: boolean;
+      };
+      purge_stale_rate_limits: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
       };
     };
     Enums: {

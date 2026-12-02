@@ -232,6 +232,11 @@ export async function executeListingExpirySweep(): Promise<ExpirySweepResult> {
   }
 
   const adminClient = createAdminClient();
+  // Best-effort housekeeping; ignored if the phase 8 migration isn't applied yet.
+  await adminClient.rpc('purge_stale_rate_limits').then(
+    () => undefined,
+    () => undefined
+  );
   const { data, error } = await adminClient.rpc('process_listing_expiry_transitions');
 
   if (!error && data && typeof data === 'object' && !Array.isArray(data)) {

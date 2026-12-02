@@ -2,6 +2,7 @@
 
 import { createClient, createServerDbClient } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/constants';
+import { RATE_LIMITS, consumeRateLimits, getClientIp } from '@/lib/rate-limit';
 import { SubmitReportSchema, type SubmitReportInput } from '@/schemas/report.schema';
 import type { ActionResult } from '@/types/api.types';
 
@@ -23,6 +24,23 @@ export async function submitReport(
     }
 
     const input = parseResult.data;
+
+    const ip = await getClientIp();
+    const allowed = await consumeRateLimits([
+      { action: 'report-ip', identifier: ip, rule: RATE_LIMITS.reportPerIp },
+      {
+        action: 'report-listing-ip',
+        identifier: `${ip}|${input.listing_id}`,
+        rule: RATE_LIMITS.reportPerListingPerIp,
+      },
+    ]);
+    if (!allowed) {
+      return {
+        success: false,
+        error: 'You have already reported this recently. Our team will review it shortly.',
+      };
+    }
+
     const supabase = await createClient();
 
     // Check optional reporter session

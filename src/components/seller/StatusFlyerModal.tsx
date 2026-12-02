@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { Sparkles, X, Download, Share2, Loader2 } from 'lucide-react';
 import { PILOT_HALL, PLATFORM_NAME } from '@/lib/constants';
 import { formatPrice } from '@/lib/utils';
@@ -302,11 +302,10 @@ export function StatusFlyerModal({
     }
   }, [listing, storeName, storefrontSlug, hallName, pickupSpot, toast]);
 
-  useEffect(() => {
-    if (open) {
-      renderFlyer();
-    }
-  }, [open, renderFlyer]);
+  const openFlyer = () => {
+    setOpen(true);
+    void renderFlyer();
+  };
 
   const handleDownload = () => {
     if (!previewUrl) return;
@@ -357,7 +356,7 @@ export function StatusFlyerModal({
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={openFlyer}
         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200/70 transition-colors cursor-pointer"
         title="Generate a 9:16 WhatsApp Status flyer"
       >
