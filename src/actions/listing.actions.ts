@@ -21,6 +21,7 @@ interface OwnedListingRow {
   id: string;
   slug: string;
   expires_at: string | null;
+  deleted_at: string | null;
   seller_profiles: { user_id: string; storefront_slug: string } | null;
   categories: CategoryTiming | null;
 }
@@ -81,6 +82,7 @@ async function getAuthenticatedOwnedListing(listingId: string): Promise<
       id,
       slug,
       expires_at,
+      deleted_at,
       seller_profiles!inner(user_id, storefront_slug),
       categories(default_expiry_hours, default_confirm_lead_hours)
     `
@@ -95,6 +97,14 @@ async function getAuthenticatedOwnedListing(listingId: string): Promise<
   const typedListing = listing as unknown as OwnedListingRow;
   if (typedListing.seller_profiles?.user_id !== user.id) {
     return { ok: false, error: 'You are not authorized to update this listing.' };
+  }
+
+  // Deleted listings (including admin takedowns) must not be revived by the seller.
+  if (typedListing.deleted_at) {
+    return {
+      ok: false,
+      error: 'This listing has been removed and can no longer be changed.',
+    };
   }
 
   return { ok: true, supabase: db, userId: user.id, listing: typedListing };
@@ -165,6 +175,21 @@ export async function createListing(
 
     if (!seller.is_approved) {
       return { success: false, error: 'Your seller account is awaiting administrator approval.' };
+    }
+
+    // Storefronts in the admin trash cannot publish new listings.
+    // (Ignore errors so older schemas without seller_profiles.deleted_at keep working.)
+    const { data: trashState } = await db
+      .from('seller_profiles')
+      .select('deleted_at')
+      .eq('id', seller.id)
+      .maybeSingle();
+
+    if (trashState?.deleted_at) {
+      return {
+        success: false,
+        error: 'Your storefront has been suspended by an administrator. Contact support to restore it.',
+      };
     }
 
     const { data: category } = await db

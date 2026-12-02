@@ -59,12 +59,15 @@ export function verifyInterimAdminCredentials(
   );
 }
 
-function getAdminSessionSecret(): string {
-  return (
+function getAdminSessionSecret(): string | null {
+  const configured =
     process.env.ADMIN_SESSION_SECRET?.trim() ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
-    DEFAULT_SESSION_SECRET
-  );
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (configured) return configured;
+  // Never fall back to the publicly known default secret in production:
+  // anyone could forge a Super Admin session cookie with it.
+  if (process.env.NODE_ENV === 'production') return null;
+  return DEFAULT_SESSION_SECRET;
 }
 
 function bytesToBase64Url(bytes: Uint8Array): string {
@@ -88,10 +91,14 @@ function base64UrlToBytes(input: string): Uint8Array {
 }
 
 async function signValue(payloadSegment: string): Promise<string> {
+  const secret = getAdminSessionSecret();
+  if (!secret) {
+    throw new Error('ADMIN_SESSION_SECRET is not configured in production.');
+  }
   const encoder = new TextEncoder();
   const key = await crypto.subtle.importKey(
     'raw',
-    encoder.encode(getAdminSessionSecret()),
+    encoder.encode(secret),
     { name: 'HMAC', hash: 'SHA-256' },
     false,
     ['sign']

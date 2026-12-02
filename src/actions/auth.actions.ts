@@ -308,13 +308,18 @@ async function findAuthUserByEmail(
   email: string
 ) {
   const target = email.trim().toLowerCase();
-  const { data, error } = await adminClient.auth.admin.listUsers({
-    page: 1,
-    perPage: 1000,
-  });
+  const perPage = 1000;
 
-  if (error || !data?.users) return null;
-  return data.users.find((u) => u.email?.toLowerCase() === target) ?? null;
+  for (let page = 1; page <= 50; page += 1) {
+    const { data, error } = await adminClient.auth.admin.listUsers({ page, perPage });
+    if (error || !data?.users?.length) return null;
+
+    const found = data.users.find((u) => u.email?.toLowerCase() === target);
+    if (found) return found;
+    if (data.users.length < perPage) return null;
+  }
+
+  return null;
 }
 
 export async function ensureSellerProfileForAuthUser(authUser: {
@@ -552,19 +557,20 @@ export async function registerSellerAccount(
         };
       }
 
-      const { error: updateAuthError } =
-        await adminClient.auth.admin.updateUserById(existingUser.id, {
-          password,
-          email_confirm: true,
-          user_metadata: {
-            display_name: storeName,
-            whatsapp_number: normalizedWhatsapp,
-            hall_id: rawInput.hallId?.trim() || PILOT_HALL.id,
-          },
-        });
+      // Never overwrite an existing account's password here: that would let anyone
+      // take over an account (including admin accounts without a storefront) just
+      // by "registering" with its email. Require proof of ownership instead.
+      const ownershipCheck = await (await createClient()).auth.signInWithPassword({
+        email,
+        password,
+      });
 
-      if (updateAuthError) {
-        return { success: false, error: updateAuthError.message };
+      if (ownershipCheck.error || ownershipCheck.data.user?.id !== existingUser.id) {
+        return {
+          success: false,
+          error:
+            'An account with this email already exists. Please sign in (or reset your password) to finish setting up your storefront.',
+        };
       }
 
       userId = existingUser.id;

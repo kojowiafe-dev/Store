@@ -18,6 +18,7 @@ import {
   requestPasswordReset,
 } from '@/actions/auth.actions';
 import { getErrorMessage } from '@/lib/constants';
+import { getSafeRedirectPath } from '@/lib/utils';
 import { AuthSplitShell } from '@/components/auth/AuthSplitShell';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { useToast } from '@/components/ui/Toast';
@@ -110,7 +111,7 @@ function LoginForm() {
       }
 
       toast.success('Signed in successfully!');
-      router.push(next.startsWith('/') ? next : result.data.redirectTo);
+      router.push(getSafeRedirectPath(next, result.data.redirectTo));
       router.refresh();
     } catch (err: unknown) {
       const msg = getErrorMessage(err, 'An unexpected error occurred.');

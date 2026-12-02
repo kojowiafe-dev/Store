@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { loginAdminAccount } from '@/actions/auth.actions';
 import { getErrorMessage } from '@/lib/constants';
+import { getSafeRedirectPath } from '@/lib/utils';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { useToast } from '@/components/ui/Toast';
 
@@ -50,7 +51,7 @@ function AdminLoginForm() {
       }
 
       toast.success('Welcome to the Admin Console.');
-      router.push(next.startsWith('/admin') ? next : result.data.redirectTo);
+      router.push(getSafeRedirectPath(next, result.data.redirectTo, '/admin'));
       router.refresh();
     } catch (err: unknown) {
       const msg = getErrorMessage(err, 'Unable to sign in to the Admin Console.');
