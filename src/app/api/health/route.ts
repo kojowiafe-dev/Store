@@ -4,13 +4,19 @@ import { isSupabaseConfigured } from '@/lib/constants';
 
 export const dynamic = 'force-dynamic';
 
+// Vercel sets VERCEL_GIT_COMMIT_SHA on every deployment; locally it is unset.
+const DEPLOYED_VERSION = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'local';
+
 /**
  * Health check for an external uptime monitor (UptimeRobot, Better Stack, ...).
  *
  * Returns 200 when the app can reach the database, 503 when it can't, so the
  * monitor alerts on a real outage, not just on "the server answers HTTP".
- * Public, so it reveals nothing beyond up/down and latency: the real error
- * goes to the server log.
+ * Public, so it reveals nothing beyond up/down, latency and the deployed
+ * commit: the real error goes to the server log.
+ *
+ * `version` is the short git commit this deployment was built from, so you can
+ * check what is live: if it doesn't match `git log -1`, the deploy didn't happen.
  */
 export async function GET() {
   const startedAt = Date.now();
@@ -42,7 +48,7 @@ export async function GET() {
 
 function respond(status: number, body: Record<string, unknown>) {
   return NextResponse.json(
-    { ...body, checkedAt: new Date().toISOString() },
+    { ...body, version: DEPLOYED_VERSION, checkedAt: new Date().toISOString() },
     { status, headers: { 'Cache-Control': 'no-store' } }
   );
 }

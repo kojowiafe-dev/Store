@@ -38,3 +38,14 @@ jobs:
         NEXT_PUBLIC_SUPABASE_ANON_KEY: "placeholder-anon-key"
         NEXT_PUBLIC_DEFAULT_HALL_SLUG: "commonwealth"
 
+  # Runs the privilege-guard attacks against a throwaway Postgres in Docker.
+  # These guard triggers are the main thing stopping a seller from editing
+  # privileged columns through the REST API, so a regression must fail CI.
+  db-guards:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Run privilege guard tests
+      run: npm run test:db

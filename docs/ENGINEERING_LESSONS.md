@@ -626,6 +626,38 @@ color that has no token, add a token.
 
 ---
 
+## 18. Observability: find out before your users tell you
+
+**Concept.** *Observability* means being able to tell what your running
+system is doing from the outside. Its three everyday questions are:
+
+1. **Is it up?** An uptime monitor calls `/api/health` every few minutes from
+   outside, and alerts you if the call fails. It has to be external, because
+   a dead server can't report that it's dead.
+2. **Is it broken?** Unhandled server errors go to the alert webhook through
+   Next's `onRequestError` hook (`src/instrumentation.ts`).
+3. **Is it slow, and is anyone using it?** Vercel Speed Insights measures
+   real visitors' page speed (Core Web Vitals). Vercel Web Analytics counts
+   visits and top pages without cookies.
+
+**What happened.** A commit was pushed, CI went green, and production still
+served the previous version: Vercel never started the deploy. Nothing
+noticed, because "CI passed" and "it's live" are different facts.
+`/api/health` now returns `version` (the deployed commit), so checking takes
+one request: compare it with `git log -1`.
+
+**Design rules we followed:**
+
+- **Alert on symptoms people feel, and keep alerts rare.** Each distinct
+  error alerts once per 15 minutes (`createErrorThrottle`). Fifty identical
+  alerts teach you to mute the channel, and a muted channel is no alerting.
+- **Never leak secrets into alerts.** Alerts carry the path, not headers
+  (cookies) or the query string (reset tokens).
+- **Reporting must never cause a second failure.** Every alert path catches
+  its own errors and times out.
+
+---
+
 *Written December 2026 alongside the backend hardening work. See
 [RECOMMENDED_READING.md](./RECOMMENDED_READING.md) for books that go deeper
 on each topic.*

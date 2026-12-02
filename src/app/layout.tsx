@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import { Plus_Jakarta_Sans, Bricolage_Grotesque, Instrument_Serif } from 'next/font/google';
 import { Store, Plus, Megaphone, ShieldCheck } from 'lucide-react';
+import { Analytics } from '@vercel/analytics/next';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 import { MobileBottomNav } from '@/components/navigation/MobileBottomNav';
 import { ToastProvider } from '@/components/ui/Toast';
 import { getCurrentViewer } from '@/lib/viewer';
@@ -234,6 +236,10 @@ export default async function RootLayout({
           {/* Dedicated Mobile Bottom Bar */}
           <MobileBottomNav isAuthenticated={viewer.isAuthenticated} />
         </ToastProvider>
+
+        {/* Visits and real-user page speed. Both only report on Vercel, once enabled in its dashboard. */}
+        <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );

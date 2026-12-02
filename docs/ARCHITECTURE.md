@@ -302,6 +302,18 @@ campaigns and purges storefronts whose 30-day trash window has passed.
 - **Write the "done" marker last.** A campaign is marked `active` only *after* its listing or store has been featured; if the run dies in between, the campaign is still `scheduled` and the next run retries it.
 - **Failures are logged, never swallowed:** search logs for `[cron-expiry]`. A logged `rpc:process_listing_expiry_transitions` failure means the database function is missing and the slower in-app fallback ran instead.
 
+**Monitoring:**
+
+| Question | Tool | Where |
+| --- | --- | --- |
+| Is it up? | External uptime monitor hitting `/api/health` (200 = OK, 503 = database unreachable) | UptimeRobot / Better Stack |
+| Which commit is live? | `version` field of `/api/health` | `src/app/api/health/route.ts` |
+| Is it throwing errors? | `onRequestError` → `sendAlert` webhook, throttled per error | `src/instrumentation.ts`, `src/lib/error-alerts.ts` |
+| Did the nightly sweep fail? | `sendAlert` from the cron route | `src/lib/cron-route.ts` |
+| Is it fast for real users? | Vercel Speed Insights (Core Web Vitals) | `src/app/layout.tsx` |
+| Who visits what? | Vercel Web Analytics (cookieless) | `src/app/layout.tsx` |
+| Slow queries? | Supabase dashboard → Query Performance | Supabase |
+
 ---
 
 ### 4.4 Buyer Contact Initiation Flow

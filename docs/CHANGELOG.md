@@ -7,6 +7,20 @@
 
 ---
 
+## December 2026 — Monitoring and test coverage
+
+- **Server error alerts:** `src/instrumentation.ts` sends unhandled server
+  errors to `ALERT_WEBHOOK_URL`, at most once per error per 15 minutes.
+- **`/api/health` returns `version`**, the deployed git commit, so a skipped
+  deploy is visible at a glance.
+- **Vercel Web Analytics and Speed Insights** added to the root layout
+  (visits, top pages, real-user Core Web Vitals). Enable both in the Vercel
+  dashboard.
+- **CI now runs the security unit tests** (`tests/security.test.ts` was
+  never in `npm test`) **and the database privilege-guard tests** (new
+  `db-guards` job).
+- See lesson 18 in [ENGINEERING_LESSONS.md](./ENGINEERING_LESSONS.md).
+
 ## December 2026 — Dark mode and glass hero
 
 - **Dark mode** follows the device setting (`prefers-color-scheme`). Colors
