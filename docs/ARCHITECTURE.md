@@ -182,6 +182,9 @@ Each module lives under `src/services/` and encapsulates specific business rules
 - Repositories under `src/repositories/` isolate all Supabase SQL interactions.
 - Server-side clients use `@supabase/ssr` cookies for user context (RLS-enforced) or `SUPABASE_SERVICE_ROLE_KEY` for internal operations.
 - Direct database calls from React components are prohibited.
+- **Failure policy:** demo data (`FALLBACK_*`) is served **only** when Supabase is not configured. With a database connected, a failed query is logged as `[repository] <function> failed` and the caller gets an empty result (lists) or `null` (detail pages → 404). Halls and categories are the exception: their fallback mirrors the seed data and keeps forms usable.
+- **Error messages:** server actions never return raw Postgres messages to sellers or visitors. `toUserFacingError` (`src/lib/db-errors.ts`) logs the real error and maps a few SQLSTATE codes (`23505` duplicate, `42501` permission) to plain language.
+- **Per-request memoization:** `getCurrentViewer` is wrapped in React `cache()`, so the layout and the page share one Auth check per request.
 
 ---
 
@@ -201,7 +204,8 @@ Each module lives under `src/services/` and encapsulates specific business rules
 - **Storage Bucket:** `product-images` (public read access via CDN).
 - **Constraints:** Up to 3 images per listing, max 2 MB per file, formats: JPEG, PNG, WebP.
 - **Client Compression:** Images are compressed in the browser (target < 500 KB) before upload.
-- **Upload Flow:** Client requests signed path from Server Action -> direct upload to Supabase Storage -> path attached to `listing_images`.
+- **Upload Flow:** Client posts files to the `uploadListingPhotos` / `uploadSellerImage` Server Actions → each file passes `storeValidatedImage` (size check, magic-byte type detection, UUID object name under the user's folder) → uploaded with the service role → public URL returned and saved on the listing or profile.
+- **Accepted URLs:** listing photos and profile images must point at our bucket or the seed CDN; `next/image` refuses other hosts.
 
 ---
 
@@ -279,7 +283,7 @@ sequenceDiagram
     participant Func as process_listing_expiry_transitions()
     participant DB as PostgreSQL Database
 
-    Cron->>Func: Execute RPC call (runs every 10 min)
+    Cron->>Func: Execute RPC call (daily at 00:00 UTC, vercel.json)
     Func->>DB: UPDATE listings SET availability_status = 'NEEDS_CONFIRMATION' WHERE availability_status = 'AVAILABLE' AND confirm_before <= now()
     DB-->>Func: Updated N listings
     Func->>DB: INSERT into listing_events (needs_confirmation_triggered)
@@ -288,6 +292,15 @@ sequenceDiagram
     Func->>DB: INSERT into listing_events (expired)
     Func-->>Cron: Return { needs_confirmation: N, expired: M }
 ```
+
+The same sweep (`src/lib/cron-expiry.ts`) also activates and expires ad
+campaigns and purges storefronts whose 30-day trash window has passed.
+
+**Reliability rules for the sweep:**
+
+- **Every step is idempotent**, so running it twice (manual run + cron, or a retry) is harmless.
+- **Write the "done" marker last.** A campaign is marked `active` only *after* its listing or store has been featured; if the run dies in between, the campaign is still `scheduled` and the next run retries it.
+- **Failures are logged, never swallowed:** search logs for `[cron-expiry]`. A logged `rpc:process_listing_expiry_transitions` failure means the database function is missing and the slower in-app fallback ran instead.
 
 ---
 
@@ -303,7 +316,7 @@ sequenceDiagram
 
     Buyer->>Page: Views listing and taps "Chat on WhatsApp"
     Page->>Action: Invokes recordContactTap(listingId)
-    Action->>Page: Increments contact count in listing_events
+    Action->>Page: Records a contact_tapped event (max 3 per listing per IP per hour)
     Page->>WA: Opens wa.me/233XXXXXXXXX?text=Hello...
     WA->>Seller: Incoming WhatsApp message delivered directly
 ```
@@ -312,14 +325,33 @@ sequenceDiagram
 
 ## 5. Caching & Performance Strategy
 
-| Page Route | Strategy | Revalidation Window | Rationale |
-|---|---|---|---|
-| `/` (Homepage) | ISR | 60 seconds | High traffic discovery; short revalidation balances freshness with speed |
-| `/categories/[slug]` | ISR | 60 seconds | Category browsing |
-| `/listings/[slug]` | ISR + On-Demand | 30 seconds | Shows product availability; cache is purged immediately upon seller edit |
-| `/store/[storefront_slug]` | ISR | 60 seconds | Public seller storefront |
-| `/seller/*` | Dynamic (`no-store`) | 0 seconds | Must always reflect real-time listing statuses |
-| `/admin/*` | Dynamic (`no-store`) | 0 seconds | Real-time moderation views |
+> **Actual behaviour (Dec 2026):** every public route reads the request
+> (cookies for the viewer, `searchParams` for filters), so they render
+> dynamically (`ƒ` in the build output), not via ISR. Speed comes from
+> streaming: the page shell renders immediately and slow sections stream in
+> behind Suspense boundaries with skeletons.
+
+| Page Route | Strategy | Notes |
+|---|---|---|
+| `/` (Homepage) | Dynamic + Suspense streaming | Hero, storefront strip and feed stream independently; listings and storefronts queries start before the shell renders |
+| `/categories/[slug]` | Dynamic + streaming | Category browsing |
+| `/listings/[slug]` | Dynamic | `revalidatePath` runs after every seller edit |
+| `/store/[storefront_slug]` | Dynamic | Public seller storefront |
+| `/sitemap.xml` | Dynamic (`force-dynamic`) | Must reflect live listings; a build-time sitemap previously captured demo data |
+| `/seller/*` | Dynamic (`no-store`) | Must always reflect real-time listing statuses |
+| `/admin/*` | Dynamic (`no-store`) | Real-time moderation views |
+
+**Database indexes that match the hot queries** (phase 9 migration):
+
+| Query | Index |
+|---|---|
+| Default feed: featured first, then newest | `idx_listings_feed_recent (is_featured DESC, created_at DESC)` partial on active listings |
+| Search: `title/description ILIKE '%term%'` | `pg_trgm` GIN indexes on `title` and `description` |
+| Category feed | `idx_listings_marketplace_discovery` |
+
+Featured listings are ordered first **in the database**, not just within the
+fetched page, so a boost reaches the top of the feed regardless of the
+listing's age.
 
 ---
 
@@ -372,6 +404,14 @@ The database stores `halls` and `universities` as relational entities from day o
 - **Decision:** Use `wa.me` links without API keys or webhooks in V1.
 - **Rationale:** Free, instant, leverages student habits without business verification delays.
 
+### ADR-006: Stay on Supabase rather than move the backend to Fastify (Dec 2026)
+- **Decision:** Keep Supabase (Postgres, Auth, Storage, RLS) and Next.js server actions; do not introduce a separate Fastify server.
+- **Rationale:** Fastify is an HTTP framework, not a replacement for a database, auth or storage. Migrating would mean re-implementing auth flows, 33 RLS policies and file storage, plus running an always-on server beside Vercel, for no new capability at pilot scale. Revisit if we need long-running background workers or a public API for other clients.
+
+### ADR-007: Column-level privileges enforced by triggers (Dec 2026)
+- **Decision:** Protect privileged columns (`is_featured`, `ug_student_verified`, approval and moderation fields) with `BEFORE INSERT/UPDATE` guard triggers, alongside RLS.
+- **Rationale:** The anon key lets anyone call PostgREST directly. RLS restricts rows, not columns; triggers see `OLD` and `NEW` and list protected columns in one place. See `SECURITY.md` §12.
+
 ---
 
-*Architecture specification verified and complete.*
+*Architecture specification last updated December 2026.*

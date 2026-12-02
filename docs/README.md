@@ -24,6 +24,8 @@ The specification is structured across the following verified documents in `docs
 | [SELLER_ONBOARDING_GUIDE.md](./SELLER_ONBOARDING_GUIDE.md) | Friendly, student-facing seller guide for setting up digital storefronts at UG Legon | Pilot Sellers, Campus Community |
 | [NEXT_UPDATES.md](./NEXT_UPDATES.md) | Upcoming growth features & roadmap — Status flyer generator, pre-order builder, pickup spots, QR codes | Founders, Engineers, Growth Leads |
 | [CHANGELOG.md](./CHANGELOG.md) | Comprehensive audit log of all critical findings resolved, renamed fields, and cross-document verification evidence | Audit Reviewers, Founders |
+| [ENGINEERING_LESSONS.md](./ENGINEERING_LESSONS.md) | Study guide: 16 engineering concepts (security, reliability, performance, maintainability) taught through real changes in this codebase, each with an exercise | Engineers growing on the project |
+| [RECOMMENDED_READING.md](./RECOMMENDED_READING.md) | Staged reading plan for growing as an engineer in the AI era, linked to the lessons | Everyone on the team |
 
 ---
 

@@ -3,7 +3,38 @@
 > **Document:** Final Consistency Audit & Verification Log  
 > **Platform:** Campus Product Discovery Network (University of Ghana, Legon pilot)  
 > **Version:** 2.0 (Post-Consistency Revision)  
-> **Date:** November 2026
+> **Date:** November 2026 (latest entry: December 2026)
+
+---
+
+## December 2026 — Backend hardening, performance and reliability
+
+Newest first. Migrations must be applied in order (`supabase db push`).
+
+### Security (phase 10 migration + app changes)
+- **Guard triggers on privileged columns** for `seller_profiles` and `listings`: sellers can no longer self-feature, self-verify, change ownership or revive removed content through the REST API. The `profiles` INSERT path now blocks both admin flags.
+- **Removed `reports_submit`**: reports only via the validated, rate-limited `submitReport` action.
+- **Public reads exclude admin-deleted stores**; `anon` can read only seller public-card columns of `profiles`.
+- **Uploads**: magic-byte type detection, UUID object names, 40 upload requests per user per hour.
+- **Seller-facing errors** no longer leak raw Postgres messages (`toUserFacingError`).
+- **Listing creation** limited to 10 per seller per 24 h (previously documented but not enforced).
+- **HSTS + baseline CSP** headers; constant-time cron secret check; admin-deleted storefronts can't be edited by their owner.
+- **`npm run test:db`**: Docker-based regression test that attacks the database as PostgREST would.
+- Earlier in this round: profile image URLs restricted to our hosts; `recordContactTap` validated and rate limited; runtime bucket creation removed.
+
+### Reliability
+- **Ad activation is retry-safe**: the target is featured before the campaign is marked `active`.
+- **Expiry sweep logs every failure** (`[cron-expiry]`), including silent fallback from the database RPC.
+- **No demo data in production**: repositories return empty results and log `[repository]` errors when the database fails. The live sitemap had been listing demo products; it now renders per request.
+- **`ensurePilotReferenceData` is insert-only**, so it no longer re-activates a hall an admin deactivated.
+- **No hard-coded WhatsApp fallback number**: missing numbers show "Contact unavailable".
+
+### Performance (phase 9 migration + app changes)
+- `pg_trgm` indexes make `ILIKE '%term%'` search index-backed.
+- Feed index on `(is_featured DESC, created_at DESC)`; featured listings ordered first in SQL, across all pages.
+- Dropped three indexes duplicating `UNIQUE` constraints.
+- `getCurrentViewer` memoized per request with React `cache()`.
+- Homepage streams slow sections behind Suspense boundaries.
 
 ---
 
