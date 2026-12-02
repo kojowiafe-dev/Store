@@ -85,7 +85,7 @@ export function MobileBottomNav({ isAuthenticated = false }: MobileBottomNavProp
       className="sm:hidden fixed bottom-0 left-0 right-0 z-40 px-3 pointer-events-none"
       style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
     >
-      <div className="pointer-events-auto flex items-center justify-between gap-1 max-w-sm mx-auto bg-[#141413] text-white border border-white/15 rounded-full px-2 py-1.5 shadow-[0_12px_32px_rgba(20,20,19,0.28)]">
+      <div className="pointer-events-auto flex items-center justify-between gap-1 max-w-sm mx-auto bg-night text-white border border-white/15 rounded-full px-2 py-1.5 shadow-[0_12px_32px_rgba(20,20,19,0.28)]">
         {navItems.map((item) => {
           const Icon = item.icon;
           return (
@@ -95,14 +95,14 @@ export function MobileBottomNav({ isAuthenticated = false }: MobileBottomNavProp
               className={cn(
                 'flex flex-1 min-w-0 items-center justify-center gap-1 py-2 px-2.5 rounded-full transition-all duration-200 select-none active:scale-95',
                 item.isActive
-                  ? 'bg-white text-[#141413] font-semibold shadow-sm'
+                  ? 'bg-white dark:bg-ink text-night font-semibold shadow-sm'
                   : 'text-white/80 hover:text-white font-medium'
               )}
             >
               <Icon
                 className={cn(
                   'w-4 h-4 shrink-0 transition-transform duration-200',
-                  item.isActive ? 'text-[#141413]' : 'text-white/80'
+                  item.isActive ? 'text-night' : 'text-white/80'
                 )}
                 strokeWidth={item.isActive ? 2.1 : 1.75}
               />

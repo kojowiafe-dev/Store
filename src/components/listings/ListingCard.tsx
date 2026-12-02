@@ -42,7 +42,7 @@ export function ListingCard({ listing, whatsappNumber }: ListingCardProps) {
       {/* Photography-First Container */}
       <Link
         href={`/listings/${listing.slug}`}
-        className={`relative block aspect-[4/5] rounded-[22px] bg-[#EAE6DD] overflow-hidden shadow-card group-hover:shadow-card-hover transition-all duration-300 ease-out ring-1 ${
+        className={`relative block aspect-[4/5] rounded-[22px] bg-surface-sunken overflow-hidden shadow-card group-hover:shadow-card-hover transition-all duration-300 ease-out ring-1 ${
           featured ? 'ring-amber-300/80' : 'ring-black/[0.05]'
         }`}
       >
@@ -58,11 +58,11 @@ export function ListingCard({ listing, whatsappNumber }: ListingCardProps) {
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/35 via-black/10 to-transparent opacity-70 group-hover:opacity-90 transition-opacity duration-300" />
           </>
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center text-[#8A847A] bg-[#EFECE4] p-3 text-center select-none">
-            <div className="w-10 h-10 rounded-full bg-white border border-[#E7E3DA] flex items-center justify-center mb-1.5 shadow-2xs">
-              <CategoryIcon slug={listing.category_slug} className="w-4 h-4 text-[#57534E]" />
+          <div className="w-full h-full flex flex-col items-center justify-center text-ink-subtle bg-surface-muted p-3 text-center select-none">
+            <div className="w-10 h-10 rounded-full bg-surface border border-line flex items-center justify-center mb-1.5 shadow-2xs">
+              <CategoryIcon slug={listing.category_slug} className="w-4 h-4 text-ink-muted" />
             </div>
-            <span className="text-[11px] uppercase tracking-wider text-[#57534E] font-semibold truncate max-w-[90%]">
+            <span className="text-[11px] uppercase tracking-wider text-ink-muted font-semibold truncate max-w-[90%]">
               {listing.category_name}
             </span>
           </div>
@@ -72,8 +72,8 @@ export function ListingCard({ listing, whatsappNumber }: ListingCardProps) {
         <div className="absolute top-2.5 left-2.5 z-10 flex flex-wrap items-center gap-1.5">
           <StatusBadge status={listing.availability_status} />
           {featured && (
-            <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-amber-950 bg-amber-100/95 backdrop-blur-md border border-amber-200/80 px-2 py-0.5 rounded-full shadow-sm">
-              <Sparkles className="w-2.5 h-2.5 text-amber-600" />
+            <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-amber-950 dark:text-amber-300 bg-amber-100/95 dark:bg-amber-400/15 backdrop-blur-md border border-amber-200/80 dark:border-amber-400/25 px-2 py-0.5 rounded-full shadow-sm">
+              <Sparkles className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />
               <span>Featured</span>
             </span>
           )}
@@ -84,8 +84,8 @@ export function ListingCard({ listing, whatsappNumber }: ListingCardProps) {
 
         {/* Bottom Location Pill */}
         <div className="absolute bottom-2.5 left-2.5 z-10 max-w-[85%]">
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/90 backdrop-blur-md text-[#141413] shadow-sm">
-            <MapPin className="w-2.5 h-2.5 text-[#0F7A5A] shrink-0" />
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-surface/90 backdrop-blur-md text-ink shadow-sm">
+            <MapPin className="w-2.5 h-2.5 text-accent shrink-0" />
             <span className="truncate">{locationLabel}</span>
           </span>
         </div>
@@ -93,10 +93,10 @@ export function ListingCard({ listing, whatsappNumber }: ListingCardProps) {
 
       {/* Airy Editorial Info Stack */}
       <div className="pt-3 px-0.5 flex-1 flex flex-col space-y-1.5 min-w-0">
-        <div className="flex items-center justify-between gap-2 text-[11px] text-[#8A847A] min-w-0">
+        <div className="flex items-center justify-between gap-2 text-[11px] text-ink-subtle min-w-0">
           <Link
             href={`/store/${listing.storefront_slug}`}
-            className="inline-flex items-center gap-1.5 font-medium text-[#57534E] hover:text-[#141413] truncate min-w-0 transition-colors"
+            className="inline-flex items-center gap-1.5 font-medium text-ink-muted hover:text-ink truncate min-w-0 transition-colors"
           >
             <span
               className={`w-1.5 h-1.5 rounded-full shrink-0 ${storeDotClass}`}
@@ -110,19 +110,19 @@ export function ListingCard({ listing, whatsappNumber }: ListingCardProps) {
             />
             <span className="truncate">{listing.seller_store_name}</span>
           </Link>
-          <span className="text-[11px] uppercase tracking-wider font-medium text-[#8A847A] shrink-0 hidden sm:inline">
+          <span className="text-[11px] uppercase tracking-wider font-medium text-ink-subtle shrink-0 hidden sm:inline">
             {listing.category_name.split('&')[0].trim()}
           </span>
         </div>
 
         <Link href={`/listings/${listing.slug}`} className="block">
-          <h3 className="font-semibold text-[#141413] text-[13px] sm:text-sm line-clamp-2 leading-snug min-h-[2.2rem] sm:min-h-[2.45rem] group-hover:text-[#0F7A5A] transition-colors">
+          <h3 className="font-semibold text-ink text-[13px] sm:text-sm line-clamp-2 leading-snug min-h-[2.2rem] sm:min-h-[2.45rem] group-hover:text-accent transition-colors">
             {listing.title}
           </h3>
         </Link>
 
         <div className="mt-auto pt-1 flex items-center justify-between gap-2">
-          <p className="font-display text-base sm:text-lg font-bold text-[#141413] tracking-tight tabular-nums truncate">
+          <p className="font-display text-base sm:text-lg font-bold text-ink tracking-tight tabular-nums truncate">
             {formatPrice(listing.price, listing.currency, listing.price_negotiable)}
           </p>
 

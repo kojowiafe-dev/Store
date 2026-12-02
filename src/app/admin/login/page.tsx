@@ -81,7 +81,7 @@ function AdminLoginForm() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#57534E] hover:text-[#141413] transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-ink transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Campus Store</span>
@@ -89,15 +89,15 @@ function AdminLoginForm() {
 
         <Link
           href="/seller/login"
-          className="text-xs font-medium text-[#57534E] hover:text-[#141413] px-3 py-1 rounded-full bg-white border border-[#E7E3DA] transition-colors"
+          className="text-xs font-medium text-ink-muted hover:text-ink px-3 py-1 rounded-full bg-surface border border-line transition-colors"
         >
           Seller Login
         </Link>
       </div>
 
-      <div className="rounded-[32px] bg-white border border-[#E7E3DA] shadow-float overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-w-0">
+      <div className="rounded-[32px] bg-surface border border-line shadow-float overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-w-0">
         {/* Left Obsidian Operations Panel */}
-        <div className="lg:col-span-5 min-w-0 bg-[#141413] text-white p-6 sm:p-8 flex flex-col justify-between gap-6 relative overflow-hidden">
+        <div className="lg:col-span-5 min-w-0 bg-night text-white p-6 sm:p-8 flex flex-col justify-between gap-6 relative overflow-hidden">
           <div className="absolute -right-12 -top-12 w-44 h-44 bg-emerald-400/15 rounded-full blur-2xl pointer-events-none" />
 
           <div className="relative z-10 space-y-3">
@@ -143,29 +143,29 @@ function AdminLoginForm() {
         <div className="lg:col-span-7 min-w-0 p-6 sm:p-9 lg:p-10 flex flex-col justify-center">
           <div className="max-w-md w-full mx-auto space-y-6">
             <div className="space-y-1.5">
-              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#141413]">
+              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink">
                 Admin sign in
               </h1>
-              <p className="text-xs sm:text-sm text-[#57534E] font-normal">
+              <p className="text-xs sm:text-sm text-ink-muted font-normal">
                 Sign in with an administrator profile to open pilot operations and moderation tools.
               </p>
             </div>
 
             {errorMessage && (
-              <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200/80 flex items-start gap-2.5 text-xs text-amber-900">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
+              <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-400/10 border border-amber-200/80 dark:border-amber-400/25 flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-300">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-700 dark:text-amber-300" />
                 <span>{errorMessage}</span>
               </div>
             )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-[#141413] mb-1.5">
+                <label className="block text-xs font-semibold text-ink mb-1.5">
                   Admin Email Address
                 </label>
                 <div className="relative flex items-center group">
                   <Mail
-                    className="absolute left-3.5 w-4 h-4 text-[#8A847A] group-focus-within:text-[#141413] transition-colors pointer-events-none"
+                    className="absolute left-3.5 w-4 h-4 text-ink-subtle group-focus-within:text-ink transition-colors pointer-events-none"
                     strokeWidth={1.75}
                   />
                   <input
@@ -174,13 +174,13 @@ function AdminLoginForm() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="admin@st.ug.edu.gh"
-                    className="w-full text-xs sm:text-sm pl-10 pr-3.5 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413] focus:ring-4 focus:ring-[#141413]/5 transition-all font-normal placeholder:text-[#8A847A]"
+                    className="w-full text-xs sm:text-sm pl-10 pr-3.5 py-2.5 rounded-xl border border-line-strong bg-canvas/40 focus:bg-surface focus:outline-none focus:border-ink focus:ring-4 focus:ring-ink/5 transition-all font-normal placeholder:text-ink-subtle"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#141413] mb-1.5">
+                <label className="block text-xs font-semibold text-ink mb-1.5">
                   Password
                 </label>
                 <PasswordInput
@@ -194,16 +194,16 @@ function AdminLoginForm() {
               <button
                 type="submit"
                 disabled={loading}
-                className="group w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-full text-xs sm:text-sm font-semibold text-white bg-[#141413] hover:bg-[#2A2926] transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] shadow-xs disabled:opacity-50 cursor-pointer"
+                className="btn-primary group w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] shadow-xs disabled:opacity-50 cursor-pointer"
               >
                 <span>{loading ? 'Verifying admin access...' : 'Sign In to Admin Console'}</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
               </button>
             </form>
 
-            <div className="p-3.5 rounded-2xl bg-[#F6F4EF] border border-[#E7E3DA] text-xs text-[#57534E] leading-relaxed">
-              Supports your <strong className="font-semibold text-[#141413]">Special Admin Login</strong> or any Supabase user whose{' '}
-              <code className="font-mono text-[#141413] bg-white px-1.5 py-0.5 rounded border border-[#E7E3DA]">
+            <div className="p-3.5 rounded-2xl bg-canvas border border-line text-xs text-ink-muted leading-relaxed">
+              Supports your <strong className="font-semibold text-ink">Special Admin Login</strong> or any Supabase user whose{' '}
+              <code className="font-mono text-ink bg-surface px-1.5 py-0.5 rounded border border-line">
                 profiles.is_admin
               </code>{' '}
               flag is enabled.
@@ -219,7 +219,7 @@ export default function AdminLoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-[75vh] flex items-center justify-center text-xs text-[#8A847A]">
+        <div className="min-h-[75vh] flex items-center justify-center text-xs text-ink-subtle">
           Loading admin portal...
         </div>
       }

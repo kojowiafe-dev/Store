@@ -234,14 +234,14 @@ export default async function AdminAdsPage({
       {/* Header */}
       <div className="surface-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-2xl bg-[#141413] text-white flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-2xl bg-ink text-on-ink flex items-center justify-center shrink-0">
             <Megaphone className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#141413]">
+            <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-ink">
               Ad Payments, Automation &amp; Reverts
             </h1>
-            <p className="text-xs text-[#8A847A] font-normal">
+            <p className="text-xs text-ink-subtle font-normal">
               Log seller MoMo payments, monitor exact start/end countdowns, and revert boosts anytime.
             </p>
           </div>
@@ -251,9 +251,9 @@ export default async function AdminAdsPage({
       </div>
 
       {migrationPending && (
-        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200/80 text-xs text-amber-900 leading-relaxed">
+        <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-400/10 border border-amber-200/80 dark:border-amber-400/25 text-xs text-amber-900 dark:text-amber-300 leading-relaxed">
           <strong className="font-semibold">Phase 4 Migration Needed:</strong> Run{' '}
-          <code className="font-mono bg-amber-100/80 px-1 py-0.5 rounded">
+          <code className="font-mono bg-amber-100/80 dark:bg-amber-400/15 px-1 py-0.5 rounded">
             supabase/migrations/20261126000001_phase4_admin_ads_halls.sql
           </code>{' '}
           in Supabase SQL Editor to store ad payments, automated schedules, and revert reasons.
@@ -263,55 +263,55 @@ export default async function AdminAdsPage({
       {/* Revenue & Lifecycle KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 min-w-0">
         <div className="surface-card p-4 space-y-1">
-          <div className="flex items-center justify-between text-[11px] text-[#8A847A]">
+          <div className="flex items-center justify-between text-[11px] text-ink-subtle">
             <span>Confirmed Ad Revenue</span>
-            <Coins className="w-3.5 h-3.5 text-[#0F7A5A]" />
+            <Coins className="w-3.5 h-3.5 text-accent" />
           </div>
-          <p className="font-display text-2xl font-bold text-[#0F7A5A] tabular-nums">
+          <p className="font-display text-2xl font-bold text-accent tabular-nums">
             GH₵{totalRevenueGhs.toFixed(0)}
           </p>
-          <p className="text-[11px] text-[#57534E]">Excludes reverted campaigns</p>
+          <p className="text-[11px] text-ink-muted">Excludes reverted campaigns</p>
         </div>
 
         <div className="surface-card p-4 space-y-1">
-          <div className="flex items-center justify-between text-[11px] text-[#8A847A]">
+          <div className="flex items-center justify-between text-[11px] text-ink-subtle">
             <span>Active / Scheduled</span>
-            <CalendarClock className="w-3.5 h-3.5 text-[#141413]" />
+            <CalendarClock className="w-3.5 h-3.5 text-ink" />
           </div>
-          <p className="font-display text-2xl font-bold text-[#141413] tabular-nums">
+          <p className="font-display text-2xl font-bold text-ink tabular-nums">
             {activeCount} / {scheduledCount}
           </p>
-          <p className="text-[11px] text-[#57534E]">Auto-activated on start time</p>
+          <p className="text-[11px] text-ink-muted">Auto-activated on start time</p>
         </div>
 
         <div className="surface-card p-4 space-y-1">
-          <div className="flex items-center justify-between text-[11px] text-[#8A847A]">
+          <div className="flex items-center justify-between text-[11px] text-ink-subtle">
             <span>Expiring &lt; 24h</span>
             <ShieldAlert
               className={`w-3.5 h-3.5 ${
-                expiringSoonCount > 0 ? 'text-amber-600' : 'text-[#8A847A]'
+                expiringSoonCount > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-ink-subtle'
               }`}
             />
           </div>
           <p
             className={`font-display text-2xl font-bold tabular-nums ${
-              expiringSoonCount > 0 ? 'text-amber-700' : 'text-[#141413]'
+              expiringSoonCount > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-ink'
             }`}
           >
             {expiringSoonCount}
           </p>
-          <p className="text-[11px] text-[#57534E]">Ready for renewal outreach</p>
+          <p className="text-[11px] text-ink-muted">Ready for renewal outreach</p>
         </div>
 
         <div className="surface-card p-4 space-y-1">
-          <div className="flex items-center justify-between text-[11px] text-[#8A847A]">
+          <div className="flex items-center justify-between text-[11px] text-ink-subtle">
             <span>Reverted Ads</span>
-            <Undo2 className="w-3.5 h-3.5 text-rose-600" />
+            <Undo2 className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
           </div>
-          <p className="font-display text-2xl font-bold text-[#141413] tabular-nums">
+          <p className="font-display text-2xl font-bold text-ink tabular-nums">
             {revertedCount}
           </p>
-          <p className="text-[11px] text-[#57534E]">Reversible with 1 click</p>
+          <p className="text-[11px] text-ink-muted">Reversible with 1 click</p>
         </div>
       </div>
 

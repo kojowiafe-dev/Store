@@ -85,7 +85,7 @@ export default async function StoresDirectoryPage({ searchParams }: StoresPagePr
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#57534E] hover:text-[#141413] transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-ink transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Explore</span>
@@ -93,7 +93,7 @@ export default async function StoresDirectoryPage({ searchParams }: StoresPagePr
 
           <Link
             href="/seller/register"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-[#141413] hover:bg-[#2A2926] text-white transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97]"
+            className="btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97]"
           >
             <Store className="w-3.5 h-3.5" />
             <span>Open Your Storefront</span>
@@ -102,17 +102,17 @@ export default async function StoresDirectoryPage({ searchParams }: StoresPagePr
 
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-medium bg-[#F6F4EF] text-[#141413] border border-[#E7E3DA]">
-              <MapPin className="w-3 h-3 text-[#0F7A5A]" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-medium bg-canvas text-ink border border-line">
+              <MapPin className="w-3 h-3 text-accent" />
               <span>{scopeLabel}</span>
             </div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#141413]">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink">
               Student Storefronts{' '}
-              <span className="text-[#8A847A] font-normal text-lg sm:text-xl tabular-nums">
+              <span className="text-ink-subtle font-normal text-lg sm:text-xl tabular-nums">
                 ({storefronts.length})
               </span>
             </h1>
-            <p className="text-xs sm:text-sm text-[#57534E] max-w-xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-ink-muted max-w-xl leading-relaxed">
               Discover verified student brands, everyday finds, accessories, and campus services. Message any seller directly on WhatsApp.
             </p>
           </div>
@@ -125,18 +125,18 @@ export default async function StoresDirectoryPage({ searchParams }: StoresPagePr
             {hall !== 'all' && <input type="hidden" name="hall" value={hall} />}
             {status !== 'all' && <input type="hidden" name="status" value={status} />}
             <div className="relative flex items-center flex-1 lg:w-64">
-              <Search className="absolute left-3.5 w-4 h-4 text-[#8A847A] pointer-events-none" />
+              <Search className="absolute left-3.5 w-4 h-4 text-ink-subtle pointer-events-none" />
               <input
                 type="search"
                 name="q"
                 defaultValue={q}
                 placeholder="Search store, pickup spot, bio..."
-                className="w-full text-xs sm:text-sm pl-9 pr-3.5 py-2.5 rounded-full border border-[#E2DDD3] bg-[#F6F4EF]/60 focus:bg-white focus:outline-none focus:border-[#141413]"
+                className="w-full text-xs sm:text-sm pl-9 pr-3.5 py-2.5 rounded-full border border-line-strong bg-canvas/60 focus:bg-surface focus:outline-none focus:border-ink"
               />
             </div>
             <button
               type="submit"
-              className="px-4 py-2.5 rounded-full text-xs font-semibold bg-[#141413] hover:bg-[#2A2926] text-white cursor-pointer shrink-0"
+              className="btn-primary px-4 py-2.5 rounded-full text-xs font-semibold cursor-pointer shrink-0"
             >
               Search
             </button>
@@ -144,7 +144,7 @@ export default async function StoresDirectoryPage({ searchParams }: StoresPagePr
         </div>
 
         {/* Status & Hall Filter Strips */}
-        <div className="space-y-2.5 pt-2 border-t border-[#E7E3DA]">
+        <div className="space-y-2.5 pt-2 border-t border-line">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar max-w-full">
             {STATUS_TABS.map((tab) => {
               const isActive = status === tab.key;
@@ -154,8 +154,8 @@ export default async function StoresDirectoryPage({ searchParams }: StoresPagePr
                   href={buildFilterHref({ status: tab.key })}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
                     isActive
-                      ? 'bg-[#141413] text-white border-[#141413]'
-                      : 'bg-[#F6F4EF] text-[#57534E] border-[#E7E3DA] hover:text-[#141413]'
+                      ? 'bg-ink text-on-ink border-ink'
+                      : 'bg-canvas text-ink-muted border-line hover:text-ink'
                   }`}
                 >
                   {tab.label}
@@ -165,7 +165,7 @@ export default async function StoresDirectoryPage({ searchParams }: StoresPagePr
             {hasFilters && (
               <Link
                 href="/stores"
-                className="px-3 py-1.5 rounded-full text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 hover:bg-rose-100/70 transition-colors whitespace-nowrap shrink-0 ml-auto"
+                className="px-3 py-1.5 rounded-full text-xs font-medium text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-400/10 border border-rose-200 dark:border-rose-400/25 hover:bg-rose-100/70 dark:hover:bg-rose-400/15 transition-colors whitespace-nowrap shrink-0 ml-auto"
               >
                 Reset filters
               </Link>
@@ -178,8 +178,8 @@ export default async function StoresDirectoryPage({ searchParams }: StoresPagePr
                 href={buildFilterHref({ hall: 'all' })}
                 className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
                   hall === 'all'
-                    ? 'bg-[#0F7A5A] text-white border-[#0F7A5A]'
-                    : 'bg-white text-[#57534E] border-[#E7E3DA] hover:border-[#0F7A5A]/40'
+                    ? 'bg-[#0F7A5A] text-white border-accent'
+                    : 'bg-surface text-ink-muted border-line hover:border-accent/40'
                 }`}
               >
                 <Building2 className="w-3 h-3" />
@@ -193,8 +193,8 @@ export default async function StoresDirectoryPage({ searchParams }: StoresPagePr
                     href={buildFilterHref({ hall: h.slug })}
                     className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
                       isActive
-                        ? 'bg-[#0F7A5A] text-white border-[#0F7A5A]'
-                        : 'bg-white text-[#57534E] border-[#E7E3DA] hover:border-[#0F7A5A]/40'
+                        ? 'bg-[#0F7A5A] text-white border-accent'
+                        : 'bg-surface text-ink-muted border-line hover:border-accent/40'
                     }`}
                   >
                     <Building2 className="w-3 h-3" />
@@ -210,14 +210,14 @@ export default async function StoresDirectoryPage({ searchParams }: StoresPagePr
       {/* Storefront Grid */}
       {storefronts.length === 0 ? (
         <section className="surface-card p-10 text-center space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-[#F6F4EF] border border-[#E7E3DA] flex items-center justify-center mx-auto text-[#8A847A]">
+          <div className="w-12 h-12 rounded-2xl bg-canvas border border-line flex items-center justify-center mx-auto text-ink-subtle">
             <Store className="w-6 h-6" strokeWidth={1.6} />
           </div>
           <div className="space-y-1">
-            <h2 className="font-display text-base sm:text-lg font-bold text-[#141413]">
+            <h2 className="font-display text-base sm:text-lg font-bold text-ink">
               No storefronts match your filters
             </h2>
-            <p className="text-xs sm:text-sm text-[#57534E] max-w-md mx-auto">
+            <p className="text-xs sm:text-sm text-ink-muted max-w-md mx-auto">
               Try clearing your search or filters, or open your own storefront in under two minutes.
             </p>
           </div>
@@ -225,14 +225,14 @@ export default async function StoresDirectoryPage({ searchParams }: StoresPagePr
             {hasFilters && (
               <Link
                 href="/stores"
-                className="px-4 py-2 rounded-full text-xs font-semibold bg-[#F6F4EF] text-[#141413] border border-[#E7E3DA] hover:bg-[#EFECE4]"
+                className="btn-secondary px-4 py-2 rounded-full text-xs font-semibold text-ink"
               >
                 Reset filters
               </Link>
             )}
             <Link
               href="/seller/register"
-              className="px-4 py-2 rounded-full text-xs font-semibold bg-[#141413] text-white hover:bg-[#2A2926]"
+              className="btn-primary px-4 py-2 rounded-full text-xs font-semibold"
             >
               Open Your Storefront
             </Link>
@@ -269,8 +269,8 @@ export default async function StoresDirectoryPage({ searchParams }: StoresPagePr
                 key={store.id}
                 className={`rounded-3xl p-5 flex flex-col justify-between gap-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-card-hover shadow-card border ${
                   featured
-                    ? 'bg-amber-50/35 border-amber-300/90 ring-1 ring-amber-200/70'
-                    : 'bg-white border-[#E7E3DA] hover:border-[#141413]/25'
+                    ? 'bg-amber-50/35 dark:bg-amber-400/10 border-amber-300/90 dark:border-amber-400/40 ring-1 ring-amber-200/70 dark:ring-amber-400/25'
+                    : 'bg-surface border-line hover:border-ink/25'
                 }`}
               >
                 <div className="space-y-3.5">
@@ -280,7 +280,7 @@ export default async function StoresDirectoryPage({ searchParams }: StoresPagePr
                       href={`/store/${store.storefront_slug}`}
                       className="relative w-12 h-12 shrink-0"
                     >
-                      <div className="relative w-12 h-12 rounded-2xl bg-[#141413] text-white flex items-center justify-center font-display font-bold text-base overflow-hidden ring-1 ring-black/5">
+                      <div className="relative w-12 h-12 rounded-2xl bg-ink text-on-ink flex items-center justify-center font-display font-bold text-base overflow-hidden ring-1 ring-black/5">
                         {store.storefront_image_url ? (
                           <Image
                             src={store.storefront_image_url}
@@ -295,7 +295,7 @@ export default async function StoresDirectoryPage({ searchParams }: StoresPagePr
                       </div>
                       <span
                         title={statusLabel}
-                        className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-white ${statusDotClass}`}
+                        className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full border-2 border-surface ${statusDotClass}`}
                       />
                     </Link>
 
@@ -303,26 +303,26 @@ export default async function StoresDirectoryPage({ searchParams }: StoresPagePr
                       <div className="flex items-center gap-1.5">
                         <Link
                           href={`/store/${store.storefront_slug}`}
-                          className="font-display text-base font-bold text-[#141413] hover:text-[#0F7A5A] truncate transition-colors"
+                          className="font-display text-base font-bold text-ink hover:text-accent truncate transition-colors"
                         >
                           {store.store_name}
                         </Link>
-                        <BadgeCheck className="w-4 h-4 text-[#0F7A5A] shrink-0" />
+                        <BadgeCheck className="w-4 h-4 text-accent shrink-0" />
                       </div>
 
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#F6F4EF] text-[#141413] border border-[#E7E3DA]">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-canvas text-ink border border-line">
                           <span className={`w-1.5 h-1.5 rounded-full ${statusDotClass}`} />
                           {statusLabel}
                         </span>
                         {featured && (
-                          <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-900 bg-amber-100/90 px-2 py-0.5 rounded-full">
-                            <Sparkles className="w-2.5 h-2.5 text-amber-600" />
+                          <span className="inline-flex items-center gap-0.5 text-[11px] font-semibold uppercase tracking-wide text-amber-900 dark:text-amber-300 bg-amber-100/90 dark:bg-amber-400/15 px-2 py-0.5 rounded-full">
+                            <Sparkles className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />
                             Featured
                           </span>
                         )}
                         {store.ug_student_verified && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0F7A5A] bg-emerald-50 border border-emerald-200/80 px-2 py-0.5 rounded-full">
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-accent bg-emerald-50 dark:bg-emerald-400/10 border border-emerald-200/80 dark:border-emerald-400/25 px-2 py-0.5 rounded-full">
                             <GraduationCap className="w-3 h-3" />
                             UG Verified
                           </span>
@@ -333,15 +333,15 @@ export default async function StoresDirectoryPage({ searchParams }: StoresPagePr
 
                   {/* Bio */}
                   {store.store_description && (
-                    <p className="text-xs text-[#57534E] leading-relaxed line-clamp-2">
+                    <p className="text-xs text-ink-muted leading-relaxed line-clamp-2">
                       {store.store_description}
                     </p>
                   )}
 
                   {/* Metadata Details */}
-                  <div className="space-y-1.5 text-xs text-[#57534E]">
+                  <div className="space-y-1.5 text-xs text-ink-muted">
                     <div className="flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5 text-[#0F7A5A] shrink-0" />
+                      <MapPin className="w-3.5 h-3.5 text-accent shrink-0" />
                       <span className="truncate">
                         {store.primary_pickup_spot
                           ? `${store.primary_pickup_spot} · ${store.hall_name}`
@@ -349,12 +349,12 @@ export default async function StoresDirectoryPage({ searchParams }: StoresPagePr
                       </span>
                     </div>
                     {store.operating_hours_note && (
-                      <div className="flex items-center gap-1.5 text-[#8A847A]">
+                      <div className="flex items-center gap-1.5 text-ink-subtle">
                         <Clock className="w-3.5 h-3.5 shrink-0" />
                         <span className="truncate">{store.operating_hours_note}</span>
                       </div>
                     )}
-                    <div className="flex items-center gap-1.5 text-[#8A847A]">
+                    <div className="flex items-center gap-1.5 text-ink-subtle">
                       <Package className="w-3.5 h-3.5 shrink-0" />
                       <span>
                         {store.active_listings_count}{' '}
@@ -365,10 +365,10 @@ export default async function StoresDirectoryPage({ searchParams }: StoresPagePr
                 </div>
 
                 {/* Card Actions */}
-                <div className="pt-3 border-t border-[#E7E3DA] flex items-center gap-2">
+                <div className="pt-3 border-t border-line flex items-center gap-2">
                   <Link
                     href={`/store/${store.storefront_slug}`}
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-[#141413] hover:bg-[#2A2926] text-white transition-colors"
+                    className="btn-primary flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-colors"
                   >
                     <span>Visit Store</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
@@ -378,7 +378,7 @@ export default async function StoresDirectoryPage({ searchParams }: StoresPagePr
                       href={whatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold text-[#0F7A5A] bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200/80 transition-colors shrink-0"
+                      className="btn-green inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-colors shrink-0"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span>WhatsApp</span>

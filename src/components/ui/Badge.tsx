@@ -14,7 +14,7 @@ export function StatusBadge({
       return (
         <span
           className={cn(
-            'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/90 backdrop-blur-md text-[#141413] border border-white/70 shadow-sm',
+            'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-surface/90 backdrop-blur-md text-ink border border-surface/70 shadow-sm',
             className
           )}
         >
@@ -29,7 +29,7 @@ export function StatusBadge({
       return (
         <span
           className={cn(
-            'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/90 backdrop-blur-md text-[#141413] border border-white/70 shadow-sm',
+            'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-surface/90 backdrop-blur-md text-ink border border-surface/70 shadow-sm',
             className
           )}
         >
@@ -41,7 +41,7 @@ export function StatusBadge({
       return (
         <span
           className={cn(
-            'inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/90 backdrop-blur-md text-[#57534E] border border-white/70 shadow-sm',
+            'inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-surface/90 backdrop-blur-md text-ink-muted border border-surface/70 shadow-sm',
             className
           )}
         >
@@ -52,7 +52,7 @@ export function StatusBadge({
       return (
         <span
           className={cn(
-            'inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/90 backdrop-blur-md text-[#8A847A] border border-white/70 shadow-sm',
+            'inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-surface/90 backdrop-blur-md text-ink-subtle border border-surface/70 shadow-sm',
             className
           )}
         >
@@ -63,7 +63,7 @@ export function StatusBadge({
       return (
         <span
           className={cn(
-            'inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/90 backdrop-blur-md text-[#57534E] border border-white/70 shadow-sm',
+            'inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-surface/90 backdrop-blur-md text-ink-muted border border-surface/70 shadow-sm',
             className
           )}
         >
@@ -74,7 +74,7 @@ export function StatusBadge({
       return (
         <span
           className={cn(
-            'inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/90 backdrop-blur-md text-[#57534E] border border-white/70 shadow-sm',
+            'inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-surface/90 backdrop-blur-md text-ink-muted border border-surface/70 shadow-sm',
             className
           )}
         >
@@ -85,7 +85,7 @@ export function StatusBadge({
       return (
         <span
           className={cn(
-            'inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50/90 backdrop-blur-md text-rose-700 border border-rose-200/70 shadow-sm',
+            'inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50/90 dark:bg-rose-400/10 backdrop-blur-md text-rose-700 dark:text-rose-300 border border-rose-200/70 dark:border-rose-400/25 shadow-sm',
             className
           )}
         >

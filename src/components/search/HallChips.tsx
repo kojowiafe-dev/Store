@@ -47,13 +47,13 @@ export function HallChips({ halls, activeHall = 'all' }: HallChipsProps) {
               className={cn(
                 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs transition-all duration-200 shrink-0 border select-none active:scale-[0.97]',
                 isActive
-                  ? 'bg-[#0F7A5A] text-white border-[#0F7A5A] font-semibold shadow-sm'
-                  : 'bg-[#F6F4EF]/90 text-[#44403C] border-[#E7E3DA] hover:bg-white hover:border-[#0F7A5A]/40 font-medium'
+                  ? 'bg-[#0F7A5A] text-white border-accent font-semibold shadow-sm'
+                  : 'bg-canvas/90 text-ink-muted border-line hover:bg-surface hover:border-accent/40 font-medium'
               )}
             >
-              <LinkPendingIndicator className={isActive ? 'text-white' : 'text-[#0F7A5A]'}>
+              <LinkPendingIndicator className={isActive ? 'text-white' : 'text-accent'}>
                 <Building2
-                  className={`w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-[#0F7A5A]'}`}
+                  className={`w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-accent'}`}
                 />
               </LinkPendingIndicator>
               <span>{hall.name}</span>

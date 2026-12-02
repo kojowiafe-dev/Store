@@ -7,6 +7,20 @@
 
 ---
 
+## December 2026 — Dark mode and glass hero
+
+- **Dark mode** follows the device setting (`prefers-color-scheme`). Colors
+  are now theme tokens (`canvas`, `surface`, `line`, `ink`, `accent`,
+  `night`) defined once in `globals.css` and `tailwind.config.ts`; see
+  lesson 17 in [ENGINEERING_LESSONS.md](./ENGINEERING_LESSONS.md).
+- **Home hero card is translucent, borderless glass** (`.surface-glass`)
+  with a larger, bolder headline and intro text.
+- **Buttons share three color classes** in `globals.css`: `btn-primary`
+  (black / cream in dark), `btn-secondary` (bordered) and `btn-green`
+  (WhatsApp and approve actions). The old UG-navy buttons, three different
+  greens and cream-vs-white secondary buttons now all match.
+- Browser `theme-color` now matches each theme.
+
 ## December 2026 — Backend hardening, performance and reliability
 
 Newest first. Migrations must be applied in order (`supabase db push`).

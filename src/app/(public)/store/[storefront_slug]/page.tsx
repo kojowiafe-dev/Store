@@ -84,7 +84,7 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
       {/* Back button */}
       <Link
         href="/"
-        className="inline-flex items-center gap-1.5 text-xs font-medium text-[#57534E] hover:text-[#141413] transition-colors"
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-ink transition-colors"
       >
         <ArrowLeft className="w-3.5 h-3.5" />
         <span>Back to marketplace</span>
@@ -97,7 +97,7 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
         </div>
         <div className="px-5 pb-6 sm:px-8 sm:pb-7 flex flex-col sm:flex-row sm:items-end justify-between gap-5">
           <div className="flex flex-col sm:flex-row sm:items-end gap-4">
-            <div className="-mt-10 sm:-mt-12 relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#141413] text-white flex items-center justify-center shrink-0 overflow-hidden shadow-card ring-4 ring-white">
+            <div className="-mt-10 sm:-mt-12 relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-ink text-on-ink flex items-center justify-center shrink-0 overflow-hidden shadow-card ring-4 ring-surface">
               {storefront.storefront_image_url ? (
                 <Image
                   src={storefront.storefront_image_url}
@@ -114,7 +114,7 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
 
             <div className="space-y-1.5 pt-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#141413]">
+                <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink">
                   {storefront.store_name}
                 </h1>
                 <UgVerifiedBadge
@@ -127,9 +127,9 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
                 />
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 text-xs text-[#8A847A] font-normal">
-                <span className="inline-flex items-center gap-1 text-[#57534E]">
-                  <MapPin className="w-3 h-3 text-[#8A847A]" />
+              <div className="flex flex-wrap items-center gap-2 text-xs text-ink-subtle font-normal">
+                <span className="inline-flex items-center gap-1 text-ink-muted">
+                  <MapPin className="w-3 h-3 text-ink-subtle" />
                   {storefront.hall_name}
                 </span>
                 <span>&middot;</span>
@@ -143,7 +143,7 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
               </div>
 
               {storefront.store_description && (
-                <p className="text-xs sm:text-sm text-[#57534E] max-w-2xl pt-0.5 leading-relaxed font-normal">
+                <p className="text-xs sm:text-sm text-ink-muted max-w-2xl pt-0.5 leading-relaxed font-normal">
                   {storefront.store_description}
                 </p>
               )}
@@ -165,7 +165,7 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
                 href={directWhatsAppUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-[#0F8A68] to-[#0B6E52] hover:from-[#0B6E52] hover:to-[#075E54] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97] shadow-xs"
+                className="btn-green flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97] shadow-xs"
               >
                 <MessageCircle className="w-4 h-4" strokeWidth={1.85} />
                 <span>Message Store</span>
@@ -177,18 +177,18 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
 
       {/* Catalog Section */}
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[#E7E3DA] pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line pb-3">
           <div className="flex items-center gap-2 shrink-0">
-            <Package className="w-4 h-4 text-[#8A847A]" strokeWidth={1.75} />
-            <h2 className="font-display text-lg sm:text-xl font-bold text-[#141413] whitespace-nowrap">
+            <Package className="w-4 h-4 text-ink-subtle" strokeWidth={1.75} />
+            <h2 className="font-display text-lg sm:text-xl font-bold text-ink whitespace-nowrap">
               Storefront Catalog
             </h2>
-            <span className="text-xs font-medium text-[#8A847A] bg-white border border-[#E7E3DA] px-2 py-0.5 rounded-full">
+            <span className="text-xs font-medium text-ink-subtle bg-surface border border-line px-2 py-0.5 rounded-full">
               {listings.length}
             </span>
           </div>
 
-          <span className="text-xs text-[#57534E] font-medium truncate max-w-full">
+          <span className="text-xs text-ink-muted font-medium truncate max-w-full">
             Pickup: {storefront.primary_pickup_spot ?? storefront.hall_name}
           </span>
         </div>

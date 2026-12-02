@@ -101,11 +101,11 @@ export function ShareButton({
 
   const variantStyles = {
     primary:
-      'bg-ug-navy hover:bg-ug-navy-light text-white border-transparent shadow-xs',
+      'btn-primary border-transparent shadow-xs',
     secondary:
-      'bg-white hover:bg-neutral-50 text-neutral-700 border-neutral-200/90 shadow-2xs',
+      'btn-secondary text-ink-muted shadow-2xs',
     subtle:
-      'bg-transparent hover:bg-neutral-100 text-neutral-600 border-transparent',
+      'bg-transparent hover:bg-surface-muted text-ink-muted border-transparent',
   };
 
   return (
@@ -121,11 +121,11 @@ export function ShareButton({
 
       {/* Fallback Share Popover for Desktop or browsers without native share */}
       {showMenu && (
-        <div className="absolute right-0 mt-1.5 w-56 rounded-xl bg-white border border-neutral-200/90 shadow-lg p-1.5 z-50 animate-in fade-in zoom-in-95">
+        <div className="absolute right-0 mt-1.5 w-56 rounded-xl bg-surface border border-line/90 shadow-lg p-1.5 z-50 animate-in fade-in zoom-in-95">
           <button
             type="button"
             onClick={handleWhatsAppShare}
-            className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-neutral-700 hover:bg-neutral-50 rounded-lg transition-colors text-left"
+            className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-ink-muted hover:bg-canvas rounded-lg transition-colors text-left"
           >
             <MessageCircle className="w-4 h-4 text-[#128C7E]" />
             <span>Share on WhatsApp</span>
@@ -134,14 +134,14 @@ export function ShareButton({
           <button
             type="button"
             onClick={handleCopy}
-            className="w-full flex items-center justify-between px-3 py-2 text-xs font-medium text-neutral-700 hover:bg-neutral-50 rounded-lg transition-colors text-left"
+            className="w-full flex items-center justify-between px-3 py-2 text-xs font-medium text-ink-muted hover:bg-canvas rounded-lg transition-colors text-left"
           >
             <div className="flex items-center gap-2">
-              <Copy className="w-4 h-4 text-neutral-500" />
+              <Copy className="w-4 h-4 text-ink-subtle" />
               <span>Copy Link</span>
             </div>
             {copied && (
-              <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 font-normal">
+              <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-normal">
                 <Check className="w-3 h-3" />
                 Copied
               </span>

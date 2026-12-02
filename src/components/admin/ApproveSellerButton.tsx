@@ -25,7 +25,7 @@ export function ApproveSellerButton({ sellerId }: { sellerId: string }) {
       type="button"
       disabled={isPending}
       onClick={handleApprove}
-      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold text-white bg-[#0F7A5A] hover:bg-[#0B6E52] transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+      className="btn-green inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer shrink-0"
     >
       <CheckCircle2 className="w-3.5 h-3.5" />
       <span>{isPending ? 'Approving...' : 'Approve Storefront'}</span>

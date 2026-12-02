@@ -27,8 +27,8 @@ export function BookmarkButton({ listingId, className = '' }: BookmarkButtonProp
       aria-pressed={saved}
       className={`w-8 h-8 rounded-full flex items-center justify-center border transition-all duration-200 hover:scale-105 active:scale-90 cursor-pointer ${
         saved
-          ? 'bg-[#141413] text-white border-[#141413] shadow-sm'
-          : 'bg-white/90 backdrop-blur-md text-[#141413] border-white/70 hover:bg-white shadow-sm'
+          ? 'bg-ink text-on-ink border-ink shadow-sm'
+          : 'bg-surface/90 backdrop-blur-md text-ink border-surface/70 hover:bg-surface shadow-sm'
       } ${className}`}
     >
       <Bookmark className="w-3.5 h-3.5" fill={saved ? 'currentColor' : 'none'} strokeWidth={1.9} />

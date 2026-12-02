@@ -316,21 +316,21 @@ export default async function AdminOverviewPage({
       adminEmail={shell.adminEmail}
     >
       {resolvedSearch.error === 'super_admin_required' && (
-        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200/80 text-xs text-amber-900 leading-relaxed">
+        <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-400/10 border border-amber-200/80 dark:border-amber-400/25 text-xs text-amber-900 dark:text-amber-300 leading-relaxed">
           <strong className="font-semibold">Super Admin Access Required:</strong> Managing admin team accounts is restricted to Super Admins.
         </div>
       )}
       {/* Executive Header */}
       <div className="surface-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-2xl bg-[#141413] text-white flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-2xl bg-ink text-on-ink flex items-center justify-center shrink-0">
             <ShieldCheck className="w-5 h-5" strokeWidth={1.75} />
           </div>
           <div className="min-w-0">
-            <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#141413]">
+            <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-ink">
               Operations &amp; Revenue Overview
             </h1>
-            <p className="text-xs text-[#8A847A] font-normal truncate">
+            <p className="text-xs text-ink-subtle font-normal truncate">
               {PILOT_HALL.name} &middot; {activeHallsCount}/{totalHallsCount} halls active &middot;{' '}
               {contactTapsCount} WhatsApp taps ({avgTapsPerLive}/live item)
             </p>
@@ -340,24 +340,24 @@ export default async function AdminOverviewPage({
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Link
             href="/admin/ads"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-[#0F7A5A] hover:bg-[#0B6E52] text-white transition-colors"
+            className="btn-green inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Record Ad</span>
           </Link>
           <Link
             href="/admin/halls"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium bg-[#F6F4EF] hover:bg-[#EFECE4] text-[#141413] border border-[#E7E3DA] transition-colors"
+            className="btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium text-ink transition-colors"
           >
-            <Building2 className="w-3.5 h-3.5 text-[#0F7A5A]" />
+            <Building2 className="w-3.5 h-3.5 text-accent" />
             <span>Add Hall</span>
           </Link>
           {shell.isSuperAdmin && (
             <Link
               href="/admin/team"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium bg-amber-50 dark:bg-amber-400/10 hover:bg-amber-100 dark:hover:bg-amber-400/15 text-amber-900 dark:text-amber-300 border border-amber-200 dark:border-amber-400/25 transition-colors"
             >
-              <UserCog className="w-3.5 h-3.5 text-amber-700" />
+              <UserCog className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300" />
               <span>Add Admin</span>
             </Link>
           )}
@@ -366,9 +366,9 @@ export default async function AdminOverviewPage({
       </div>
 
       {phase4MigrationPending && (
-        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200/80 text-xs text-amber-900 leading-relaxed">
+        <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-400/10 border border-amber-200/80 dark:border-amber-400/25 text-xs text-amber-900 dark:text-amber-300 leading-relaxed">
           <strong className="font-semibold">Database Migration Pending:</strong> Run{' '}
-          <code className="font-mono bg-amber-100/80 px-1 py-0.5 rounded">
+          <code className="font-mono bg-amber-100/80 dark:bg-amber-400/15 px-1 py-0.5 rounded">
             supabase/migrations/20261126000001_phase4_admin_ads_halls.sql
           </code>{' '}
           in Supabase SQL Editor to enable tracked ad campaign billing, start/end automation, and reversion logs.
@@ -379,72 +379,72 @@ export default async function AdminOverviewPage({
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 min-w-0">
         <Link
           href="/admin/ads"
-          className="surface-card p-4 space-y-1 hover:border-[#141413]/30 hover:-translate-y-0.5 transition-all duration-200 min-w-0"
+          className="surface-card p-4 space-y-1 hover:border-ink/30 hover:-translate-y-0.5 transition-all duration-200 min-w-0"
         >
-          <div className="flex items-center justify-between text-[11px] text-[#8A847A]">
+          <div className="flex items-center justify-between text-[11px] text-ink-subtle">
             <span>Ad Revenue</span>
-            <Megaphone className="w-3.5 h-3.5 text-[#0F7A5A]" />
+            <Megaphone className="w-3.5 h-3.5 text-accent" />
           </div>
-          <p className="font-display text-2xl font-bold text-[#0F7A5A] tabular-nums">
+          <p className="font-display text-2xl font-bold text-accent tabular-nums">
             GH₵{adRevenueGhs.toFixed(0)}
           </p>
-          <p className="text-[11px] text-[#57534E]">
+          <p className="text-[11px] text-ink-muted">
             {shell.activeAdsCount} active &middot; {scheduledAdsCount} scheduled
           </p>
         </Link>
 
         <Link
           href="/admin/sellers"
-          className="surface-card p-4 space-y-1 hover:border-[#141413]/30 hover:-translate-y-0.5 transition-all duration-200 min-w-0"
+          className="surface-card p-4 space-y-1 hover:border-ink/30 hover:-translate-y-0.5 transition-all duration-200 min-w-0"
         >
-          <div className="flex items-center justify-between text-[11px] text-[#8A847A]">
+          <div className="flex items-center justify-between text-[11px] text-ink-subtle">
             <span>Hall Storefronts</span>
-            <Store className="w-3.5 h-3.5 text-[#141413]" />
+            <Store className="w-3.5 h-3.5 text-ink" />
           </div>
-          <p className="font-display text-2xl font-bold text-[#141413] tabular-nums">
+          <p className="font-display text-2xl font-bold text-ink tabular-nums">
             {approvedSellersCount}
           </p>
-          <p className="text-[11px] text-[#57534E]">
+          <p className="text-[11px] text-ink-muted">
             {pendingSellersCount} pending &middot; {ugVerifiedCount} UG verified
           </p>
         </Link>
 
         <Link
           href="/admin/listings"
-          className="surface-card p-4 space-y-1 hover:border-[#141413]/30 hover:-translate-y-0.5 transition-all duration-200 min-w-0"
+          className="surface-card p-4 space-y-1 hover:border-ink/30 hover:-translate-y-0.5 transition-all duration-200 min-w-0"
         >
-          <div className="flex items-center justify-between text-[11px] text-[#8A847A]">
+          <div className="flex items-center justify-between text-[11px] text-ink-subtle">
             <span>Listing Currency</span>
-            <Clock className="w-3.5 h-3.5 text-[#0F7A5A]" />
+            <Clock className="w-3.5 h-3.5 text-accent" />
           </div>
-          <p className="font-display text-2xl font-bold text-[#141413] tabular-nums">
+          <p className="font-display text-2xl font-bold text-ink tabular-nums">
             {currencyPercent}%
           </p>
-          <p className="text-[11px] text-[#57534E]">
+          <p className="text-[11px] text-ink-muted">
             {availableCount} live &middot; {needsConfirmCount} confirm &middot; {expiredCount} exp
           </p>
         </Link>
 
         <Link
           href="/admin/reports"
-          className="surface-card hover:border-[#141413]/30 hover:-translate-y-0.5 p-4 space-y-1 transition-all duration-200 min-w-0"
+          className="surface-card hover:border-ink/30 hover:-translate-y-0.5 p-4 space-y-1 transition-all duration-200 min-w-0"
         >
-          <div className="flex items-center justify-between text-[11px] text-[#8A847A]">
+          <div className="flex items-center justify-between text-[11px] text-ink-subtle">
             <span>Open Reports</span>
             <Flag
               className={`w-3.5 h-3.5 ${
-                shell.pendingReportsCount > 0 ? 'text-rose-600' : 'text-[#8A847A]'
+                shell.pendingReportsCount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-ink-subtle'
               }`}
             />
           </div>
           <p
             className={`font-display text-2xl font-bold tabular-nums ${
-              shell.pendingReportsCount > 0 ? 'text-rose-600' : 'text-[#141413]'
+              shell.pendingReportsCount > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-ink'
             }`}
           >
             {shell.pendingReportsCount}
           </p>
-          <p className="text-[11px] text-[#57534E]">
+          <p className="text-[11px] text-ink-muted">
             {shell.pendingReportsCount > 0 ? 'Review flagged items →' : 'Queue clean'}
           </p>
         </Link>
@@ -452,32 +452,32 @@ export default async function AdminOverviewPage({
 
       {/* Live & Scheduled Ad Campaigns Summary */}
       <section className="surface-card p-5 space-y-3.5">
-        <div className="flex items-center justify-between border-b border-[#E7E3DA] pb-3 gap-2">
+        <div className="flex items-center justify-between border-b border-line pb-3 gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <Megaphone className="w-4 h-4 text-[#0F7A5A] shrink-0" />
+            <Megaphone className="w-4 h-4 text-accent shrink-0" />
             <div className="min-w-0">
-              <h2 className="font-display text-sm font-bold text-[#141413]">
+              <h2 className="font-display text-sm font-bold text-ink">
                 Paid Ad Campaigns &amp; Expiry Schedule
               </h2>
-              <p className="text-[11px] text-[#8A847A]">
+              <p className="text-[11px] text-ink-subtle">
                 Automated start &amp; end tracking with instant admin revert
               </p>
             </div>
           </div>
           <Link
             href="/admin/ads"
-            className="text-xs font-semibold text-[#0F7A5A] hover:underline shrink-0"
+            className="text-xs font-semibold text-accent hover:underline shrink-0"
           >
             Open Ads Console &rarr;
           </Link>
         </div>
 
         {recentCampaigns.length === 0 ? (
-          <p className="text-xs text-[#8A847A] py-5 text-center">
+          <p className="text-xs text-ink-subtle py-5 text-center">
             No paid campaigns logged yet. Record your first seller ad payment in Ads &amp; Revenue.
           </p>
         ) : (
-          <div className="divide-y divide-[#E7E3DA]">
+          <div className="divide-y divide-line">
             {recentCampaigns.map((camp) => {
               const prog = computeAdProgress(camp.starts_at, camp.ends_at, camp.status);
               return (
@@ -487,17 +487,17 @@ export default async function AdminOverviewPage({
                 >
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-semibold text-[#141413]">
+                      <span className="text-xs font-semibold text-ink">
                         {camp.seller_name}
                       </span>
-                      <span className="text-[11px] text-[#57534E]">
+                      <span className="text-[11px] text-ink-muted">
                         &middot; {camp.package_name}
                       </span>
-                      <span className="text-[11px] font-semibold text-[#0F7A5A] bg-emerald-50 px-2 py-0.5 rounded-full tabular-nums">
+                      <span className="text-[11px] font-semibold text-accent bg-emerald-50 dark:bg-emerald-400/10 px-2 py-0.5 rounded-full tabular-nums">
                         GH₵{camp.amount_ghs.toFixed(0)}
                       </span>
                     </div>
-                    <p className="text-[11px] text-[#8A847A]">
+                    <p className="text-[11px] text-ink-subtle">
                       {formatAdminDateTime(camp.starts_at)} &rarr;{' '}
                       {formatAdminDateTime(camp.ends_at)}
                     </p>
@@ -508,13 +508,13 @@ export default async function AdminOverviewPage({
                       className={`text-[11px] font-semibold uppercase tracking-wide px-2.5 py-1 rounded-full ${
                         prog.effectiveStatus === 'active'
                           ? prog.isExpiringSoon
-                            ? 'bg-amber-100 text-amber-900'
-                            : 'bg-emerald-50 text-[#0F7A5A]'
+                            ? 'bg-amber-100 dark:bg-amber-400/15 text-amber-900 dark:text-amber-300'
+                            : 'bg-emerald-50 dark:bg-emerald-400/10 text-accent'
                           : prog.effectiveStatus === 'scheduled'
-                            ? 'bg-blue-50 text-blue-800'
+                            ? 'bg-blue-50 dark:bg-blue-400/10 text-blue-800 dark:text-blue-300'
                             : prog.effectiveStatus === 'reverted'
-                              ? 'bg-rose-50 text-rose-700'
-                              : 'bg-[#F6F4EF] text-[#57534E]'
+                              ? 'bg-rose-50 dark:bg-rose-400/10 text-rose-700 dark:text-rose-300'
+                              : 'bg-canvas text-ink-muted'
                       }`}
                     >
                       {prog.label}
@@ -530,32 +530,32 @@ export default async function AdminOverviewPage({
       {/* Quick Featured Boost Controls */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 min-w-0">
         <div className="surface-card p-5 space-y-3.5 min-w-0">
-          <div className="flex items-center justify-between border-b border-[#E7E3DA] pb-3 gap-2">
+          <div className="flex items-center justify-between border-b border-line pb-3 gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
+              <Sparkles className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
               <div className="min-w-0">
-                <h2 className="font-display text-sm font-bold text-[#141413]">
+                <h2 className="font-display text-sm font-bold text-ink">
                   Quick Storefront Spotlights
                 </h2>
-                <p className="text-[11px] text-[#8A847A]">
+                <p className="text-[11px] text-ink-subtle">
                   1-click 7-day boost toggle (or track payment in Ads)
                 </p>
               </div>
             </div>
             <Link
               href="/admin/sellers"
-              className="text-[11px] font-semibold text-[#0F7A5A] hover:underline shrink-0"
+              className="text-[11px] font-semibold text-accent hover:underline shrink-0"
             >
               Sellers &rarr;
             </Link>
           </div>
 
           {storefronts.length === 0 ? (
-            <p className="text-xs text-[#8A847A] py-6 text-center">
+            <p className="text-xs text-ink-subtle py-6 text-center">
               No approved storefronts found yet.
             </p>
           ) : (
-            <div className="divide-y divide-[#E7E3DA]">
+            <div className="divide-y divide-line">
               {storefronts.map((store) => {
                 const featured = isFeaturedActive(store.is_featured, store.featured_until);
                 return (
@@ -568,15 +568,15 @@ export default async function AdminOverviewPage({
                         <Link
                           href={`/store/${store.storefront_slug}`}
                           target="_blank"
-                          className="text-xs font-medium text-[#141413] hover:text-[#0F7A5A] truncate"
+                          className="text-xs font-medium text-ink hover:text-accent truncate"
                         >
                           {store.store_name}
                         </Link>
                         {store.ug_student_verified && (
-                          <GraduationCap className="w-3.5 h-3.5 text-[#0F7A5A] shrink-0" />
+                          <GraduationCap className="w-3.5 h-3.5 text-accent shrink-0" />
                         )}
                       </div>
-                      <p className="text-[11px] text-[#8A847A] font-mono truncate">
+                      <p className="text-[11px] text-ink-subtle font-mono truncate">
                         /store/{store.storefront_slug}
                       </p>
                     </div>
@@ -595,32 +595,32 @@ export default async function AdminOverviewPage({
         </div>
 
         <div className="surface-card p-5 space-y-3.5 min-w-0">
-          <div className="flex items-center justify-between border-b border-[#E7E3DA] pb-3 gap-2">
+          <div className="flex items-center justify-between border-b border-line pb-3 gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <MessageCircle className="w-4 h-4 text-[#0F7A5A] shrink-0" />
+              <MessageCircle className="w-4 h-4 text-accent shrink-0" />
               <div className="min-w-0">
-                <h2 className="font-display text-sm font-bold text-[#141413]">
+                <h2 className="font-display text-sm font-bold text-ink">
                   Quick Product Boosts
                 </h2>
-                <p className="text-[11px] text-[#8A847A]">
+                <p className="text-[11px] text-ink-subtle">
                   Pin active items to the top of discovery (3 days)
                 </p>
               </div>
             </div>
             <Link
               href="/admin/listings"
-              className="text-[11px] font-semibold text-[#0F7A5A] hover:underline shrink-0"
+              className="text-[11px] font-semibold text-accent hover:underline shrink-0"
             >
               Listings &rarr;
             </Link>
           </div>
 
           {recentListings.length === 0 ? (
-            <p className="text-xs text-[#8A847A] py-6 text-center">
+            <p className="text-xs text-ink-subtle py-6 text-center">
               No active listings available to boost.
             </p>
           ) : (
-            <div className="divide-y divide-[#E7E3DA]">
+            <div className="divide-y divide-line">
               {recentListings.map((item) => {
                 const featured = isFeaturedActive(item.is_featured, item.featured_until);
                 return (
@@ -632,12 +632,12 @@ export default async function AdminOverviewPage({
                       <Link
                         href={`/listings/${item.slug}`}
                         target="_blank"
-                        className="text-xs font-medium text-[#141413] hover:text-[#0F7A5A] truncate block"
+                        className="text-xs font-medium text-ink hover:text-accent truncate block"
                       >
                         {item.title}
                       </Link>
-                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#8A847A]">
-                        <span className="font-medium text-[#0F7A5A]">
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-ink-subtle">
+                        <span className="font-medium text-accent">
                           {formatPrice(item.price, item.currency, false)}
                         </span>
                         <span>&middot;</span>

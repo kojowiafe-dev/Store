@@ -145,16 +145,16 @@ export default async function AdminListingsPage({
       adminEmail={shell.adminEmail}
     >
       <section className="surface-card p-5 sm:p-7 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3.5 border-b border-[#E7E3DA]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3.5 border-b border-line">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-[#141413] text-white flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-ink text-on-ink flex items-center justify-center shrink-0">
               <Package className="w-5 h-5" strokeWidth={1.75} />
             </div>
             <div className="min-w-0">
-              <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#141413]">
+              <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-ink">
                 Marketplace Listings ({filteredListings.length})
               </h1>
-              <p className="text-xs text-[#8A847A] font-normal">
+              <p className="text-xs text-ink-subtle font-normal">
                 UG Campus &middot; Feature paid items, takedown violations, or restore removed listings
               </p>
             </div>
@@ -179,8 +179,8 @@ export default async function AdminListingsPage({
                   href={href}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
                     isActive
-                      ? 'bg-[#141413] text-white border-[#141413]'
-                      : 'bg-[#F6F4EF] text-[#57534E] border-[#E7E3DA] hover:text-[#141413] hover:bg-[#EFECE4]'
+                      ? 'bg-ink text-on-ink border-ink'
+                      : 'bg-canvas text-ink-muted border-line hover:text-ink hover:bg-surface-muted'
                   }`}
                 >
                   {chip.label}
@@ -194,18 +194,18 @@ export default async function AdminListingsPage({
               <input type="hidden" name="status" value={activeFilter} />
             )}
             <div className="relative flex items-center">
-              <Search className="absolute left-3 w-3.5 h-3.5 text-[#8A847A]" />
+              <Search className="absolute left-3 w-3.5 h-3.5 text-ink-subtle" />
               <input
                 type="search"
                 name="q"
                 defaultValue={resolved.q ?? ''}
                 placeholder="Search item or store..."
-                className="text-xs pl-8 pr-3 py-2 rounded-full border border-[#E2DDD3] bg-[#F6F4EF]/60 focus:bg-white focus:outline-none focus:border-[#141413] w-48 sm:w-56"
+                className="text-xs pl-8 pr-3 py-2 rounded-full border border-line-strong bg-canvas/60 focus:bg-surface focus:outline-none focus:border-ink w-48 sm:w-56"
               />
             </div>
             <button
               type="submit"
-              className="px-3.5 py-2 rounded-full text-xs font-semibold bg-[#141413] text-white cursor-pointer"
+              className="btn-primary px-3.5 py-2 rounded-full text-xs font-semibold cursor-pointer"
             >
               Filter
             </button>
@@ -213,12 +213,12 @@ export default async function AdminListingsPage({
         </div>
 
         {filteredListings.length === 0 ? (
-          <div className="py-10 text-center text-[#8A847A]">
-            <Package className="w-8 h-8 mx-auto text-[#8A847A] mb-2" strokeWidth={1.5} />
-            <p className="text-xs sm:text-sm font-medium text-[#141413]">
+          <div className="py-10 text-center text-ink-subtle">
+            <Package className="w-8 h-8 mx-auto text-ink-subtle mb-2" strokeWidth={1.5} />
+            <p className="text-xs sm:text-sm font-medium text-ink">
               No listings match this filter
             </p>
-            <p className="text-xs text-[#8A847A] mt-0.5">
+            <p className="text-xs text-ink-subtle mt-0.5">
               Switch filters or wait for sellers to publish new items.
             </p>
           </div>
@@ -241,11 +241,11 @@ export default async function AdminListingsPage({
               return (
                 <article
                   key={item.id}
-                  className="rounded-2xl border border-[#E7E3DA] bg-[#FCFBF8] hover:border-[#D5CFC3] transition-colors p-4 sm:p-5"
+                  className="rounded-2xl border border-line bg-surface-raised hover:border-line-heavy transition-colors p-4 sm:p-5"
                 >
                   {/* Top Zone: Product Thumbnail, Title & Store Metadata */}
                   <div className="flex items-start gap-3.5 min-w-0">
-                    <div className="w-12 h-12 rounded-xl overflow-hidden border border-[#E7E3DA] bg-[#EFECE4] shrink-0 flex items-center justify-center text-[#8A847A]">
+                    <div className="w-12 h-12 rounded-xl overflow-hidden border border-line bg-surface-muted shrink-0 flex items-center justify-center text-ink-subtle">
                       {thumbUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -263,31 +263,31 @@ export default async function AdminListingsPage({
                         <Link
                           href={`/listings/${item.slug}`}
                           target="_blank"
-                          className="font-display text-sm sm:text-base font-bold text-[#141413] hover:text-[#0F7A5A] inline-flex items-center gap-1.5 min-w-0"
+                          className="font-display text-sm sm:text-base font-bold text-ink hover:text-accent inline-flex items-center gap-1.5 min-w-0"
                         >
                           <span className="truncate">{item.title}</span>
-                          <ExternalLink className="w-3.5 h-3.5 text-[#8A847A] shrink-0" />
+                          <ExternalLink className="w-3.5 h-3.5 text-ink-subtle shrink-0" />
                         </Link>
                         <StatusBadge status={item.availability_status} />
                         {featured && item.featured_until && (
-                          <span className="text-[11px] font-semibold bg-amber-50 text-amber-900 border border-amber-200 px-2 py-0.5 rounded-full">
+                          <span className="text-[11px] font-semibold bg-amber-50 dark:bg-amber-400/10 text-amber-900 dark:text-amber-300 border border-amber-200 dark:border-amber-400/25 px-2 py-0.5 rounded-full">
                             Boosted until {formatAdminDateTime(item.featured_until)}
                           </span>
                         )}
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#57534E]">
-                        <span className="font-display font-bold text-[#0F7A5A] tabular-nums">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
+                        <span className="font-display font-bold text-accent tabular-nums">
                           {formatPrice(item.price, item.currency, false)}
                         </span>
-                        <span className="text-[#8A847A]">&middot;</span>
+                        <span className="text-ink-subtle">&middot;</span>
                         {item.seller_profiles ? (
                           <Link
                             href={`/store/${item.seller_profiles.storefront_slug}`}
                             target="_blank"
-                            className="inline-flex items-center gap-1 hover:text-[#141413] hover:underline"
+                            className="inline-flex items-center gap-1 hover:text-ink hover:underline"
                           >
-                            <Store className="w-3.5 h-3.5 text-[#8A847A]" />
+                            <Store className="w-3.5 h-3.5 text-ink-subtle" />
                             <span>{item.seller_profiles.store_name}</span>
                           </Link>
                         ) : (
@@ -298,7 +298,7 @@ export default async function AdminListingsPage({
                   </div>
 
                   {/* Bottom Zone: Moderation & Boost Controls */}
-                  <div className="mt-3.5 pt-3 border-t border-[#E7E3DA]/80 flex flex-wrap items-center justify-between gap-2">
+                  <div className="mt-3.5 pt-3 border-t border-line/80 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       {isLive && (
                         <FeatureToggleButton

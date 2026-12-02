@@ -128,16 +128,16 @@ export default async function AdminReportsPage() {
     >
       {/* Pending Reports Queue */}
       <section className="surface-card p-5 sm:p-7 space-y-4">
-        <div className="flex items-center justify-between pb-3.5 border-b border-[#E7E3DA]">
+        <div className="flex items-center justify-between pb-3.5 border-b border-line">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-[#141413] text-white flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-ink text-on-ink flex items-center justify-center shrink-0">
               <Flag className="w-5 h-5" strokeWidth={1.75} />
             </div>
             <div className="min-w-0">
-              <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#141413]">
+              <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-ink">
                 Buyer Reports
               </h1>
-              <p className="text-xs text-[#8A847A] font-normal">
+              <p className="text-xs text-ink-subtle font-normal">
                 Pending Community Reports ({pendingReports.length})
               </p>
             </div>
@@ -145,15 +145,15 @@ export default async function AdminReportsPage() {
         </div>
 
         {pendingReports.length === 0 ? (
-          <div className="py-10 text-center text-[#8A847A]">
-            <CheckCircle2 className="w-9 h-9 mx-auto text-[#0F7A5A] mb-2" strokeWidth={1.5} />
-            <p className="text-xs sm:text-sm font-medium text-[#141413]">No pending reports</p>
-            <p className="text-xs text-[#8A847A] mt-0.5 font-normal">
+          <div className="py-10 text-center text-ink-subtle">
+            <CheckCircle2 className="w-9 h-9 mx-auto text-accent mb-2" strokeWidth={1.5} />
+            <p className="text-xs sm:text-sm font-medium text-ink">No pending reports</p>
+            <p className="text-xs text-ink-subtle mt-0.5 font-normal">
               The community report queue is clean.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-[#E7E3DA]">
+          <div className="divide-y divide-line">
             {pendingReports.map((report) => {
               const listing = report.listings;
 
@@ -168,25 +168,25 @@ export default async function AdminReportsPage() {
                         <Link
                           href={`/listings/${listing.slug}`}
                           target="_blank"
-                          className="font-semibold text-sm text-[#141413] hover:text-[#0F7A5A] truncate"
+                          className="font-semibold text-sm text-ink hover:text-accent truncate"
                         >
                           {listing.title}
                         </Link>
                       ) : (
-                        <span className="font-semibold text-sm text-[#141413]">Listing</span>
+                        <span className="font-semibold text-sm text-ink">Listing</span>
                       )}
-                      <span className="text-[11px] font-semibold text-rose-700 bg-rose-50 px-2.5 py-0.5 rounded-full uppercase">
+                      <span className="text-[11px] font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-400/10 px-2.5 py-0.5 rounded-full uppercase">
                         {report.reason.replace('_', ' ')}
                       </span>
                     </div>
 
                     {report.details && (
-                      <p className="text-xs text-[#57534E] italic leading-relaxed font-normal">
+                      <p className="text-xs text-ink-muted italic leading-relaxed font-normal">
                         &ldquo;{report.details}&rdquo;
                       </p>
                     )}
 
-                    <p className="text-[11px] text-[#8A847A]">
+                    <p className="text-[11px] text-ink-subtle">
                       Reported {new Date(report.created_at).toLocaleDateString('en-GH')}
                     </p>
                   </div>
@@ -207,24 +207,24 @@ export default async function AdminReportsPage() {
       {/* Resolved Audit History */}
       {resolvedReports.length > 0 && (
         <section className="surface-card p-5 sm:p-7 space-y-4">
-          <div className="flex items-center gap-2 pb-3 border-b border-[#E7E3DA]">
-            <History className="w-4 h-4 text-[#8A847A]" />
-            <h2 className="font-display text-sm sm:text-base font-bold text-[#141413]">
+          <div className="flex items-center gap-2 pb-3 border-b border-line">
+            <History className="w-4 h-4 text-ink-subtle" />
+            <h2 className="font-display text-sm sm:text-base font-bold text-ink">
               Recently Resolved ({resolvedReports.length})
             </h2>
           </div>
 
-          <div className="divide-y divide-[#E7E3DA]">
+          <div className="divide-y divide-line">
             {resolvedReports.map((report) => (
               <div
                 key={report.id}
                 className="py-3 flex flex-wrap items-center justify-between gap-2 text-xs"
               >
                 <div className="min-w-0 space-y-0.5">
-                  <p className="font-medium text-[#141413] truncate">
+                  <p className="font-medium text-ink truncate">
                     {report.listings?.title ?? 'Removed listing'}
                   </p>
-                  <p className="text-[11px] text-[#8A847A]">
+                  <p className="text-[11px] text-ink-subtle">
                     Reason: {report.reason.replace('_', ' ')}
                     {report.reviewed_at
                       ? ` · Reviewed ${new Date(report.reviewed_at).toLocaleDateString('en-GH')}`
@@ -234,8 +234,8 @@ export default async function AdminReportsPage() {
                 <span
                   className={`text-[11px] font-semibold uppercase tracking-wide px-2.5 py-0.5 rounded-full ${
                     report.status === 'actioned'
-                      ? 'bg-rose-50 text-rose-700'
-                      : 'bg-[#F6F4EF] text-[#57534E] border border-[#E7E3DA]'
+                      ? 'bg-rose-50 dark:bg-rose-400/10 text-rose-700 dark:text-rose-300'
+                      : 'bg-canvas text-ink-muted border border-line'
                   }`}
                 >
                   {report.status}

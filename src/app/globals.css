@@ -3,8 +3,51 @@
 @tailwind utilities;
 
 :root {
-  --background: #f6f4ef;
-  --foreground: #141413;
+  /* Theme tokens: bare RGB channels, consumed by tailwind.config.ts.
+     Light mode is the default; the dark block below overrides them. */
+  --canvas: 246 244 239;
+  --surface: 255 255 255;
+  --surface-muted: 239 236 228;
+  --surface-sunken: 234 230 221;
+  --surface-raised: 252 251 248;
+  --line: 231 227 218;
+  --line-strong: 226 221 211;
+  --line-heavy: 213 207 195;
+  --ink: 20 20 19;
+  --ink-hover: 42 41 38;
+  --ink-muted: 87 83 78;
+  --ink-subtle: 138 132 122;
+  --on-ink: 255 255 255;
+  --accent: 15 122 90;
+  --night: 20 20 19;
+  --shimmer: 255 255 255 / 0.45;
+
+  --background: rgb(var(--canvas));
+  --foreground: rgb(var(--ink));
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* Warm charcoal rather than pure black, to match the cream light theme. */
+    --canvas: 15 15 14;
+    --surface: 25 24 22;
+    --surface-muted: 33 32 29;
+    --surface-sunken: 40 38 35;
+    --surface-raised: 29 28 26;
+    --line: 45 43 39;
+    --line-strong: 55 52 47;
+    --line-heavy: 72 68 62;
+    --ink: 238 236 231;
+    --ink-hover: 214 210 202;
+    --ink-muted: 178 172 162;
+    --ink-subtle: 140 134 124;
+    --on-ink: 20 20 19;
+    --accent: 52 211 153;
+    --night: 32 31 28;
+    --shimmer: 255 255 255 / 0.05;
+    color-scheme: dark;
+  }
 }
 
 html {
@@ -29,7 +72,7 @@ body {
   /* Consistent keyboard focus ring. Elements that set their own
      focus:outline-none / focus:ring styles keep them (higher specificity). */
   :focus-visible {
-    outline: 2px solid #0f7a5a;
+    outline: 2px solid rgb(var(--accent));
     outline-offset: 2px;
   }
 
@@ -69,11 +112,11 @@ body {
 
   /* Soft shimmer for image wells while loading */
   .img-well {
-    background-color: #eae6dd;
+    background-color: rgb(var(--surface-sunken));
     background-image: linear-gradient(
       100deg,
       transparent 20%,
-      rgb(255 255 255 / 0.45) 50%,
+      rgb(var(--shimmer)) 50%,
       transparent 80%
     );
     background-size: 200% 100%;
@@ -81,17 +124,48 @@ body {
   }
 
 
+  /* Button colors: one place for every button in the app. Sizing, shape and
+     spacing stay on each button; only the color comes from here.
+       btn-primary   main action (black in light mode, cream in dark)
+       btn-secondary bordered, quieter action
+       btn-green     WhatsApp / approve / positive actions */
+  .btn-primary {
+    @apply bg-ink text-on-ink hover:bg-ink-hover;
+  }
+  .btn-secondary {
+    @apply bg-surface text-ink border border-line hover:bg-surface-muted;
+  }
+  .btn-green {
+    @apply text-white bg-gradient-to-r from-[#0F8A68] to-[#0B6E52] hover:from-[#0B6E52] hover:to-[#075E54];
+  }
+
   .surface-card {
-    @apply bg-white border border-[#E7E3DA] rounded-3xl shadow-card;
+    @apply bg-surface border border-line rounded-3xl shadow-card;
   }
 
   .surface-editorial {
-    @apply bg-[#EFECE4]/70 border border-[#E7E3DA] rounded-3xl;
+    @apply bg-surface-muted/70 border border-line rounded-3xl;
   }
 
   .liquid-glass {
-    @apply bg-white/80 backdrop-blur-xl border border-white/60 shadow-glass;
+    @apply bg-surface/80 backdrop-blur-xl border border-surface/60 shadow-glass;
   }
+
+  /* Frosted, see-through card. */
+  .surface-glass {
+    @apply bg-surface/40 backdrop-blur-2xl rounded-3xl shadow-card;
+  }
+  @media (prefers-color-scheme: dark) {
+    .surface-card {
+      /* Shadows vanish on dark backgrounds; a faint top highlight gives
+         cards their edge instead. */
+      box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.04);
+    }
+    .surface-glass {
+      @apply bg-surface/30 shadow-none;
+    }
+  }
+
 
   .hero-mesh {
     background-color: #111827;

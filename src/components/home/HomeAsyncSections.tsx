@@ -65,7 +65,7 @@ export async function HeroTiles({
       {spotlightItem ? (
         <Link
           href={`/listings/${spotlightItem.slug}`}
-          className="relative col-span-1 row-span-2 rounded-[28px] overflow-hidden min-h-[260px] sm:min-h-[340px] bg-[#EAE6DD] border border-[#E7E3DA] shadow-card hover:shadow-card-hover transition-all duration-300 group"
+          className="relative col-span-1 row-span-2 rounded-[28px] overflow-hidden min-h-[260px] sm:min-h-[340px] bg-surface-sunken border border-line shadow-card hover:shadow-card-hover transition-all duration-300 group"
         >
           {spotlightItem.primary_image_path ? (
             <FadeImage
@@ -80,18 +80,18 @@ export async function HeroTiles({
             <div className="w-full h-full hero-mesh" />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-          <div className="absolute top-3 left-3 z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/90 backdrop-blur-md text-[#141413] shadow-sm">
-            <Sparkles className="w-3 h-3 text-amber-600" />
+          <div className="absolute top-3 left-3 z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-surface/90 backdrop-blur-md text-ink shadow-sm">
+            <Sparkles className="w-3 h-3 text-amber-600 dark:text-amber-400" />
             <span>Spotlight</span>
           </div>
-          <div className="absolute bottom-3 left-3 right-3 z-10 rounded-2xl bg-white/90 backdrop-blur-md p-3 border border-white/60 shadow-sm">
-            <p className="text-[11px] font-medium text-[#57534E] truncate">
+          <div className="absolute bottom-3 left-3 right-3 z-10 rounded-2xl bg-surface/90 backdrop-blur-md p-3 border border-surface/60 shadow-sm">
+            <p className="text-[11px] font-medium text-ink-muted truncate">
               {spotlightItem.seller_store_name}
             </p>
-            <p className="text-xs font-semibold text-[#141413] line-clamp-1 mt-0.5">
+            <p className="text-xs font-semibold text-ink line-clamp-1 mt-0.5">
               {spotlightItem.title}
             </p>
-            <p className="font-display text-sm font-bold text-[#0F7A5A] mt-0.5 tabular-nums">
+            <p className="font-display text-sm font-bold text-accent mt-0.5 tabular-nums">
               {formatPrice(spotlightItem.price, spotlightItem.currency, false)}
             </p>
           </div>
@@ -116,7 +116,7 @@ export async function HeroTiles({
       {secondaryItem ? (
         <Link
           href={`/listings/${secondaryItem.slug}`}
-          className="relative rounded-[24px] overflow-hidden min-h-[155px] bg-[#EAE6DD] border border-[#E7E3DA] shadow-card hover:shadow-card-hover transition-all duration-300 group"
+          className="relative rounded-[24px] overflow-hidden min-h-[155px] bg-surface-sunken border border-line shadow-card hover:shadow-card-hover transition-all duration-300 group"
         >
           {secondaryItem.primary_image_path ? (
             <FadeImage
@@ -127,10 +127,10 @@ export async function HeroTiles({
               className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
             />
           ) : (
-            <div className="w-full h-full bg-[#EFECE4]" />
+            <div className="w-full h-full bg-surface-muted" />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
-          <div className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-display font-bold bg-white/90 backdrop-blur-md text-[#141413] shadow-sm tabular-nums">
+          <div className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full text-[11px] font-display font-bold bg-surface/90 backdrop-blur-md text-ink shadow-sm tabular-nums">
             {formatPrice(secondaryItem.price, secondaryItem.currency, false)}
           </div>
           <div className="absolute bottom-2.5 left-3 right-3 text-white">
@@ -144,10 +144,10 @@ export async function HeroTiles({
         </Link>
       ) : (
         <div className="rounded-[24px] surface-editorial p-4 flex flex-col justify-between min-h-[155px]">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8A847A]">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">
             Zero Fees
           </span>
-          <p className="font-display text-sm font-bold text-[#141413]">
+          <p className="font-display text-sm font-bold text-ink">
             Direct WhatsApp ordering with hall sellers.
           </p>
         </div>
@@ -216,7 +216,7 @@ export async function LiveItemsCount({
 }) {
   const { total } = await listingsPromise;
   return (
-    <span className="text-[11px] text-[#8A847A] font-medium animate-fade-in">
+    <span className="text-[11px] text-ink-subtle font-medium animate-fade-in">
       {total} live items today
     </span>
   );
@@ -241,10 +241,10 @@ export async function StorefrontStrip({
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-baseline gap-2 min-w-0">
-          <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-[#141413] truncate">
+          <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-ink truncate">
             Hall Storefronts
           </h2>
-          <span className="text-xs text-[#8A847A] shrink-0">
+          <span className="text-xs text-ink-subtle shrink-0">
             {activeHallObj
               ? activeHallObj.name
               : halls.length === 1
@@ -255,16 +255,16 @@ export async function StorefrontStrip({
         <div className="flex items-center gap-3 shrink-0">
           <Link
             href="/stores"
-            className="text-xs text-[#57534E] hover:text-[#141413] font-medium inline-flex items-center gap-1 transition-colors"
+            className="text-xs text-ink-muted hover:text-ink font-medium inline-flex items-center gap-1 transition-colors"
           >
             <span>View all</span>
             <ArrowRight className="w-3 h-3" />
           </Link>
           <Link
             href="/seller/promote"
-            className="hidden sm:inline-flex text-xs text-[#141413] hover:text-[#0F7A5A] font-medium items-center gap-1 transition-colors"
+            className="hidden sm:inline-flex text-xs text-ink hover:text-accent font-medium items-center gap-1 transition-colors"
           >
-            <Megaphone className="w-3.5 h-3.5 text-[#0F7A5A]" />
+            <Megaphone className="w-3.5 h-3.5 text-accent" />
             <span>Feature your store</span>
           </Link>
         </div>
@@ -295,13 +295,13 @@ export async function StorefrontStrip({
               href={`/store/${store.storefront_slug}`}
               className={`w-40 sm:w-44 shrink-0 rounded-2xl p-3.5 flex flex-col justify-between gap-2.5 transition-all duration-200 hover:-translate-y-1 hover:shadow-card-hover shadow-card border ${
                 featured
-                  ? 'bg-amber-50/45 border-amber-300/90 ring-1 ring-amber-200/70'
-                  : 'bg-white border-[#E7E3DA] hover:border-[#141413]/30'
+                  ? 'bg-amber-50/45 dark:bg-amber-400/10 border-amber-300/90 dark:border-amber-400/40 ring-1 ring-amber-200/70 dark:ring-amber-400/25'
+                  : 'bg-surface border-line hover:border-ink/30'
               }`}
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="relative w-11 h-11 shrink-0">
-                  <div className="relative w-11 h-11 rounded-2xl bg-[#141413] text-white flex items-center justify-center text-sm font-display font-bold overflow-hidden ring-1 ring-black/5">
+                  <div className="relative w-11 h-11 rounded-2xl bg-ink text-on-ink flex items-center justify-center text-sm font-display font-bold overflow-hidden ring-1 ring-black/5">
                     {store.storefront_image_url ? (
                       <Image
                         src={store.storefront_image_url}
@@ -316,25 +316,25 @@ export async function StorefrontStrip({
                   </div>
                   <span
                     title={statusLabel}
-                    className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white ${statusDotColor}`}
+                    className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-surface ${statusDotColor}`}
                   />
                 </div>
 
                 {featured ? (
-                  <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-900 bg-amber-100/90 px-2 py-0.5 rounded-full">
-                    <Sparkles className="w-2.5 h-2.5 text-amber-600" />
+                  <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-900 dark:text-amber-300 bg-amber-100/90 dark:bg-amber-400/15 px-2 py-0.5 rounded-full">
+                    <Sparkles className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />
                     Featured
                   </span>
                 ) : (
-                  <BadgeCheck className="w-4 h-4 text-[#0F7A5A] shrink-0" />
+                  <BadgeCheck className="w-4 h-4 text-accent shrink-0" />
                 )}
               </div>
 
               <div className="min-w-0">
-                <p className="text-xs sm:text-sm font-semibold text-[#141413] truncate">
+                <p className="text-xs sm:text-sm font-semibold text-ink truncate">
                   {store.store_name}
                 </p>
-                <p className="text-[11px] text-[#8A847A] font-medium mt-0.5 truncate">
+                <p className="text-[11px] text-ink-subtle font-medium mt-0.5 truncate">
                   {statusLabel}
                   {store.hall_name
                     ? ` · ${store.hall_name.replace(/\s+Hall$/i, '')}`

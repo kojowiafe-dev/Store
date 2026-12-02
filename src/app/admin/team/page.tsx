@@ -28,16 +28,16 @@ export default async function AdminTeamPage() {
         adminEmail={shell.adminEmail}
       >
         <div className="surface-card p-8 text-center space-y-3">
-          <ShieldAlert className="w-10 h-10 text-amber-600 mx-auto" />
-          <h1 className="font-display text-lg font-bold text-[#141413]">
+          <ShieldAlert className="w-10 h-10 text-amber-600 dark:text-amber-400 mx-auto" />
+          <h1 className="font-display text-lg font-bold text-ink">
             Super Admin Access Required
           </h1>
-          <p className="text-xs sm:text-sm text-[#57534E] max-w-md mx-auto">
+          <p className="text-xs sm:text-sm text-ink-muted max-w-md mx-auto">
             Only the Super Admin can add or revoke Campus Store administrators.
           </p>
           <Link
             href="/admin"
-            className="inline-flex items-center justify-center px-5 py-2.5 rounded-full text-xs font-semibold bg-[#141413] text-white"
+            className="btn-primary inline-flex items-center justify-center px-5 py-2.5 rounded-full text-xs font-semibold"
           >
             Back to Overview
           </Link>
@@ -143,9 +143,9 @@ export default async function AdminTeamPage() {
       adminEmail={shell.adminEmail}
     >
       {migrationPending && (
-        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200/80 text-xs text-amber-900 leading-relaxed">
+        <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-400/10 border border-amber-200/80 dark:border-amber-400/25 text-xs text-amber-900 dark:text-amber-300 leading-relaxed">
           <strong className="font-semibold">Phase 5 Migration Pending:</strong> Run{' '}
-          <code className="font-mono bg-amber-100/80 px-1 py-0.5 rounded">
+          <code className="font-mono bg-amber-100/80 dark:bg-amber-400/15 px-1 py-0.5 rounded">
             supabase/migrations/20261127000001_phase5_super_admin_roles.sql
           </code>{' '}
           in Supabase SQL Editor to distinguish Super Admins from Hall Admins cleanly.

@@ -65,7 +65,10 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#141413',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#141413' },
+    { media: '(prefers-color-scheme: dark)', color: '#0F0F0E' },
+  ],
 };
 
 export default async function RootLayout({
@@ -81,21 +84,21 @@ export default async function RootLayout({
 
   return (
     <html lang="en" className={`${plusJakarta.variable} ${bricolage.variable} ${instrumentSerif.variable}`}>
-      <body className="min-h-screen flex flex-col bg-[#F6F4EF] text-[#141413] antialiased font-sans selection:bg-[#141413]/10 selection:text-[#141413] pb-24 sm:pb-0 overflow-x-clip">
+      <body className="min-h-screen flex flex-col bg-canvas text-ink antialiased font-sans selection:bg-ink/10 selection:text-ink pb-24 sm:pb-0 overflow-x-clip">
         <ToastProvider>
           {/* Warm Frosted Editorial Header */}
-          <header className="sticky top-0 z-30 bg-[#F6F4EF]/85 backdrop-blur-xl border-b border-[#E7E3DA]/80 px-4 sm:px-6 lg:px-8 py-3 overflow-x-clip">
+          <header className="sticky top-0 z-30 bg-canvas/85 backdrop-blur-xl border-b border-line/80 px-4 sm:px-6 lg:px-8 py-3 overflow-x-clip">
             <div className="max-w-6xl mx-auto flex items-center justify-between gap-2 sm:gap-3 min-w-0">
               <Link href="/" className="flex items-center gap-2 sm:gap-2.5 shrink-0 group">
-                <span className="relative w-8 h-8 rounded-xl bg-[#141413] text-white flex items-center justify-center font-display font-bold text-xs tracking-tight shadow-xs group-hover:scale-105 transition-transform duration-200">
+                <span className="relative w-8 h-8 rounded-xl bg-ink text-on-ink flex items-center justify-center font-display font-bold text-xs tracking-tight shadow-xs group-hover:scale-105 transition-transform duration-200">
                   CS
-                  <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-[#F6F4EF]" />
+                  <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-canvas" />
                 </span>
                 <div className="flex items-center gap-2">
-                  <span className="font-display text-base sm:text-lg font-bold tracking-tight text-[#141413]">
-                    Campus<span className="font-normal text-[#57534E]">Store</span>
+                  <span className="font-display text-base sm:text-lg font-bold tracking-tight text-ink">
+                    Campus<span className="font-normal text-ink-muted">Store</span>
                   </span>
-                  <span className="hidden md:inline-flex text-[11px] uppercase tracking-wider font-semibold bg-white text-[#57534E] px-2.5 py-0.5 rounded-full border border-[#E7E3DA] shadow-2xs">
+                  <span className="hidden md:inline-flex text-[11px] uppercase tracking-wider font-semibold bg-surface text-ink-muted px-2.5 py-0.5 rounded-full border border-line shadow-2xs">
                     UG Legon &middot; Campus
                   </span>
                 </div>
@@ -104,16 +107,16 @@ export default async function RootLayout({
               <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
                 <Link
                   href="/stores"
-                  className="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-[#57534E] hover:text-[#141413] px-3 py-1.5 rounded-full hover:bg-white/70 transition-all duration-200 shrink-0"
+                  className="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-ink px-3 py-1.5 rounded-full hover:bg-surface/70 transition-all duration-200 shrink-0"
                 >
                   <span>Stores</span>
                 </Link>
                 {viewer.isAdmin && (
                   <Link
                     href="/admin"
-                    className="inline-flex items-center gap-1 text-xs font-medium text-amber-900 bg-amber-100/80 hover:bg-amber-100 border border-amber-200 px-2.5 sm:px-3 py-1.5 rounded-full transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97] shrink-0"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-amber-900 dark:text-amber-300 bg-amber-100/80 dark:bg-amber-400/15 hover:bg-amber-100 dark:hover:bg-amber-400/15 border border-amber-200 dark:border-amber-400/25 px-2.5 sm:px-3 py-1.5 rounded-full transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97] shrink-0"
                   >
-                    <ShieldCheck className="w-3.5 h-3.5 text-amber-700" />
+                    <ShieldCheck className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300" />
                     <span className="hidden sm:inline">Admin</span>
                   </Link>
                 )}
@@ -122,23 +125,23 @@ export default async function RootLayout({
                   <>
                     <Link
                       href="/seller/promote"
-                      className="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200/80 px-3 py-1.5 rounded-full transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97]"
+                      className="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-400/10 hover:bg-emerald-100/80 dark:hover:bg-emerald-400/15 border border-emerald-200/80 dark:border-emerald-400/25 px-3 py-1.5 rounded-full transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97]"
                     >
                       <Megaphone className="w-3.5 h-3.5" />
                       <span>Promote</span>
                     </Link>
                     <Link
                       href="/seller"
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#141413] px-2.5 sm:px-3.5 py-1.5 rounded-full border border-[#E7E3DA] bg-white hover:bg-[#EFECE4]/60 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97] max-w-[105px] sm:max-w-[190px] shadow-2xs"
+                      className="btn-secondary inline-flex items-center gap-1.5 text-xs font-medium text-ink px-2.5 sm:px-3.5 py-1.5 rounded-full transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97] max-w-[105px] sm:max-w-[190px] shadow-2xs"
                     >
-                      <Store className="w-3.5 h-3.5 text-[#141413] shrink-0" />
+                      <Store className="w-3.5 h-3.5 text-ink shrink-0" />
                       <span className="truncate">
                         {viewer.seller?.store_name ?? 'My Storefront'}
                       </span>
                     </Link>
                     <Link
                       href="/seller/listings/new"
-                      className="inline-flex items-center gap-1 text-xs font-semibold bg-[#141413] hover:bg-[#2A2926] text-white px-3 sm:px-4 py-1.5 rounded-full transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97] shadow-xs shrink-0"
+                      className="btn-primary inline-flex items-center gap-1 text-xs font-semibold px-3 sm:px-4 py-1.5 rounded-full transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97] shadow-xs shrink-0"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span className="sm:hidden">Post</span>
@@ -149,20 +152,20 @@ export default async function RootLayout({
                   <>
                     <Link
                       href="/seller/promote"
-                      className="hidden md:inline-flex items-center gap-1 text-xs font-medium text-[#57534E] hover:text-[#141413] px-3 py-1.5 rounded-full hover:bg-white/70 transition-all duration-200"
+                      className="hidden md:inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-ink px-3 py-1.5 rounded-full hover:bg-surface/70 transition-all duration-200"
                     >
                       <Megaphone className="w-3.5 h-3.5" />
                       <span>Advertise</span>
                     </Link>
                     <Link
                       href="/seller/login"
-                      className="text-xs font-medium text-[#141413] px-3 sm:px-3.5 py-1.5 rounded-full border border-[#E7E3DA] bg-white hover:bg-[#EFECE4]/60 transition-all duration-200 active:scale-[0.97] shadow-2xs whitespace-nowrap shrink-0"
+                      className="btn-secondary text-xs font-medium text-ink px-3 sm:px-3.5 py-1.5 rounded-full transition-all duration-200 active:scale-[0.97] shadow-2xs whitespace-nowrap shrink-0"
                     >
                       <span className="hidden sm:inline">Seller </span>Login
                     </Link>
                     <Link
                       href="/seller/register"
-                      className="text-xs font-semibold bg-[#141413] hover:bg-[#2A2926] text-white px-3 sm:px-4 py-1.5 rounded-full transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97] shadow-xs whitespace-nowrap shrink-0"
+                      className="btn-primary text-xs font-semibold px-3 sm:px-4 py-1.5 rounded-full transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md active:scale-[0.97] shadow-xs whitespace-nowrap shrink-0"
                     >
                       <span className="hidden sm:inline">Start </span>Selling
                     </Link>
@@ -178,29 +181,29 @@ export default async function RootLayout({
           </main>
 
           {/* Warm Editorial Footer */}
-          <footer className="bg-white/80 backdrop-blur-sm border-t border-[#E7E3DA] py-8 px-4 sm:px-6 lg:px-8 text-xs text-[#57534E]">
+          <footer className="bg-surface/80 backdrop-blur-sm border-t border-line py-8 px-4 sm:px-6 lg:px-8 text-xs text-ink-muted">
             <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
               <div className="space-y-1">
-                <p className="font-display font-bold text-sm text-[#141413]">
+                <p className="font-display font-bold text-sm text-ink">
                   Campus Store &middot; University of Ghana, Legon
                 </p>
-                <p className="text-[#8A847A] text-[11px] leading-relaxed font-normal">
+                <p className="text-ink-subtle text-[11px] leading-relaxed font-normal">
                   Direct peer-to-peer discovery on WhatsApp. Inspect all items before paying.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center justify-center sm:justify-end gap-3 text-[11px] text-[#57534E] font-normal">
+              <div className="flex flex-wrap items-center justify-center sm:justify-end gap-3 text-[11px] text-ink-muted font-normal">
                 <span>University of Ghana &middot; Campus Marketplace</span>
                 <span>&bull;</span>
                 <Link
                   href="/stores"
-                  className="text-[#141413] font-medium hover:underline transition-colors"
+                  className="text-ink font-medium hover:underline transition-colors"
                 >
                   All Storefronts
                 </Link>
                 <span>&bull;</span>
                 <Link
                   href="/seller/promote"
-                  className="text-[#141413] font-medium hover:underline transition-colors"
+                  className="text-ink font-medium hover:underline transition-colors"
                 >
                   Advertise &amp; Boost Sales
                 </Link>
@@ -209,7 +212,7 @@ export default async function RootLayout({
                   href={adminAdWhatsAppUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[#0F7A5A] font-medium hover:underline transition-colors"
+                  className="text-accent font-medium hover:underline transition-colors"
                 >
                   Contact Admin for Ads
                 </a>
@@ -218,7 +221,7 @@ export default async function RootLayout({
                     <span>&bull;</span>
                     <Link
                       href="/admin"
-                      className="text-amber-800 font-medium hover:underline transition-colors"
+                      className="text-amber-800 dark:text-amber-300 font-medium hover:underline transition-colors"
                     >
                       Admin Console
                     </Link>

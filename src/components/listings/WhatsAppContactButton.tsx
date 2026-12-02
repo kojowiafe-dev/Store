@@ -43,7 +43,7 @@ export function WhatsAppContactButton({
         aria-disabled="true"
         title="This seller's contact details are unavailable right now."
         className={cn(
-          'inline-flex items-center justify-center font-semibold text-[#8A847A] bg-[#EFECE4] cursor-not-allowed',
+          'inline-flex items-center justify-center font-semibold text-ink-subtle bg-surface-muted cursor-not-allowed',
           sizeClasses[size],
           className
         )}
@@ -61,7 +61,7 @@ export function WhatsAppContactButton({
       rel="noopener noreferrer"
       onClick={handleClick}
       className={cn(
-        'inline-flex items-center justify-center font-semibold text-white bg-gradient-to-r from-[#0F8A68] to-[#0B6E52] hover:from-[#0B6E52] hover:to-[#075E54] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:shadow-emerald-900/20 active:scale-[0.97] focus:outline-none focus:ring-2 focus:ring-[#0F8A68]/30',
+        'inline-flex items-center justify-center font-semibold btn-green transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:shadow-emerald-900/20 active:scale-[0.97] focus:outline-none focus:ring-2 focus:ring-[#0F8A68]/30',
         sizeClasses[size],
         className
       )}

@@ -116,14 +116,14 @@ export function StorefrontOrderCatalog({
 
   if (listings.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-14 px-6 text-center bg-white rounded-2xl border border-neutral-200/80 shadow-2xs">
-        <div className="w-11 h-11 rounded-full bg-neutral-100 text-neutral-400 flex items-center justify-center mb-3">
+      <div className="flex flex-col items-center justify-center py-14 px-6 text-center bg-surface rounded-2xl border border-line/80 shadow-2xs">
+        <div className="w-11 h-11 rounded-full bg-surface-muted text-ink-subtle flex items-center justify-center mb-3">
           <Package className="w-5 h-5" strokeWidth={1.5} />
         </div>
-        <p className="text-neutral-800 font-medium text-sm mb-1">
+        <p className="text-ink font-medium text-sm mb-1">
           Nothing here yet
         </p>
-        <p className="text-neutral-400 text-xs max-w-xs font-normal leading-relaxed">
+        <p className="text-ink-subtle text-xs max-w-xs font-normal leading-relaxed">
           {emptyMessage}
         </p>
       </div>
@@ -135,12 +135,12 @@ export function StorefrontOrderCatalog({
   return (
     <div className={totalCount > 0 ? 'pb-28 sm:pb-24' : ''}>
       {/* Helper Tip */}
-      <div className="mb-4 flex items-center justify-between gap-2 text-xs text-[#57534E] bg-white/85 border border-[#E7E3DA] rounded-2xl px-4 py-2.5 shadow-2xs">
+      <div className="mb-4 flex items-center justify-between gap-2 text-xs text-ink-muted bg-surface/85 border border-line rounded-2xl px-4 py-2.5 shadow-2xs">
         <span className="inline-flex items-center gap-2">
-          <ShoppingBag className="w-3.5 h-3.5 text-[#0F7A5A] shrink-0" />
+          <ShoppingBag className="w-3.5 h-3.5 text-accent shrink-0" />
           <span>
             {'Tap '}
-            <strong className="font-semibold text-[#141413]">
+            <strong className="font-semibold text-ink">
               + Add to enquiry
             </strong>
             {' on multiple items to send one combined WhatsApp order.'}
@@ -150,7 +150,7 @@ export function StorefrontOrderCatalog({
           <button
             type="button"
             onClick={clearOrder}
-            className="text-[#8A847A] hover:text-[#141413] font-medium shrink-0 cursor-pointer"
+            className="text-ink-subtle hover:text-ink font-medium shrink-0 cursor-pointer"
           >
             Clear ({totalCount})
           </button>
@@ -167,9 +167,9 @@ export function StorefrontOrderCatalog({
               {/* Thumbnail */}
               <Link
                 href={`/listings/${listing.slug}`}
-                className={`relative block aspect-[4/5] rounded-[22px] bg-[#EAE6DD] overflow-hidden shadow-card group-hover:shadow-card-hover transition-all duration-300 ease-out ${
+                className={`relative block aspect-[4/5] rounded-[22px] bg-surface-sunken overflow-hidden shadow-card group-hover:shadow-card-hover transition-all duration-300 ease-out ${
                   qty > 0
-                    ? 'ring-[1.5px] ring-[#0F7A5A]'
+                    ? 'ring-[1.5px] ring-accent'
                     : 'ring-1 ring-black/[0.05]'
                 }`}
               >
@@ -187,14 +187,14 @@ export function StorefrontOrderCatalog({
                     <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/25 to-transparent opacity-60 group-hover:opacity-90 transition-opacity duration-300" />
                   </>
                 ) : (
-                  <div className="w-full h-full flex flex-col items-center justify-center text-[#8A847A] bg-[#EFECE4] p-2 text-center select-none">
-                    <div className="w-10 h-10 rounded-full bg-white border border-[#E7E3DA] flex items-center justify-center mb-1 shadow-2xs">
+                  <div className="w-full h-full flex flex-col items-center justify-center text-ink-subtle bg-surface-muted p-2 text-center select-none">
+                    <div className="w-10 h-10 rounded-full bg-surface border border-line flex items-center justify-center mb-1 shadow-2xs">
                       <CategoryIcon
                         slug={listing.category_slug}
-                        className="w-4 h-4 text-[#57534E]"
+                        className="w-4 h-4 text-ink-muted"
                       />
                     </div>
-                    <span className="text-[11px] uppercase tracking-wider text-[#57534E] font-semibold truncate max-w-[90%]">
+                    <span className="text-[11px] uppercase tracking-wider text-ink-muted font-semibold truncate max-w-[90%]">
                       {listing.category_name}
                     </span>
                   </div>
@@ -208,7 +208,7 @@ export function StorefrontOrderCatalog({
                 </div>
                 {qty > 0 && (
                   <div className="absolute bottom-2.5 left-2.5 z-10 animate-scale-in">
-                    <span className="inline-flex items-center gap-1 pl-1 pr-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/95 backdrop-blur-md text-[#0F7A5A] shadow-sm tabular-nums">
+                    <span className="inline-flex items-center gap-1 pl-1 pr-2.5 py-1 rounded-full text-[11px] font-semibold bg-surface/95 backdrop-blur-md text-accent shadow-sm tabular-nums">
                       <span className="w-4 h-4 rounded-full bg-[#0F7A5A] text-white flex items-center justify-center">
                         <Check className="w-2.5 h-2.5" strokeWidth={3} />
                       </span>
@@ -220,11 +220,11 @@ export function StorefrontOrderCatalog({
 
               {/* Card Body */}
               <div className="flex-1 flex flex-col pt-3 px-0.5 space-y-1.5 min-w-0">
-                <div className="flex items-center justify-between text-[11px] text-[#8A847A] gap-1 min-w-0">
-                  <span className="font-medium text-[#57534E] truncate flex-1 min-w-0">
+                <div className="flex items-center justify-between text-[11px] text-ink-subtle gap-1 min-w-0">
+                  <span className="font-medium text-ink-muted truncate flex-1 min-w-0">
                     {listing.category_name}
                   </span>
-                  <span className="inline-flex items-center gap-0.5 text-[#8A847A] shrink-0 text-[11px]">
+                  <span className="inline-flex items-center gap-0.5 text-ink-subtle shrink-0 text-[11px]">
                     <MapPin className="w-2.5 h-2.5 shrink-0" />
                     <span className="truncate max-w-[65px] sm:max-w-[85px]">
                       {shortHallName}
@@ -233,13 +233,13 @@ export function StorefrontOrderCatalog({
                 </div>
 
                 <Link href={`/listings/${listing.slug}`} className="block">
-                  <h3 className="font-semibold text-[#141413] text-xs sm:text-sm line-clamp-2 leading-snug min-h-[2.1rem] sm:min-h-[2.45rem] group-hover:text-[#0F7A5A] transition-colors">
+                  <h3 className="font-semibold text-ink text-xs sm:text-sm line-clamp-2 leading-snug min-h-[2.1rem] sm:min-h-[2.45rem] group-hover:text-accent transition-colors">
                     {listing.title}
                   </h3>
                 </Link>
 
                 <div>
-                  <p className="font-display text-base sm:text-lg font-bold text-[#141413] tracking-tight tabular-nums">
+                  <p className="font-display text-base sm:text-lg font-bold text-ink tracking-tight tabular-nums">
                     {formatPrice(
                       listing.price,
                       listing.currency,
@@ -254,7 +254,7 @@ export function StorefrontOrderCatalog({
                     <button
                       type="button"
                       onClick={() => increment(listing.id)}
-                      className="w-full min-h-10 sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold text-[#141413] bg-white hover:bg-[#141413] hover:text-white active:bg-[#EFECE4] border border-[#E7E3DA] transition-all duration-200 cursor-pointer active:scale-[0.97] shadow-2xs select-none"
+                      className="w-full min-h-10 sm:min-h-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full text-xs font-semibold text-ink bg-surface hover:bg-ink hover:text-on-ink active:bg-surface-muted border border-line transition-all duration-200 cursor-pointer active:scale-[0.97] shadow-2xs select-none"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Add to enquiry</span>
@@ -296,7 +296,7 @@ export function StorefrontOrderCatalog({
       {totalCount > 0 &&
         createPortal(
           <div className="fixed left-3 right-3 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-full sm:max-w-xl bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-6 z-50">
-            <div className="animate-scale-in bg-[#141413] sm:bg-[#141413]/95 sm:backdrop-blur-xl text-white rounded-3xl shadow-glass border border-white/15 overflow-hidden">
+            <div className="animate-scale-in bg-night sm:bg-night/95 sm:backdrop-blur-xl text-white rounded-3xl shadow-glass border border-white/15 overflow-hidden">
               {/* Expandable Order Line-Items */}
               {drawerOpen && (
                 <div className="px-4 pt-3 pb-2 border-b border-white/10 max-h-52 overflow-y-auto space-y-2 bg-ug-navy-dark/50">
@@ -369,7 +369,7 @@ export function StorefrontOrderCatalog({
                     href={orderWhatsAppUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold bg-gradient-to-r from-[#0F8A68] to-[#0B6E52] hover:from-[#0B6E52] hover:to-[#075E54] text-white transition-all shadow-xs shrink-0"
+                    className="btn-green inline-flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all shadow-xs shrink-0"
                   >
                     <MessageCircle className="w-4 h-4" />
                     <span className="sm:hidden">Order</span>

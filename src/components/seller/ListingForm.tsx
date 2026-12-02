@@ -216,7 +216,7 @@ export function ListingForm({ categories, initialListing }: ListingFormProps) {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {errorMessage && (
-        <div className="p-3 rounded-xl bg-rose-50 border border-rose-200/80 flex items-start gap-2.5 text-xs text-rose-700">
+        <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-400/10 border border-rose-200/80 dark:border-rose-400/25 flex items-start gap-2.5 text-xs text-rose-700 dark:text-rose-300">
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>{errorMessage}</span>
         </div>
@@ -224,7 +224,7 @@ export function ListingForm({ categories, initialListing }: ListingFormProps) {
 
       {/* Title */}
       <div>
-        <label className="block text-xs font-medium text-neutral-700 mb-1.5">
+        <label className="block text-xs font-medium text-ink-muted mb-1.5">
           Product / Service Title <span className="text-rose-500">*</span>
         </label>
         <input
@@ -234,22 +234,22 @@ export function ListingForm({ categories, initialListing }: ListingFormProps) {
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="e.g. Hot Jollof with Fried Chicken, or Vintage Denim Jacket"
-          className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-neutral-200/90 focus:outline-none focus:border-ug-navy focus:ring-1 focus:ring-ug-navy/15 transition-all shadow-2xs font-normal placeholder:text-neutral-400"
+          className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-line/90 focus:outline-none focus:border-ug-navy dark:focus:border-sky-400 focus:ring-1 focus:ring-ug-navy/15 dark:focus:ring-sky-400/25 transition-all shadow-2xs font-normal placeholder:text-ink-subtle"
         />
         {fieldErrors.title && (
-          <p className="text-[11px] text-rose-600 mt-1">{fieldErrors.title[0]}</p>
+          <p className="text-[11px] text-rose-600 dark:text-rose-400 mt-1">{fieldErrors.title[0]}</p>
         )}
       </div>
 
       {/* Category */}
       <div>
-        <label className="block text-xs font-medium text-neutral-700 mb-1.5">
+        <label className="block text-xs font-medium text-ink-muted mb-1.5">
           Category <span className="text-rose-500">*</span>
         </label>
         <select
           value={categoryId}
           onChange={(e) => setCategoryId(e.target.value)}
-          className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-neutral-200/90 bg-white focus:outline-none focus:border-ug-navy focus:ring-1 focus:ring-ug-navy/15 transition-all shadow-2xs font-normal"
+          className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-line/90 bg-surface focus:outline-none focus:border-ug-navy dark:focus:border-sky-400 focus:ring-1 focus:ring-ug-navy/15 dark:focus:ring-sky-400/25 transition-all shadow-2xs font-normal"
         >
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
@@ -258,8 +258,8 @@ export function ListingForm({ categories, initialListing }: ListingFormProps) {
           ))}
         </select>
         {selectedCategory && (
-          <p className="text-[11px] text-neutral-400 mt-1.5 flex items-center gap-1 font-normal">
-            <Clock className="w-3 h-3 text-neutral-400" />
+          <p className="text-[11px] text-ink-subtle mt-1.5 flex items-center gap-1 font-normal">
+            <Clock className="w-3 h-3 text-ink-subtle" />
             <span>
               Freshness duration: {selectedCategory.default_expiry_hours ?? 24} hours before confirmation prompt.
             </span>
@@ -270,11 +270,11 @@ export function ListingForm({ categories, initialListing }: ListingFormProps) {
       {/* Price & Negotiable */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <div>
-          <label className="block text-xs font-medium text-neutral-700 mb-1.5">
+          <label className="block text-xs font-medium text-ink-muted mb-1.5">
             Price in GHS (Optional)
           </label>
           <div className="relative flex items-center">
-            <span className="absolute left-3.5 text-xs font-medium text-neutral-400">GH₵</span>
+            <span className="absolute left-3.5 text-xs font-medium text-ink-subtle">GH₵</span>
             <input
               type="number"
               step="0.5"
@@ -282,10 +282,10 @@ export function ListingForm({ categories, initialListing }: ListingFormProps) {
               value={price}
               onChange={(e) => setPrice(e.target.value)}
               placeholder="0.00"
-              className="w-full text-xs sm:text-sm pl-11 pr-3.5 py-2.5 rounded-xl border border-neutral-200/90 focus:outline-none focus:border-ug-navy focus:ring-1 focus:ring-ug-navy/15 transition-all shadow-2xs font-normal placeholder:text-neutral-400"
+              className="w-full text-xs sm:text-sm pl-11 pr-3.5 py-2.5 rounded-xl border border-line/90 focus:outline-none focus:border-ug-navy dark:focus:border-sky-400 focus:ring-1 focus:ring-ug-navy/15 dark:focus:ring-sky-400/25 transition-all shadow-2xs font-normal placeholder:text-ink-subtle"
             />
           </div>
-          <p className="text-[11px] text-neutral-400 mt-1 font-normal">Leave blank if negotiable / variable</p>
+          <p className="text-[11px] text-ink-subtle mt-1 font-normal">Leave blank if negotiable / variable</p>
         </div>
 
         <div className="flex items-center sm:pt-6">
@@ -294,16 +294,16 @@ export function ListingForm({ categories, initialListing }: ListingFormProps) {
               type="checkbox"
               checked={priceNegotiable}
               onChange={(e) => setPriceNegotiable(e.target.checked)}
-              className="w-4 h-4 rounded text-ug-navy border-neutral-300 focus:ring-ug-navy/20"
+              className="w-4 h-4 rounded text-ug-navy dark:text-sky-300 border-line-heavy focus:ring-ug-navy/20 dark:focus:ring-sky-400/25"
             />
-            <span className="text-xs font-normal text-neutral-700">Price is negotiable</span>
+            <span className="text-xs font-normal text-ink-muted">Price is negotiable</span>
           </label>
         </div>
       </div>
 
       {/* Description */}
       <div>
-        <label className="block text-xs font-medium text-neutral-700 mb-1.5">
+        <label className="block text-xs font-medium text-ink-muted mb-1.5">
           Description (Optional)
         </label>
         <textarea
@@ -312,16 +312,16 @@ export function ListingForm({ categories, initialListing }: ListingFormProps) {
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Details on portion size, condition, sizes available, or delivery to Jean Nelson AKA Hall rooms..."
-          className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-neutral-200/90 focus:outline-none focus:border-ug-navy focus:ring-1 focus:ring-ug-navy/15 transition-all shadow-2xs resize-none font-normal placeholder:text-neutral-400"
+          className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-line/90 focus:outline-none focus:border-ug-navy dark:focus:border-sky-400 focus:ring-1 focus:ring-ug-navy/15 dark:focus:ring-sky-400/25 transition-all shadow-2xs resize-none font-normal placeholder:text-ink-subtle"
         />
-        <div className="flex justify-end text-[11px] text-neutral-400 mt-1 font-normal">
+        <div className="flex justify-end text-[11px] text-ink-subtle mt-1 font-normal">
           {description.length} / 500
         </div>
       </div>
 
       {/* Interactive Photo Uploader */}
       <div>
-        <label className="block text-xs font-medium text-neutral-700 mb-1.5">
+        <label className="block text-xs font-medium text-ink-muted mb-1.5">
           Product Photos (Up to {MAX_LISTING_PHOTOS})
         </label>
 
@@ -339,7 +339,7 @@ export function ListingForm({ categories, initialListing }: ListingFormProps) {
             {photos.map((photo, index) => (
               <div
                 key={photo.id}
-                className="relative aspect-square rounded-xl overflow-hidden border border-neutral-200/90 bg-neutral-50"
+                className="relative aspect-square rounded-xl overflow-hidden border border-line/90 bg-canvas"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -356,7 +356,7 @@ export function ListingForm({ categories, initialListing }: ListingFormProps) {
                   type="button"
                   onClick={() => removePhoto(photo.id)}
                   aria-label="Remove photo"
-                  className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-white/90 text-neutral-700 hover:text-rose-600 flex items-center justify-center shadow-xs cursor-pointer"
+                  className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-surface/90 text-ink-muted hover:text-rose-600 dark:hover:text-rose-400 flex items-center justify-center shadow-xs cursor-pointer"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -367,9 +367,9 @@ export function ListingForm({ categories, initialListing }: ListingFormProps) {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="aspect-square rounded-xl border border-dashed border-neutral-300 bg-neutral-50/50 hover:bg-neutral-50 flex flex-col items-center justify-center text-neutral-500 transition-colors cursor-pointer"
+                className="aspect-square rounded-xl border border-dashed border-line-heavy bg-canvas/50 hover:bg-canvas flex flex-col items-center justify-center text-ink-subtle transition-colors cursor-pointer"
               >
-                <ImagePlus className="w-5 h-5 mb-1 text-neutral-400" strokeWidth={1.5} />
+                <ImagePlus className="w-5 h-5 mb-1 text-ink-subtle" strokeWidth={1.5} />
                 <span className="text-[11px] font-normal">Add Photo</span>
               </button>
             )}
@@ -380,11 +380,11 @@ export function ListingForm({ categories, initialListing }: ListingFormProps) {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="w-full p-4 border border-dashed border-neutral-200 hover:border-ug-navy/40 rounded-xl bg-neutral-50/50 hover:bg-neutral-50 flex flex-col items-center justify-center text-center transition-colors cursor-pointer"
+            className="w-full p-4 border border-dashed border-line hover:border-ug-navy/40 dark:hover:border-sky-400/30 rounded-xl bg-canvas/50 hover:bg-canvas flex flex-col items-center justify-center text-center transition-colors cursor-pointer"
           >
-            <UploadCloud className="w-5 h-5 text-neutral-400 mb-1.5" strokeWidth={1.5} />
-            <span className="text-xs font-medium text-neutral-700">Tap to add product photos</span>
-            <span className="text-[11px] text-neutral-400 max-w-xs mt-0.5 font-normal">
+            <UploadCloud className="w-5 h-5 text-ink-subtle mb-1.5" strokeWidth={1.5} />
+            <span className="text-xs font-medium text-ink-muted">Tap to add product photos</span>
+            <span className="text-[11px] text-ink-subtle max-w-xs mt-0.5 font-normal">
               JPG, PNG, or WebP &middot; Max {MAX_LISTING_PHOTOS} photos, 2 MB each
             </span>
           </button>
@@ -395,14 +395,14 @@ export function ListingForm({ categories, initialListing }: ListingFormProps) {
         <button
           type="button"
           onClick={() => router.back()}
-          className="px-3.5 py-2 text-xs font-normal text-neutral-600 hover:text-neutral-900 transition-colors"
+          className="px-3.5 py-2 text-xs font-normal text-ink-muted hover:text-ink transition-colors"
         >
           Cancel
         </button>
         <button
           type="submit"
           disabled={busy}
-          className="px-5 py-2 text-xs font-medium text-white bg-ug-navy hover:bg-ug-navy-light rounded-lg transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
+          className="btn-primary px-5 py-2 text-xs font-medium rounded-lg transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
         >
           {isUploading
             ? 'Uploading photos...'

@@ -153,17 +153,17 @@ export function SellerRegisterForm({ halls }: SellerRegisterFormProps) {
           </div>
 
           <div className="p-6 sm:p-7 space-y-5 text-center">
-            <p className="text-sm sm:text-[15px] text-[#57534E] leading-relaxed font-normal">
-              <span className="font-semibold text-[#141413]">{storeName}</span> has been registered in{' '}
-              <span className="font-semibold text-[#141413]">{selectedHallName}</span> for{' '}
-              <span className="font-medium text-[#141413]">{email.trim()}</span>.
+            <p className="text-sm sm:text-[15px] text-ink-muted leading-relaxed font-normal">
+              <span className="font-semibold text-ink">{storeName}</span> has been registered in{' '}
+              <span className="font-semibold text-ink">{selectedHallName}</span> for{' '}
+              <span className="font-medium text-ink">{email.trim()}</span>.
             </p>
 
-            <div className="p-4 bg-[#F6F4EF] rounded-2xl text-xs text-[#57534E] text-left border border-[#E7E3DA] font-normal leading-relaxed space-y-1">
-              <span className="font-semibold text-[#141413] block">What happens next?</span>
+            <div className="p-4 bg-canvas rounded-2xl text-xs text-ink-muted text-left border border-line font-normal leading-relaxed space-y-1">
+              <span className="font-semibold text-ink block">What happens next?</span>
               <p>
                 Your storefront link is{' '}
-                <span className="font-mono font-semibold text-[#141413]">
+                <span className="font-mono font-semibold text-ink">
                   /store/{storefrontSlug}
                 </span>
                 . Once the hall coordinator approves your store, your listings go live to all buyers.
@@ -175,13 +175,13 @@ export function SellerRegisterForm({ halls }: SellerRegisterFormProps) {
                 <>
                   <Link
                     href="/seller"
-                    className="inline-flex w-full justify-center py-3 rounded-full text-xs sm:text-sm font-semibold text-white bg-[#141413] hover:bg-[#2A2926] transition-colors"
+                    btn-primary className="inline-flex w-full justify-center py-3 rounded-full text-xs sm:text-sm font-semibold transition-colors"
                   >
                     Go to Seller Dashboard
                   </Link>
                   <Link
                     href="/seller/login"
-                    className="inline-flex w-full justify-center py-2.5 rounded-full text-xs font-medium text-[#57534E] hover:text-[#141413] border border-[#E7E3DA] hover:bg-[#F6F4EF] transition-colors"
+                    className="inline-flex w-full justify-center py-2.5 rounded-full text-xs font-medium text-ink-muted hover:text-ink border border-line hover:bg-canvas transition-colors"
                   >
                     Seller Login
                   </Link>
@@ -189,7 +189,7 @@ export function SellerRegisterForm({ halls }: SellerRegisterFormProps) {
               ) : (
                 <Link
                   href="/seller/login"
-                  className="inline-flex w-full justify-center py-3 rounded-full text-xs sm:text-sm font-semibold text-white bg-[#141413] hover:bg-[#2A2926] transition-colors"
+                  btn-primary className="inline-flex w-full justify-center py-3 rounded-full text-xs sm:text-sm font-semibold transition-colors"
                 >
                   Go to Seller Login
                 </Link>
@@ -243,16 +243,16 @@ export function SellerRegisterForm({ halls }: SellerRegisterFormProps) {
     >
       <div className="space-y-5">
         <div className="space-y-1">
-          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#141413]">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink">
             Open Your Storefront
           </h1>
-          <p className="text-xs sm:text-sm text-[#57534E] font-normal">
+          <p className="text-xs sm:text-sm text-ink-muted font-normal">
             Launch your student storefront across University of Ghana campus halls.
           </p>
         </div>
 
         {errorMessage && (
-          <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200/80 flex items-start gap-2.5 text-xs text-rose-700">
+          <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-400/10 border border-rose-200/80 dark:border-rose-400/25 flex items-start gap-2.5 text-xs text-rose-700 dark:text-rose-300">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{errorMessage}</span>
           </div>
@@ -262,12 +262,12 @@ export function SellerRegisterForm({ halls }: SellerRegisterFormProps) {
           {/* Row 1: Store Name + WhatsApp */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-xs font-semibold text-[#141413] mb-1.5">
+              <label className="block text-xs font-semibold text-ink mb-1.5">
                 Store Name <span className="text-rose-500">*</span>
               </label>
               <div className="relative flex items-center group">
                 <Store
-                  className="absolute left-3.5 w-4 h-4 text-[#8A847A] group-focus-within:text-[#141413] transition-colors pointer-events-none"
+                  className="absolute left-3.5 w-4 h-4 text-ink-subtle group-focus-within:text-ink transition-colors pointer-events-none"
                   strokeWidth={1.75}
                 />
                 <input
@@ -276,18 +276,18 @@ export function SellerRegisterForm({ halls }: SellerRegisterFormProps) {
                   value={storeName}
                   onChange={(e) => handleStoreNameChange(e.target.value)}
                   placeholder="e.g. Ama's Kitchen"
-                  className="w-full text-xs sm:text-sm pl-10 pr-3.5 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413] focus:ring-4 focus:ring-[#141413]/5 transition-all font-normal placeholder:text-[#8A847A]"
+                  className="w-full text-xs sm:text-sm pl-10 pr-3.5 py-2.5 rounded-xl border border-line-strong bg-canvas/40 focus:bg-surface focus:outline-none focus:border-ink focus:ring-4 focus:ring-ink/5 transition-all font-normal placeholder:text-ink-subtle"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#141413] mb-1.5">
+              <label className="block text-xs font-semibold text-ink mb-1.5">
                 WhatsApp Number <span className="text-rose-500">*</span>
               </label>
               <div className="relative flex items-center group">
                 <Phone
-                  className="absolute left-3.5 w-4 h-4 text-[#8A847A] group-focus-within:text-[#141413] transition-colors pointer-events-none"
+                  className="absolute left-3.5 w-4 h-4 text-ink-subtle group-focus-within:text-ink transition-colors pointer-events-none"
                   strokeWidth={1.75}
                 />
                 <input
@@ -296,7 +296,7 @@ export function SellerRegisterForm({ halls }: SellerRegisterFormProps) {
                   value={whatsappNumber}
                   onChange={(e) => setWhatsappNumber(e.target.value)}
                   placeholder="+233501234567 or 0501234567"
-                  className="w-full text-xs sm:text-sm pl-10 pr-3.5 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413] focus:ring-4 focus:ring-[#141413]/5 transition-all font-normal placeholder:text-[#8A847A]"
+                  className="w-full text-xs sm:text-sm pl-10 pr-3.5 py-2.5 rounded-xl border border-line-strong bg-canvas/40 focus:bg-surface focus:outline-none focus:border-ink focus:ring-4 focus:ring-ink/5 transition-all font-normal placeholder:text-ink-subtle"
                 />
               </div>
             </div>
@@ -305,12 +305,12 @@ export function SellerRegisterForm({ halls }: SellerRegisterFormProps) {
           {/* Row 2: Store Handle + Hall */}
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5">
             <div className="sm:col-span-7">
-              <label className="block text-xs font-semibold text-[#141413] mb-1.5">
+              <label className="block text-xs font-semibold text-ink mb-1.5">
                 Store URL Handle <span className="text-rose-500">*</span>
               </label>
-              <div className="flex items-center text-xs text-[#57534E] bg-[#F6F4EF]/60 rounded-xl border border-[#E2DDD3] px-3 py-2.5 focus-within:bg-white focus-within:border-[#141413] focus-within:ring-4 focus-within:ring-[#141413]/5 transition-all">
-                <AtSign className="w-3.5 h-3.5 text-[#8A847A] mr-1.5 shrink-0" />
-                <span className="shrink-0 font-mono text-[#8A847A]">/store/</span>
+              <div className="flex items-center text-xs text-ink-muted bg-canvas/60 rounded-xl border border-line-strong px-3 py-2.5 focus-within:bg-surface focus-within:border-ink focus-within:ring-4 focus-within:ring-ink/5 transition-all">
+                <AtSign className="w-3.5 h-3.5 text-ink-subtle mr-1.5 shrink-0" />
+                <span className="shrink-0 font-mono text-ink-subtle">/store/</span>
                 <input
                   type="text"
                   required
@@ -319,7 +319,7 @@ export function SellerRegisterForm({ halls }: SellerRegisterFormProps) {
                     setStorefrontSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))
                   }
                   placeholder="amas-kitchen"
-                  className="w-full bg-transparent text-[#141413] text-xs font-semibold focus:outline-none ml-0.5"
+                  className="w-full bg-transparent text-ink text-xs font-semibold focus:outline-none ml-0.5"
                 />
               </div>
             </div>
@@ -327,13 +327,13 @@ export function SellerRegisterForm({ halls }: SellerRegisterFormProps) {
             <div className="sm:col-span-5">
               <label
                 htmlFor="register-hall"
-                className="block text-xs font-semibold text-[#141413] mb-1.5"
+                className="block text-xs font-semibold text-ink mb-1.5"
               >
                 Campus Hall <span className="text-rose-500">*</span>
               </label>
               <div className="relative flex items-center group">
                 <Building2
-                  className="absolute left-3 w-4 h-4 text-[#8A847A] group-focus-within:text-[#141413] transition-colors pointer-events-none"
+                  className="absolute left-3 w-4 h-4 text-ink-subtle group-focus-within:text-ink transition-colors pointer-events-none"
                   strokeWidth={1.75}
                 />
                 <select
@@ -341,7 +341,7 @@ export function SellerRegisterForm({ halls }: SellerRegisterFormProps) {
                   required
                   value={hallId}
                   onChange={(e) => setHallId(e.target.value)}
-                  className="w-full text-xs sm:text-sm pl-9 pr-3 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413] focus:ring-4 focus:ring-[#141413]/5 transition-all font-medium text-[#141413] cursor-pointer"
+                  className="w-full text-xs sm:text-sm pl-9 pr-3 py-2.5 rounded-xl border border-line-strong bg-canvas/40 focus:bg-surface focus:outline-none focus:border-ink focus:ring-4 focus:ring-ink/5 transition-all font-medium text-ink cursor-pointer"
                 >
                   {hallOptions.map((h) => (
                     <option key={h.id} value={h.id}>
@@ -356,12 +356,12 @@ export function SellerRegisterForm({ halls }: SellerRegisterFormProps) {
           {/* Row 3: Email + Password */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-xs font-semibold text-[#141413] mb-1.5">
+              <label className="block text-xs font-semibold text-ink mb-1.5">
                 Student Email <span className="text-rose-500">*</span>
               </label>
               <div className="relative flex items-center group">
                 <Mail
-                  className="absolute left-3.5 w-4 h-4 text-[#8A847A] group-focus-within:text-[#141413] transition-colors pointer-events-none"
+                  className="absolute left-3.5 w-4 h-4 text-ink-subtle group-focus-within:text-ink transition-colors pointer-events-none"
                   strokeWidth={1.75}
                 />
                 <input
@@ -370,11 +370,11 @@ export function SellerRegisterForm({ halls }: SellerRegisterFormProps) {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="kwame@st.ug.edu.gh"
-                  className="w-full text-xs sm:text-sm pl-10 pr-3.5 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413] focus:ring-4 focus:ring-[#141413]/5 transition-all font-normal placeholder:text-[#8A847A]"
+                  className="w-full text-xs sm:text-sm pl-10 pr-3.5 py-2.5 rounded-xl border border-line-strong bg-canvas/40 focus:bg-surface focus:outline-none focus:border-ink focus:ring-4 focus:ring-ink/5 transition-all font-normal placeholder:text-ink-subtle"
                 />
               </div>
               {ugEmailDetected && (
-                <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[#0F7A5A]">
+                <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-accent">
                   <GraduationCap className="w-3.5 h-3.5" />
                   <span>UG Student Verified badge unlocked</span>
                 </p>
@@ -382,7 +382,7 @@ export function SellerRegisterForm({ halls }: SellerRegisterFormProps) {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#141413] mb-1.5">
+              <label className="block text-xs font-semibold text-ink mb-1.5">
                 Password <span className="text-rose-500">*</span>
               </label>
               <PasswordInput
@@ -398,8 +398,8 @@ export function SellerRegisterForm({ halls }: SellerRegisterFormProps) {
 
           {/* Store Bio */}
           <div>
-            <label className="block text-xs font-semibold text-[#141413] mb-1.5">
-              Store Bio <span className="text-[#8A847A] font-normal">(Optional)</span>
+            <label className="block text-xs font-semibold text-ink mb-1.5">
+              Store Bio <span className="text-ink-subtle font-normal">(Optional)</span>
             </label>
             <textarea
               rows={2}
@@ -407,25 +407,25 @@ export function SellerRegisterForm({ halls }: SellerRegisterFormProps) {
               value={storeDescription}
               onChange={(e) => setStoreDescription(e.target.value)}
               placeholder="Describe what you sell, your hall pickup spot, or order hours..."
-              className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413] focus:ring-4 focus:ring-[#141413]/5 transition-all resize-none font-normal placeholder:text-[#8A847A]"
+              className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-line-strong bg-canvas/40 focus:bg-surface focus:outline-none focus:border-ink focus:ring-4 focus:ring-ink/5 transition-all resize-none font-normal placeholder:text-ink-subtle"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="group w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-full text-xs sm:text-sm font-semibold text-white bg-[#141413] hover:bg-[#2A2926] transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] shadow-xs disabled:opacity-50 cursor-pointer"
+            className="btn-primary group w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] shadow-xs disabled:opacity-50 cursor-pointer"
           >
             <span>{loading ? 'Creating Storefront...' : 'Launch My Storefront'}</span>
             <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
           </button>
         </form>
 
-        <div className="pt-3 border-t border-[#E7E3DA] text-center text-xs text-[#57534E] font-normal">
+        <div className="pt-3 border-t border-line text-center text-xs text-ink-muted font-normal">
           <span>Already registered? </span>
           <Link
             href="/seller/login"
-            className="font-semibold text-[#141413] hover:underline"
+            className="font-semibold text-ink hover:underline"
           >
             Sign in to your dashboard
           </Link>

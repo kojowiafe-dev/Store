@@ -277,16 +277,16 @@ export function AdminAdsManager({
     <div className="space-y-6">
       {/* Record Paid Ad Form */}
       <section className="surface-card p-5 sm:p-7 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E3DA] pb-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3.5">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#141413] text-white flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-ink text-on-ink flex items-center justify-center shrink-0">
               <Plus className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="font-display text-base sm:text-lg font-bold text-[#141413]">
+              <h2 className="font-display text-base sm:text-lg font-bold text-ink">
                 Record Ad Payment &amp; Schedule Boost
               </h2>
-              <p className="text-xs text-[#8A847A]">
+              <p className="text-xs text-ink-subtle">
                 Choose package, MoMo reference, and start date. End dates and visibility are tracked automatically.
               </p>
             </div>
@@ -304,18 +304,18 @@ export function AdminAdsManager({
                 onClick={() => handlePackageSelect(pkg.id)}
                 className={`text-left p-3.5 rounded-2xl border transition-all cursor-pointer ${
                   active
-                    ? 'bg-[#141413] text-white border-[#141413] shadow-xs'
-                    : 'bg-[#F6F4EF]/70 text-[#141413] border-[#E7E3DA] hover:bg-[#EFECE4]'
+                    ? 'bg-ink text-on-ink border-ink shadow-xs'
+                    : 'bg-canvas/70 text-ink border-line hover:bg-surface-muted'
                 }`}
               >
                 <p className="text-xs font-semibold truncate">{pkg.name}</p>
                 <p
                   className={`font-display text-base font-bold mt-1 tabular-nums ${
-                    active ? 'text-emerald-300' : 'text-[#0F7A5A]'
+                    active ? 'text-emerald-300' : 'text-accent'
                   }`}
                 >
                   GH₵{pkg.priceGhs}{' '}
-                  <span className={`text-[11px] font-normal ${active ? 'text-white/70' : 'text-[#8A847A]'}`}>
+                  <span className={`text-[11px] font-normal ${active ? 'text-white/70' : 'text-ink-subtle'}`}>
                     / {pkg.durationLabel}
                   </span>
                 </p>
@@ -327,14 +327,14 @@ export function AdminAdsManager({
             onClick={() => setPackageId('custom')}
             className={`text-left p-3.5 rounded-2xl border transition-all cursor-pointer ${
               packageId === 'custom'
-                ? 'bg-[#141413] text-white border-[#141413] shadow-xs'
-                : 'bg-[#F6F4EF]/70 text-[#141413] border-[#E7E3DA] hover:bg-[#EFECE4]'
+                ? 'bg-ink text-on-ink border-ink shadow-xs'
+                : 'bg-canvas/70 text-ink border-line hover:bg-surface-muted'
             }`}
           >
             <p className="text-xs font-semibold">Custom Campaign</p>
             <p
               className={`text-[11px] mt-1.5 ${
-                packageId === 'custom' ? 'text-emerald-300' : 'text-[#8A847A]'
+                packageId === 'custom' ? 'text-emerald-300' : 'text-ink-subtle'
               }`}
             >
               Custom amount &amp; days
@@ -344,13 +344,13 @@ export function AdminAdsManager({
 
         <form onSubmit={handleCreateCampaign} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-[#141413] mb-1">
+            <label className="block text-xs font-semibold text-ink mb-1">
               Seller Storefront
             </label>
             <select
               value={sellerId}
               onChange={(e) => handleSellerChange(e.target.value)}
-              className="w-full text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413]"
+              className="w-full text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-line-strong bg-canvas/40 focus:bg-surface focus:outline-none focus:border-ink"
             >
               {sellers.length === 0 ? (
                 <option value="">No storefronts available</option>
@@ -365,7 +365,7 @@ export function AdminAdsManager({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#141413] mb-1">
+            <label className="block text-xs font-semibold text-ink mb-1">
               Placement Type
             </label>
             <select
@@ -379,7 +379,7 @@ export function AdminAdsManager({
                   setListingId('');
                 }
               }}
-              className="w-full text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413]"
+              className="w-full text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-line-strong bg-canvas/40 focus:bg-surface focus:outline-none focus:border-ink"
             >
               <option value="storefront">Top Storefront Spotlight</option>
               <option value="listing">Featured Product Boost</option>
@@ -389,13 +389,13 @@ export function AdminAdsManager({
 
           {targetType === 'listing' ? (
             <div>
-              <label className="block text-xs font-semibold text-[#141413] mb-1">
+              <label className="block text-xs font-semibold text-ink mb-1">
                 Target Product Listing
               </label>
               <select
                 value={listingId}
                 onChange={(e) => setListingId(e.target.value)}
-                className="w-full text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413]"
+                className="w-full text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-line-strong bg-canvas/40 focus:bg-surface focus:outline-none focus:border-ink"
               >
                 {sellerListings.length === 0 ? (
                   <option value="">Seller has no active listings</option>
@@ -410,7 +410,7 @@ export function AdminAdsManager({
             </div>
           ) : (
             <div>
-              <label className="block text-xs font-semibold text-[#141413] mb-1">
+              <label className="block text-xs font-semibold text-ink mb-1">
                 Amount Paid (GH₵)
               </label>
               <input
@@ -419,14 +419,14 @@ export function AdminAdsManager({
                 step="0.01"
                 value={amountGhs}
                 onChange={(e) => setAmountGhs(e.target.value)}
-                className="w-full text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413]"
+                className="w-full text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-line-strong bg-canvas/40 focus:bg-surface focus:outline-none focus:border-ink"
               />
             </div>
           )}
 
           {targetType === 'listing' && (
             <div>
-              <label className="block text-xs font-semibold text-[#141413] mb-1">
+              <label className="block text-xs font-semibold text-ink mb-1">
                 Amount Paid (GH₵)
               </label>
               <input
@@ -435,19 +435,19 @@ export function AdminAdsManager({
                 step="0.01"
                 value={amountGhs}
                 onChange={(e) => setAmountGhs(e.target.value)}
-                className="w-full text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413]"
+                className="w-full text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-line-strong bg-canvas/40 focus:bg-surface focus:outline-none focus:border-ink"
               />
             </div>
           )}
 
           <div>
-            <label className="block text-xs font-semibold text-[#141413] mb-1">
+            <label className="block text-xs font-semibold text-ink mb-1">
               Payment Method
             </label>
             <select
               value={paymentMethod}
               onChange={(e) => setPaymentMethod(e.target.value)}
-              className="w-full text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413]"
+              className="w-full text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-line-strong bg-canvas/40 focus:bg-surface focus:outline-none focus:border-ink"
             >
               <option value="MTN MoMo">MTN MoMo</option>
               <option value="Telecel Cash">Telecel Cash</option>
@@ -458,7 +458,7 @@ export function AdminAdsManager({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#141413] mb-1">
+            <label className="block text-xs font-semibold text-ink mb-1">
               Payment / MoMo Reference
             </label>
             <input
@@ -466,24 +466,24 @@ export function AdminAdsManager({
               value={paymentReference}
               onChange={(e) => setPaymentReference(e.target.value)}
               placeholder="e.g. MOMO-2611-9042"
-              className="w-full text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413] font-mono placeholder:font-sans placeholder:text-[#8A847A]"
+              className="w-full text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-line-strong bg-canvas/40 focus:bg-surface focus:outline-none focus:border-ink font-mono placeholder:font-sans placeholder:text-ink-subtle"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#141413] mb-1">
+            <label className="block text-xs font-semibold text-ink mb-1">
               Starts At
             </label>
             <input
               type="datetime-local"
               value={startsAtLocal}
               onChange={(e) => setStartsAtLocal(e.target.value)}
-              className="w-full text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413]"
+              className="w-full text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-line-strong bg-canvas/40 focus:bg-surface focus:outline-none focus:border-ink"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#141413] mb-1">
+            <label className="block text-xs font-semibold text-ink mb-1">
               Duration (Days)
             </label>
             <input
@@ -492,12 +492,12 @@ export function AdminAdsManager({
               max="90"
               value={durationDays}
               onChange={(e) => setDurationDays(e.target.value)}
-              className="w-full text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413]"
+              className="w-full text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-line-strong bg-canvas/40 focus:bg-surface focus:outline-none focus:border-ink"
             />
           </div>
 
           <div className="sm:col-span-2 lg:col-span-1">
-            <label className="block text-xs font-semibold text-[#141413] mb-1">
+            <label className="block text-xs font-semibold text-ink mb-1">
               Admin Note (Optional)
             </label>
             <input
@@ -505,23 +505,23 @@ export function AdminAdsManager({
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="e.g. Paid for weekend food rush"
-              className="w-full text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413]"
+              className="w-full text-xs sm:text-sm px-3 py-2.5 rounded-xl border border-line-strong bg-canvas/40 focus:bg-surface focus:outline-none focus:border-ink"
             />
           </div>
 
-          <div className="sm:col-span-2 lg:col-span-3 flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E7E3DA]">
-            <div className="inline-flex items-center gap-2 text-xs text-[#57534E]">
-              <CalendarClock className="w-4 h-4 text-[#0F7A5A]" />
+          <div className="sm:col-span-2 lg:col-span-3 flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-line">
+            <div className="inline-flex items-center gap-2 text-xs text-ink-muted">
+              <CalendarClock className="w-4 h-4 text-accent" />
               <span>
                 Scheduled end date:{' '}
-                <strong className="text-[#141413]">{previewEndDate}</strong>
+                <strong className="text-ink">{previewEndDate}</strong>
               </span>
             </div>
 
             <button
               type="submit"
               disabled={isPending || sellers.length === 0}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-[#0F7A5A] hover:bg-[#0B6E52] transition-all shadow-xs disabled:opacity-50 cursor-pointer"
+              className="btn-green inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all shadow-xs disabled:opacity-50 cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>{isPending ? 'Saving Campaign...' : 'Save Payment & Activate Ad'}</span>
@@ -532,14 +532,14 @@ export function AdminAdsManager({
 
       {/* Campaigns Timeline List */}
       <section className="surface-card p-5 sm:p-7 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-[#E7E3DA]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-line">
           <div className="flex items-center gap-2.5">
-            <Megaphone className="w-4 h-4 text-[#0F7A5A]" />
+            <Megaphone className="w-4 h-4 text-accent" />
             <div>
-              <h2 className="font-display text-base sm:text-lg font-bold text-[#141413]">
+              <h2 className="font-display text-base sm:text-lg font-bold text-ink">
                 Ad Campaigns &amp; Schedule ({filteredCampaigns.length})
               </h2>
-              <p className="text-xs text-[#8A847A]">
+              <p className="text-xs text-ink-subtle">
                 Start/end timers update automatically. Revert, extend, or reinstate any campaign anytime.
               </p>
             </div>
@@ -584,8 +584,8 @@ export function AdminAdsManager({
                     onClick={() => setFilter(tab.key)}
                     className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       isActive
-                        ? 'bg-[#141413] text-white border-[#141413]'
-                        : 'bg-[#F6F4EF] text-[#57534E] border-[#E7E3DA] hover:text-[#141413]'
+                        ? 'bg-ink text-on-ink border-ink'
+                        : 'bg-canvas text-ink-muted border-line hover:text-ink'
                     }`}
                   >
                     {tab.label}
@@ -597,29 +597,29 @@ export function AdminAdsManager({
         </div>
 
         {filteredCampaigns.length === 0 ? (
-          <div className="py-10 text-center text-[#8A847A]">
-            <Sparkles className="w-8 h-8 mx-auto mb-2 text-[#8A847A]" />
-            <p className="text-xs sm:text-sm font-medium text-[#141413]">
+          <div className="py-10 text-center text-ink-subtle">
+            <Sparkles className="w-8 h-8 mx-auto mb-2 text-ink-subtle" />
+            <p className="text-xs sm:text-sm font-medium text-ink">
               No ad campaigns match this filter
             </p>
-            <p className="text-xs text-[#8A847A] mt-0.5">
+            <p className="text-xs text-ink-subtle mt-0.5">
               Record a paid ad above or switch filter tabs.
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-[#E7E3DA]">
+          <div className="divide-y divide-line">
             {filteredCampaigns.map((camp) => {
               const prog = computeAdProgress(camp.starts_at, camp.ends_at, camp.status);
               const statusPillClass =
                 prog.effectiveStatus === 'active'
                   ? prog.isExpiringSoon
-                    ? 'bg-amber-100 text-amber-900'
-                    : 'bg-emerald-50 text-[#0F7A5A]'
+                    ? 'bg-amber-100 dark:bg-amber-400/15 text-amber-900 dark:text-amber-300'
+                    : 'bg-emerald-50 dark:bg-emerald-400/10 text-accent'
                   : prog.effectiveStatus === 'scheduled'
-                    ? 'bg-blue-50 text-blue-800'
+                    ? 'bg-blue-50 dark:bg-blue-400/10 text-blue-800 dark:text-blue-300'
                     : prog.effectiveStatus === 'reverted'
-                      ? 'bg-rose-50 text-rose-700'
-                      : 'bg-[#F6F4EF] text-[#57534E]';
+                      ? 'bg-rose-50 dark:bg-rose-400/10 text-rose-700 dark:text-rose-300'
+                      : 'bg-canvas text-ink-muted';
 
               const waPhone = camp.seller_whatsapp.replace(/[^0-9]/g, '');
               const waMsg = encodeURIComponent(
@@ -636,7 +636,7 @@ export function AdminAdsManager({
                         <Link
                           href={`/store/${camp.storefront_slug}`}
                           target="_blank"
-                          className="font-display text-sm font-bold text-[#141413] hover:text-[#0F7A5A]"
+                          className="font-display text-sm font-bold text-ink hover:text-accent"
                         >
                           {camp.seller_name}
                         </Link>
@@ -647,13 +647,13 @@ export function AdminAdsManager({
                             ? 'Expiring Soon'
                             : prog.effectiveStatus}
                         </span>
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0F7A5A] bg-[#F6F4EF] border border-[#E7E3DA] px-2.5 py-0.5 rounded-full tabular-nums">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-accent bg-canvas border border-line px-2.5 py-0.5 rounded-full tabular-nums">
                           GH₵{Number(camp.amount_ghs).toFixed(2)}
                         </span>
                       </div>
 
-                      <p className="text-xs text-[#57534E]">
-                        <strong className="font-semibold text-[#141413]">{camp.package_name}</strong>
+                      <p className="text-xs text-ink-muted">
+                        <strong className="font-semibold text-ink">{camp.package_name}</strong>
                         {camp.listing_title && (
                           <>
                             {' '}
@@ -661,7 +661,7 @@ export function AdminAdsManager({
                             <Link
                               href={`/listings/${camp.listing_slug ?? ''}`}
                               target="_blank"
-                              className="text-[#0F7A5A] hover:underline"
+                              className="text-accent hover:underline"
                             >
                               {camp.listing_title}
                             </Link>
@@ -669,7 +669,7 @@ export function AdminAdsManager({
                         )}
                       </p>
 
-                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#8A847A]">
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-ink-subtle">
                         <span className="inline-flex items-center gap-1">
                           <CreditCard className="w-3 h-3" />
                           {camp.payment_method}
@@ -690,7 +690,7 @@ export function AdminAdsManager({
                       </div>
 
                       {camp.revert_reason && (
-                        <p className="text-[11px] text-rose-700 font-medium">
+                        <p className="text-[11px] text-rose-700 dark:text-rose-300 font-medium">
                           Revert reason: {camp.revert_reason}
                         </p>
                       )}
@@ -703,7 +703,7 @@ export function AdminAdsManager({
                           type="button"
                           disabled={isPending}
                           onClick={() => handleExtend(camp, 3)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#F6F4EF] hover:bg-[#EFECE4] text-[#141413] border border-[#E7E3DA] transition-colors disabled:opacity-50 cursor-pointer"
+                          className="btn-secondary inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-ink transition-colors disabled:opacity-50 cursor-pointer"
                         >
                           <Plus className="w-3 h-3" />
                           <span>+3d Extend</span>
@@ -716,7 +716,7 @@ export function AdminAdsManager({
                           type="button"
                           disabled={isPending}
                           onClick={() => handleRevert(camp)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 transition-colors disabled:opacity-50 cursor-pointer"
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-surface hover:bg-rose-50 dark:hover:bg-rose-400/10 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-400/25 transition-colors disabled:opacity-50 cursor-pointer"
                         >
                           <Undo2 className="w-3 h-3" />
                           <span>Revert Ad</span>
@@ -728,7 +728,7 @@ export function AdminAdsManager({
                           type="button"
                           disabled={isPending}
                           onClick={() => handleReinstate(camp)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-[#0F7A5A] hover:bg-[#0B6E52] text-white transition-colors disabled:opacity-50 cursor-pointer"
+                          className="btn-green inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer"
                         >
                           <RotateCcw className="w-3 h-3" />
                           <span>Reinstate</span>
@@ -740,7 +740,7 @@ export function AdminAdsManager({
                           href={`https://wa.me/${waPhone}?text=${waMsg}`}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium text-[#0F7A5A] bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200/80 transition-colors"
+                          className="btn-green inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium transition-colors"
                         >
                           <MessageCircle className="w-3 h-3" />
                           <span>WhatsApp</span>
@@ -750,33 +750,33 @@ export function AdminAdsManager({
                   </div>
 
                   {/* Start / End Timeline Progress Bar */}
-                  <div className="rounded-2xl bg-[#F6F4EF]/80 border border-[#E7E3DA] p-3 space-y-2">
+                  <div className="rounded-2xl bg-canvas/80 border border-line p-3 space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                      <span className="text-[#57534E]">
+                      <span className="text-ink-muted">
                         Starts:{' '}
-                        <strong className="text-[#141413]">
+                        <strong className="text-ink">
                           {formatAdminDateTime(camp.starts_at)}
                         </strong>
                       </span>
-                      <span className="inline-flex items-center gap-1 font-semibold text-[#141413]">
-                        <Clock className="w-3 h-3 text-[#0F7A5A]" />
+                      <span className="inline-flex items-center gap-1 font-semibold text-ink">
+                        <Clock className="w-3 h-3 text-accent" />
                         {prog.label}
                       </span>
-                      <span className="text-[#57534E]">
+                      <span className="text-ink-muted">
                         Ends:{' '}
-                        <strong className="text-[#141413]">
+                        <strong className="text-ink">
                           {formatAdminDateTime(camp.ends_at)}
                         </strong>
                       </span>
                     </div>
 
-                    <div className="h-2 rounded-full bg-white border border-[#E7E3DA] overflow-hidden">
+                    <div className="h-2 rounded-full bg-surface border border-line overflow-hidden">
                       <div
                         className={`h-full rounded-full transition-all duration-300 ${
                           prog.effectiveStatus === 'reverted'
                             ? 'bg-rose-400'
                             : prog.effectiveStatus === 'expired'
-                              ? 'bg-[#8A847A]'
+                              ? 'bg-ink-subtle'
                               : prog.isExpiringSoon
                                 ? 'bg-amber-500'
                                 : 'bg-[#0F7A5A]'

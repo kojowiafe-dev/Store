@@ -148,7 +148,7 @@ export default async function SellerProfilePage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/seller"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#57534E] hover:text-[#141413] transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-ink transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Seller Dashboard</span>
@@ -157,22 +157,22 @@ export default async function SellerProfilePage() {
         <Link
           href={`/store/${seller.storefront_slug}`}
           target="_blank"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#141413] bg-white hover:bg-[#F6F4EF] border border-[#E7E3DA] px-3.5 py-1.5 rounded-full shadow-2xs transition-colors"
+          className="btn-secondary inline-flex items-center gap-1.5 text-xs font-medium text-ink px-3.5 py-1.5 rounded-full shadow-2xs transition-colors"
         >
           <span>View Public Store</span>
-          <ExternalLink className="w-3 h-3 text-[#0F7A5A]" />
+          <ExternalLink className="w-3 h-3 text-accent" />
         </Link>
       </div>
 
       <div className="surface-card p-5 sm:p-6 flex items-center gap-3">
-        <div className="w-10 h-10 rounded-2xl bg-[#141413] text-white flex items-center justify-center shrink-0">
+        <div className="w-10 h-10 rounded-2xl bg-ink text-on-ink flex items-center justify-center shrink-0">
           <Store className="w-5 h-5 text-emerald-300" strokeWidth={1.75} />
         </div>
         <div className="min-w-0">
-          <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#141413]">
+          <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-ink">
             Storefront &amp; Profile Settings
           </h1>
-          <p className="text-xs text-[#8A847A] font-normal">
+          <p className="text-xs text-ink-subtle font-normal">
             Update your store branding, campus hall, WhatsApp order number, personal bio, and password.
           </p>
         </div>

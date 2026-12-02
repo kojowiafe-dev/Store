@@ -85,20 +85,20 @@ export default async function EditListingPage({ params }: EditListingPageProps) 
     <div className="max-w-xl mx-auto space-y-5">
       <Link
         href="/seller"
-        className="inline-flex items-center gap-1.5 text-xs font-normal text-neutral-500 hover:text-neutral-800 transition-colors"
+        className="inline-flex items-center gap-1.5 text-xs font-normal text-ink-subtle hover:text-ink transition-colors"
       >
         <ArrowLeft className="w-3.5 h-3.5" />
         <span>Back to Seller Dashboard</span>
       </Link>
 
-      <div className="bg-white border border-neutral-200/80 rounded-2xl p-5 sm:p-6 shadow-2xs space-y-5">
-        <div className="flex items-center gap-2.5 border-b border-neutral-100 pb-4">
-          <div className="w-9 h-9 rounded-xl bg-ug-navy/10 text-ug-navy flex items-center justify-center shrink-0">
+      <div className="bg-surface border border-line/80 rounded-2xl p-5 sm:p-6 shadow-2xs space-y-5">
+        <div className="flex items-center gap-2.5 border-b border-line pb-4">
+          <div className="w-9 h-9 rounded-xl bg-ug-navy/10 dark:bg-sky-400/10 text-ug-navy dark:text-sky-300 flex items-center justify-center shrink-0">
             <Pencil className="w-4 h-4" />
           </div>
           <div>
-            <h1 className="text-base sm:text-lg font-semibold text-neutral-900">Edit Listing</h1>
-            <p className="text-xs text-neutral-400 font-normal">
+            <h1 className="text-base sm:text-lg font-semibold text-ink">Edit Listing</h1>
+            <p className="text-xs text-ink-subtle font-normal">
               Update product details, pricing, or photos
             </p>
           </div>

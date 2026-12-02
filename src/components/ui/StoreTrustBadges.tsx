@@ -19,16 +19,16 @@ export function StoreStatusPill({
   const styles =
     status === 'OPEN_NOW'
       ? {
-          badge: 'bg-emerald-50 text-emerald-800 border-emerald-200/80',
+          badge: 'bg-emerald-50 dark:bg-emerald-400/10 text-emerald-800 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-400/25',
           dot: 'bg-emerald-500 animate-pulse',
         }
       : status === 'PRE_ORDER'
         ? {
-            badge: 'bg-amber-50 text-amber-800 border-amber-200/80',
+            badge: 'bg-amber-50 dark:bg-amber-400/10 text-amber-800 dark:text-amber-300 border-amber-200/80 dark:border-amber-400/25',
             dot: 'bg-amber-500',
           }
         : {
-            badge: 'bg-neutral-100 text-neutral-600 border-neutral-200/80',
+            badge: 'bg-surface-muted text-ink-muted border-line/80',
             dot: 'bg-neutral-400',
           };
 
@@ -63,12 +63,12 @@ export function UgVerifiedBadge({
   if (ugStudentVerified) {
     return (
       <span
-        className={`inline-flex items-center gap-1 rounded-full font-medium text-ug-navy bg-ug-navy/5 border border-ug-navy/15 ${
+        className={`inline-flex items-center gap-1 rounded-full font-medium text-ug-navy dark:text-sky-300 bg-ug-navy/5 dark:bg-sky-400/10 border border-ug-navy/15 dark:border-sky-400/30 ${
           compact ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-0.5 text-[11px]'
         }`}
         title="Verified University of Ghana student email (@st.ug.edu.gh)"
       >
-        <GraduationCap className={compact ? 'w-2.5 h-2.5 text-ug-navy' : 'w-3 h-3 text-ug-navy'} />
+        <GraduationCap className={compact ? 'w-2.5 h-2.5 text-ug-navy dark:text-sky-300' : 'w-3 h-3 text-ug-navy dark:text-sky-300'} />
         <span>UG Student Verified</span>
       </span>
     );
@@ -77,11 +77,11 @@ export function UgVerifiedBadge({
   if (hallApproved) {
     return (
       <span
-        className={`inline-flex items-center gap-1 rounded-full font-medium text-emerald-700 bg-emerald-50 border border-emerald-200/70 ${
+        className={`inline-flex items-center gap-1 rounded-full font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-400/10 border border-emerald-200/70 dark:border-emerald-400/25 ${
           compact ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-0.5 text-[11px]'
         }`}
       >
-        <CheckCircle2 className={compact ? 'w-2.5 h-2.5 text-emerald-600' : 'w-3 h-3 text-emerald-600'} />
+        <CheckCircle2 className={compact ? 'w-2.5 h-2.5 text-emerald-600 dark:text-emerald-400' : 'w-3 h-3 text-emerald-600 dark:text-emerald-400'} />
         <span>Hall Verified</span>
       </span>
     );
@@ -100,9 +100,9 @@ export function PickupSpotBadge({ pickupSpot, className = '' }: PickupSpotBadgeP
 
   return (
     <span
-      className={`inline-flex items-center gap-1 text-[11px] font-medium text-neutral-600 bg-neutral-100/90 border border-neutral-200/70 px-2.5 py-0.5 rounded-full ${className}`}
+      className={`inline-flex items-center gap-1 text-[11px] font-medium text-ink-muted bg-surface-muted/90 border border-line/70 px-2.5 py-0.5 rounded-full ${className}`}
     >
-      <MapPin className="w-3 h-3 text-ug-navy shrink-0" />
+      <MapPin className="w-3 h-3 text-ug-navy dark:text-sky-300 shrink-0" />
       <span className="truncate">{pickupSpot}</span>
     </span>
   );
@@ -116,8 +116,8 @@ export function OperatingNoteInline({ note }: OperatingNoteInlineProps) {
   if (!note) return null;
 
   return (
-    <span className="inline-flex items-center gap-1 text-[11px] text-neutral-500 font-normal">
-      <Clock className="w-3 h-3 text-neutral-400 shrink-0" />
+    <span className="inline-flex items-center gap-1 text-[11px] text-ink-subtle font-normal">
+      <Clock className="w-3 h-3 text-ink-subtle shrink-0" />
       <span>{note}</span>
     </span>
   );

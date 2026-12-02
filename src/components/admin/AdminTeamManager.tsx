@@ -107,15 +107,15 @@ export function AdminTeamManager({
     <div className="space-y-6">
       {/* Add / Promote Admin Form */}
       <section className="surface-card p-5 sm:p-7 space-y-5">
-        <div className="flex items-center gap-3 pb-3.5 border-b border-[#E7E3DA]">
-          <div className="w-10 h-10 rounded-2xl bg-[#141413] text-white flex items-center justify-center shrink-0">
+        <div className="flex items-center gap-3 pb-3.5 border-b border-line">
+          <div className="w-10 h-10 rounded-2xl bg-ink text-on-ink flex items-center justify-center shrink-0">
             <UserPlus className="w-5 h-5 text-amber-300" />
           </div>
           <div>
-            <h1 className="font-display text-lg sm:text-xl font-bold text-[#141413]">
+            <h1 className="font-display text-lg sm:text-xl font-bold text-ink">
               Add Hall Administrator
             </h1>
-            <p className="text-xs text-[#8A847A]">
+            <p className="text-xs text-ink-subtle">
               Create a new Hall Admin login or grant Hall Admin access to an existing Campus Store user by email.
             </p>
           </div>
@@ -123,24 +123,24 @@ export function AdminTeamManager({
 
         <form onSubmit={handleAddAdmin} className="space-y-4">
           {/* Role Policy Info Card */}
-          <div className="p-4 rounded-2xl border border-[#E7E3DA] bg-[#F6F4EF]/70 text-[#141413]">
+          <div className="p-4 rounded-2xl border border-line bg-canvas/70 text-ink">
             <div className="flex items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 text-xs font-bold">
-                <ShieldCheck className="w-4 h-4 text-[#0F7A5A]" />
+                <ShieldCheck className="w-4 h-4 text-accent" />
                 Hall Admin Access
               </span>
-              <span className="text-[11px] font-semibold uppercase px-2 py-0.5 rounded-full bg-white text-[#57534E] border border-[#E7E3DA]">
+              <span className="text-[11px] font-semibold uppercase px-2 py-0.5 rounded-full bg-surface text-ink-muted border border-line">
                 Single Super Admin Policy
               </span>
             </div>
-            <p className="text-[11px] mt-1.5 leading-relaxed text-[#57534E]">
-              New team members are added as <strong className="text-[#141413]">Hall Admins</strong> (approve sellers, record/revert ads, add halls, and moderate listings &amp; reports). Campus Store allows only one <strong className="text-[#141413]">Super Admin</strong>.
+            <p className="text-[11px] mt-1.5 leading-relaxed text-ink-muted">
+              New team members are added as <strong className="text-ink">Hall Admins</strong> (approve sellers, record/revert ads, add halls, and moderate listings &amp; reports). Campus Store allows only one <strong className="text-ink">Super Admin</strong>.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[#141413] mb-1">
+              <label className="block text-xs font-semibold text-ink mb-1">
                 Full Name
               </label>
               <input
@@ -149,49 +149,49 @@ export function AdminTeamManager({
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
                 placeholder="e.g. Kwesi Boateng"
-                className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413]"
+                className="w-full text-xs sm:text-sm px-3.5 py-2.5 rounded-xl border border-line-strong bg-canvas/40 focus:bg-surface focus:outline-none focus:border-ink"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#141413] mb-1">
+              <label className="block text-xs font-semibold text-ink mb-1">
                 Admin Email Address
               </label>
               <div className="relative flex items-center">
-                <Mail className="absolute left-3.5 w-4 h-4 text-[#8A847A] pointer-events-none" />
+                <Mail className="absolute left-3.5 w-4 h-4 text-ink-subtle pointer-events-none" />
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="coordinator@st.ug.edu.gh"
-                  className="w-full text-xs sm:text-sm pl-10 pr-3.5 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413]"
+                  className="w-full text-xs sm:text-sm pl-10 pr-3.5 py-2.5 rounded-xl border border-line-strong bg-canvas/40 focus:bg-surface focus:outline-none focus:border-ink"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#141413] mb-1">
+              <label className="block text-xs font-semibold text-ink mb-1">
                 WhatsApp Number
               </label>
               <div className="relative flex items-center">
-                <Phone className="absolute left-3.5 w-4 h-4 text-[#8A847A] pointer-events-none" />
+                <Phone className="absolute left-3.5 w-4 h-4 text-ink-subtle pointer-events-none" />
                 <input
                   type="tel"
                   required
                   value={whatsappNumber}
                   onChange={(e) => setWhatsappNumber(e.target.value)}
                   placeholder="0241234567 or +233241234567"
-                  className="w-full text-xs sm:text-sm pl-10 pr-3.5 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413] font-mono placeholder:font-sans"
+                  className="w-full text-xs sm:text-sm pl-10 pr-3.5 py-2.5 rounded-xl border border-line-strong bg-canvas/40 focus:bg-surface focus:outline-none focus:border-ink font-mono placeholder:font-sans"
                 />
               </div>
             </div>
 
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="block text-xs font-semibold text-[#141413]">
+                <label className="block text-xs font-semibold text-ink">
                   Initial Password{' '}
-                  <span className="font-normal text-[#8A847A]">(for new accounts)</span>
+                  <span className="font-normal text-ink-subtle">(for new accounts)</span>
                 </label>
                 <button
                   type="button"
@@ -199,25 +199,25 @@ export function AdminTeamManager({
                     setPassword(generateStrongAdminPassword());
                     setShowPassword(true);
                   }}
-                  className="text-[11px] font-semibold text-[#0F7A5A] hover:underline cursor-pointer"
+                  className="text-[11px] font-semibold text-accent hover:underline cursor-pointer"
                 >
                   Generate
                 </button>
               </div>
               <div className="relative flex items-center">
-                <KeyRound className="absolute left-3.5 w-4 h-4 text-[#8A847A] pointer-events-none" />
+                <KeyRound className="absolute left-3.5 w-4 h-4 text-ink-subtle pointer-events-none" />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Min 8 chars (optional if existing user)"
-                  className="w-full text-xs sm:text-sm pl-10 pr-10 py-2.5 rounded-xl border border-[#E2DDD3] bg-[#F6F4EF]/40 focus:bg-white focus:outline-none focus:border-[#141413]"
+                  className="w-full text-xs sm:text-sm pl-10 pr-10 py-2.5 rounded-xl border border-line-strong bg-canvas/40 focus:bg-surface focus:outline-none focus:border-ink"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-3 text-[#8A847A] hover:text-[#141413] cursor-pointer"
+                  className="absolute right-3 text-ink-subtle hover:text-ink cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -225,15 +225,15 @@ export function AdminTeamManager({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E7E3DA]">
-            <p className="text-[11px] text-[#8A847A]">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-line">
+            <p className="text-[11px] text-ink-subtle">
               New admins sign in directly at{' '}
-              <span className="font-mono text-[#141413]">/admin/login</span>.
+              <span className="font-mono text-ink">/admin/login</span>.
             </p>
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold text-white bg-[#0F7A5A] hover:bg-[#0B6E52] transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
+              className="btn-green inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
             >
               <UserPlus className="w-4 h-4" />
               <span>{isPending ? 'Saving Admin...' : 'Add Admin to Team'}</span>
@@ -244,21 +244,21 @@ export function AdminTeamManager({
 
       {/* Admin Team Roster */}
       <section className="surface-card p-5 sm:p-7 space-y-4">
-        <div className="flex items-center justify-between pb-3.5 border-b border-[#E7E3DA]">
+        <div className="flex items-center justify-between pb-3.5 border-b border-line">
           <div className="flex items-center gap-2.5">
-            <Users className="w-4 h-4 text-[#0F7A5A]" />
+            <Users className="w-4 h-4 text-accent" />
             <div>
-              <h2 className="font-display text-base sm:text-lg font-bold text-[#141413]">
+              <h2 className="font-display text-base sm:text-lg font-bold text-ink">
                 Active Administrators ({members.length})
               </h2>
-              <p className="text-xs text-[#8A847A]">
+              <p className="text-xs text-ink-subtle">
                 Campus Store allows only one Super Admin. Add Hall Admins above or revoke permissions anytime.
               </p>
             </div>
           </div>
         </div>
 
-        <div className="divide-y divide-[#E7E3DA]">
+        <div className="divide-y divide-line">
           {members.map((member) => {
             const isSelf =
               Boolean(normalizedCurrentEmail) &&
@@ -275,22 +275,22 @@ export function AdminTeamManager({
                   <div
                     className={`w-10 h-10 rounded-2xl flex items-center justify-center font-display font-bold text-sm shrink-0 ${
                       member.role === 'super_admin'
-                        ? 'bg-[#141413] text-amber-300'
-                        : 'bg-[#F6F4EF] text-[#141413] border border-[#E7E3DA]'
+                        ? 'bg-night text-amber-300'
+                        : 'bg-canvas text-ink border border-line'
                     }`}
                   >
                     {initial}
                   </div>
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-display text-sm font-bold text-[#141413]">
+                      <span className="font-display text-sm font-bold text-ink">
                         {member.display_name}
                       </span>
                       <span
                         className={`inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide px-2.5 py-0.5 rounded-full ${
                           member.role === 'super_admin'
-                            ? 'bg-amber-100 text-amber-900'
-                            : 'bg-emerald-50 text-[#0F7A5A]'
+                            ? 'bg-amber-100 dark:bg-amber-400/15 text-amber-900 dark:text-amber-300'
+                            : 'bg-emerald-50 dark:bg-emerald-400/10 text-accent'
                         }`}
                       >
                         {member.role === 'super_admin' ? (
@@ -306,18 +306,18 @@ export function AdminTeamManager({
                         )}
                       </span>
                       {isSelf && (
-                        <span className="text-[11px] font-semibold bg-[#F6F4EF] text-[#57534E] border border-[#E7E3DA] px-2 py-0.5 rounded-full">
+                        <span className="text-[11px] font-semibold bg-canvas text-ink-muted border border-line px-2 py-0.5 rounded-full">
                           You
                         </span>
                       )}
                       {member.is_primary && (
-                        <span className="text-[11px] font-semibold bg-[#141413] text-white px-2 py-0.5 rounded-full">
+                        <span className="btn-primary text-[11px] font-semibold px-2 py-0.5 rounded-full">
                           Primary
                         </span>
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 text-xs text-[#8A847A]">
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-ink-subtle">
                       <span>{member.email}</span>
                       <span>&middot;</span>
                       <span className="font-mono">{member.whatsapp_number}</span>
@@ -329,7 +329,7 @@ export function AdminTeamManager({
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   {locked ? (
-                    <span className="text-[11px] text-[#8A847A] px-3 py-1.5 rounded-full bg-[#F6F4EF] border border-[#E7E3DA]">
+                    <span className="text-[11px] text-ink-subtle px-3 py-1.5 rounded-full bg-canvas border border-line">
                       Protected account
                     </span>
                   ) : (
@@ -337,7 +337,7 @@ export function AdminTeamManager({
                       type="button"
                       disabled={isPending}
                       onClick={() => handleRevoke(member)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-rose-700 bg-white hover:bg-rose-50 border border-rose-200 transition-colors disabled:opacity-50 cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-rose-700 dark:text-rose-300 bg-surface hover:bg-rose-50 dark:hover:bg-rose-400/10 border border-rose-200 dark:border-rose-400/25 transition-colors disabled:opacity-50 cursor-pointer"
                     >
                       <UserX className="w-3 h-3" />
                       <span>Revoke</span>

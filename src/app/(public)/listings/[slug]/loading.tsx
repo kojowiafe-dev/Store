@@ -21,7 +21,7 @@ export default function ListingLoading() {
 
         {/* Details card */}
         <div className="lg:col-span-5 surface-card p-6 sm:p-7 space-y-5">
-          <div className="flex items-center justify-between border-b border-[#E7E3DA] pb-3.5">
+          <div className="flex items-center justify-between border-b border-line pb-3.5">
             <div className="flex gap-2">
               <Bone className="h-5 w-20" />
               <Bone className="h-5 w-24" />
@@ -44,7 +44,7 @@ export default function ListingLoading() {
 
           <Bone className="h-12 w-full" />
 
-          <div className="pt-2 border-t border-[#E7E3DA]">
+          <div className="pt-2 border-t border-line">
             <Bone className="h-[70px] w-full rounded-2xl" />
           </div>
         </div>

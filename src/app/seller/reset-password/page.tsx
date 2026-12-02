@@ -136,7 +136,7 @@ export default function ResetPasswordPage() {
 
         <div className="p-6 sm:p-7 space-y-5">
           {errorMessage && (
-            <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200/80 flex items-start gap-2.5 text-xs text-rose-700">
+            <div className="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-400/10 border border-rose-200/80 dark:border-rose-400/25 flex items-start gap-2.5 text-xs text-rose-700 dark:text-rose-300">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{errorMessage}</span>
             </div>
@@ -144,39 +144,39 @@ export default function ResetPasswordPage() {
 
           {done ? (
             <div className="space-y-4 text-center">
-              <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200/80 flex flex-col items-center gap-2 text-xs text-emerald-900">
-                <CheckCircle2 className="w-6 h-6 text-[#0F7A5A]" />
+              <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-400/10 border border-emerald-200/80 dark:border-emerald-400/25 flex flex-col items-center gap-2 text-xs text-emerald-900 dark:text-emerald-300">
+                <CheckCircle2 className="w-6 h-6 text-accent" />
                 <p className="font-semibold text-sm">Password Updated</p>
-                <p className="text-[#57534E] leading-relaxed">
+                <p className="text-ink-muted leading-relaxed">
                   Your Campus Store password has been changed. You can now access your seller dashboard.
                 </p>
               </div>
               <Link
                 href="/seller"
-                className="inline-flex w-full items-center justify-center gap-2 py-3 px-5 rounded-full text-xs sm:text-sm font-semibold text-white bg-[#141413] hover:bg-[#2A2926] transition-colors"
+                className="btn-primary inline-flex w-full items-center justify-center gap-2 py-3 px-5 rounded-full text-xs sm:text-sm font-semibold transition-colors"
               >
                 <span>Go to Seller Dashboard</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
                 href="/seller/login"
-                className="inline-flex w-full items-center justify-center py-2.5 px-5 rounded-full text-xs font-medium text-[#57534E] hover:text-[#141413] border border-[#E7E3DA] hover:bg-[#F6F4EF] transition-colors"
+                className="inline-flex w-full items-center justify-center py-2.5 px-5 rounded-full text-xs font-medium text-ink-muted hover:text-ink border border-line hover:bg-canvas transition-colors"
               >
                 Back to Seller Login
               </Link>
             </div>
           ) : !ready ? (
-            <div className="py-6 text-center text-xs text-[#8A847A]">
+            <div className="py-6 text-center text-xs text-ink-subtle">
               Verifying your reset link...
             </div>
           ) : !hasSession ? (
             <div className="space-y-4 text-center">
-              <p className="text-sm sm:text-[15px] text-[#57534E] leading-relaxed">
+              <p className="text-sm sm:text-[15px] text-ink-muted leading-relaxed">
                 This password reset link is missing a valid session or has expired. Request a fresh link from the seller login page.
               </p>
               <Link
                 href="/seller/login"
-                className="inline-flex w-full items-center justify-center gap-2 py-3 px-5 rounded-full text-xs sm:text-sm font-semibold text-white bg-[#141413] hover:bg-[#2A2926] transition-colors"
+                className="btn-primary inline-flex w-full items-center justify-center gap-2 py-3 px-5 rounded-full text-xs sm:text-sm font-semibold transition-colors"
               >
                 <span>Request a New Reset Link</span>
                 <ArrowRight className="w-4 h-4" />
@@ -185,7 +185,7 @@ export default function ResetPasswordPage() {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-[#141413] mb-1.5">
+                <label className="block text-xs font-semibold text-ink mb-1.5">
                   New Password
                 </label>
                 <PasswordInput
@@ -198,7 +198,7 @@ export default function ResetPasswordPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#141413] mb-1.5">
+                <label className="block text-xs font-semibold text-ink mb-1.5">
                   Confirm New Password
                 </label>
                 <PasswordInput
@@ -213,13 +213,13 @@ export default function ResetPasswordPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="group w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-full text-xs sm:text-sm font-semibold text-white bg-[#141413] hover:bg-[#2A2926] transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] shadow-xs disabled:opacity-50 cursor-pointer"
+                className="btn-primary group w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] shadow-xs disabled:opacity-50 cursor-pointer"
               >
                 <span>{loading ? 'Updating Password...' : 'Update Password'}</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
               </button>
 
-              <p className="text-center text-xs text-[#57534E]">
+              <p className="text-center text-xs text-ink-muted">
                 <Link href="/seller/login" className="font-medium hover:underline">
                   Return to Seller Login
                 </Link>

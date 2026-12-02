@@ -74,10 +74,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           {toasts.map((item) => {
             const styles =
               item.variant === 'error'
-                ? 'bg-white border-rose-200 text-rose-800'
+                ? 'bg-surface border-rose-200 dark:border-rose-400/25 text-rose-800 dark:text-rose-300'
                 : item.variant === 'success'
-                  ? 'bg-white border-emerald-200 text-emerald-800'
-                  : 'bg-white border-neutral-200 text-neutral-800';
+                  ? 'bg-surface border-emerald-200 dark:border-emerald-400/25 text-emerald-800 dark:text-emerald-300'
+                  : 'bg-surface border-line text-ink';
 
             return (
               <div
@@ -86,20 +86,20 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 className={`pointer-events-auto animate-scale-in flex items-start gap-2.5 p-3.5 rounded-2xl border backdrop-blur-md shadow-glass text-xs leading-relaxed ${styles}`}
               >
                 {item.variant === 'error' && (
-                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
                 )}
                 {item.variant === 'success' && (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                 )}
                 {item.variant === 'info' && (
-                  <Info className="w-4 h-4 text-ug-navy shrink-0 mt-0.5" />
+                  <Info className="w-4 h-4 text-ug-navy dark:text-sky-300 shrink-0 mt-0.5" />
                 )}
                 <p className="flex-1 font-medium">{item.message}</p>
                 <button
                   type="button"
                   onClick={() => removeToast(item.id)}
                   aria-label="Dismiss notification"
-                  className="p-0.5 rounded-md text-neutral-400 hover:text-neutral-700 transition-colors cursor-pointer shrink-0"
+                  className="p-0.5 rounded-md text-ink-subtle hover:text-ink-muted transition-colors cursor-pointer shrink-0"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>

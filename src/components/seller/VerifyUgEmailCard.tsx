@@ -33,22 +33,22 @@ export function VerifyUgEmailCard({ email, result }: VerifyUgEmailCardProps) {
   return (
     <section
       aria-labelledby="ug-verify-heading"
-      className="rounded-2xl border border-ug-navy/15 bg-ug-navy/[0.03] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+      className="rounded-2xl border border-ug-navy/15 dark:border-sky-400/30 bg-ug-navy/[0.03] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
     >
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ug-navy/10">
-          <GraduationCap className="h-4 w-4 text-ug-navy" aria-hidden />
+        <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ug-navy/10 dark:bg-sky-400/10">
+          <GraduationCap className="h-4 w-4 text-ug-navy dark:text-sky-300" aria-hidden />
         </span>
-        <div className="space-y-1 text-xs text-neutral-600">
+        <div className="space-y-1 text-xs text-ink-muted">
           <h2
             id="ug-verify-heading"
-            className="text-sm font-semibold text-[#141413]"
+            className="text-sm font-semibold text-ink"
           >
             Get the UG Student Verified badge
           </h2>
           {sent ? (
             <p
-              className="flex items-center gap-1.5 text-emerald-700"
+              className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300"
               role="status"
             >
               <MailCheck className="h-3.5 w-3.5" aria-hidden />
@@ -63,7 +63,7 @@ export function VerifyUgEmailCard({ email, result }: VerifyUgEmailCardProps) {
             </p>
           )}
           {error && (
-            <p className="flex items-center gap-1.5 text-rose-700" role="alert">
+            <p className="flex items-center gap-1.5 text-rose-700 dark:text-rose-300" role="alert">
               <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden />
               {error}
             </p>
@@ -75,7 +75,7 @@ export function VerifyUgEmailCard({ email, result }: VerifyUgEmailCardProps) {
           type="button"
           onClick={handleSend}
           disabled={isPending}
-          className="inline-flex items-center justify-center gap-1.5 rounded-full bg-ug-navy px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-ug-navy/90 disabled:opacity-60 shrink-0"
+          className="btn-primary inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-colors disabled:opacity-60 shrink-0"
         >
           {isPending ? 'Sending…' : 'Send verification link'}
         </button>

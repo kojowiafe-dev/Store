@@ -161,13 +161,13 @@ export default async function AdminActivityPage({
   const badgeTone = (category: TimelineEntry['category']) => {
     switch (category) {
       case 'moderation':
-        return 'bg-rose-50 text-rose-700';
+        return 'bg-rose-50 dark:bg-rose-400/10 text-rose-700 dark:text-rose-300';
       case 'ads':
-        return 'bg-amber-100 text-amber-900';
+        return 'bg-amber-100 dark:bg-amber-400/15 text-amber-900 dark:text-amber-300';
       case 'stores':
-        return 'bg-emerald-50 text-[#0F7A5A]';
+        return 'bg-emerald-50 dark:bg-emerald-400/10 text-accent';
       default:
-        return 'bg-[#F6F4EF] text-[#57534E] border border-[#E7E3DA]';
+        return 'bg-canvas text-ink-muted border border-line';
     }
   };
 
@@ -183,16 +183,16 @@ export default async function AdminActivityPage({
       adminEmail={shell.adminEmail}
     >
       <section className="surface-card p-5 sm:p-7 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-[#E7E3DA]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-line">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-[#141413] text-white flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-2xl bg-ink text-on-ink flex items-center justify-center shrink-0">
               <Activity className="w-5 h-5 text-emerald-300" />
             </div>
             <div className="min-w-0">
-              <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#141413]">
+              <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-ink">
                 Marketplace Activity &amp; Audit Log
               </h1>
-              <p className="text-xs text-[#8A847A]">
+              <p className="text-xs text-ink-subtle">
                 Chronological feed of store registrations, paid ads, listing events, and moderation actions.
               </p>
             </div>
@@ -210,8 +210,8 @@ export default async function AdminActivityPage({
                 href={href}
                 className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
                   active
-                    ? 'bg-[#141413] text-white border-[#141413]'
-                    : 'bg-[#F6F4EF] text-[#57534E] border-[#E7E3DA] hover:text-[#141413]'
+                    ? 'bg-ink text-on-ink border-ink'
+                    : 'bg-canvas text-ink-muted border-line hover:text-ink'
                 }`}
               >
                 {tab.label}
@@ -221,11 +221,11 @@ export default async function AdminActivityPage({
         </div>
 
         {filtered.length === 0 ? (
-          <p className="text-xs text-[#8A847A] py-8 text-center">
+          <p className="text-xs text-ink-subtle py-8 text-center">
             No activity recorded yet in this category.
           </p>
         ) : (
-          <div className="divide-y divide-[#E7E3DA]">
+          <div className="divide-y divide-line">
             {filtered.map((item) => (
               <div
                 key={item.id}
@@ -240,11 +240,11 @@ export default async function AdminActivityPage({
                     >
                       {item.eventType}
                     </span>
-                    <span className="text-xs font-medium text-[#141413]">
+                    <span className="text-xs font-medium text-ink">
                       {item.summary}
                     </span>
                   </div>
-                  <p className="text-[11px] text-[#8A847A] inline-flex items-center gap-1.5">
+                  <p className="text-[11px] text-ink-subtle inline-flex items-center gap-1.5">
                     <Clock className="w-3 h-3" />
                     <span>{formatAdminDateTime(item.createdAt)}</span>
                     <span>&middot;</span>
@@ -256,7 +256,7 @@ export default async function AdminActivityPage({
                   <Link
                     href={item.href}
                     target={item.href.startsWith('/admin') ? undefined : '_blank'}
-                    className="text-xs font-semibold text-[#0F7A5A] hover:underline shrink-0"
+                    className="text-xs font-semibold text-accent hover:underline shrink-0"
                   >
                     Inspect &rarr;
                   </Link>

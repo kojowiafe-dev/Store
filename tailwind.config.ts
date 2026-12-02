@@ -1,6 +1,13 @@
 import type { Config } from 'tailwindcss';
 
+// Theme colors are CSS variables (see globals.css) holding bare "R G B"
+// channels, so they flip in dark mode and still support opacity modifiers
+// like `bg-surface/80`.
+const token = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
+
 const config: Config = {
+  // Follow the operating system's light/dark setting.
+  darkMode: 'media',
   content: [
     './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
     './src/components/**/*.{js,ts,jsx,tsx,mdx}',
@@ -54,13 +61,31 @@ const config: Config = {
         xs: '2px',
       },
       colors: {
-        canvas: '#F6F4EF',
-        'stone-border': '#E7E3DA',
-        ink: {
-          DEFAULT: '#141413',
-          muted: '#57534E',
-          subtle: '#8A847A',
+        canvas: token('canvas'),
+        surface: {
+          DEFAULT: token('surface'),
+          muted: token('surface-muted'),
+          sunken: token('surface-sunken'),
+          raised: token('surface-raised'),
         },
+        line: {
+          DEFAULT: token('line'),
+          strong: token('line-strong'),
+          heavy: token('line-heavy'),
+        },
+        'stone-border': token('line'),
+        ink: {
+          DEFAULT: token('ink'),
+          hover: token('ink-hover'),
+          muted: token('ink-muted'),
+          subtle: token('ink-subtle'),
+        },
+        // Text that sits on an `bg-ink` (inverted) control.
+        'on-ink': token('on-ink'),
+        // Brand green for text, icons and outlines.
+        accent: token('accent'),
+        // Panels that stay dark in both themes (mobile nav, admin sidebar).
+        night: token('night'),
         ug: {
           navy: '#001F3F',
           'navy-light': '#002E5D',

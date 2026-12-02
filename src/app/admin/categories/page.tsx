@@ -28,16 +28,16 @@ export default async function AdminCategoriesPage() {
         adminEmail={shell.adminEmail}
       >
         <div className="surface-card p-8 text-center space-y-3">
-          <ShieldAlert className="w-10 h-10 text-amber-600 mx-auto" />
-          <h1 className="font-display text-lg font-bold text-[#141413]">
+          <ShieldAlert className="w-10 h-10 text-amber-600 dark:text-amber-400 mx-auto" />
+          <h1 className="font-display text-lg font-bold text-ink">
             Super Admin Access Required
           </h1>
-          <p className="text-xs sm:text-sm text-[#57534E] max-w-md mx-auto">
+          <p className="text-xs sm:text-sm text-ink-muted max-w-md mx-auto">
             Only Super Admins can create, delete, or adjust category expiry timers.
           </p>
           <Link
             href="/admin"
-            className="inline-flex items-center justify-center px-5 py-2.5 rounded-full text-xs font-semibold bg-[#141413] text-white"
+            className="btn-primary inline-flex items-center justify-center px-5 py-2.5 rounded-full text-xs font-semibold"
           >
             Back to Overview
           </Link>

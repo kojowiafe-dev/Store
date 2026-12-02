@@ -44,20 +44,20 @@ export function AuthSplitShell({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#57534E] hover:text-[#141413] transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-ink transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Campus Store</span>
         </Link>
 
         {(mode === 'login' || mode === 'register') && (
-          <div className="inline-flex items-center bg-white border border-[#E7E3DA] rounded-full p-1 text-xs shadow-2xs">
+          <div className="inline-flex items-center bg-surface border border-line rounded-full p-1 text-xs shadow-2xs">
             <Link
               href="/seller/login"
               className={`px-3.5 py-1 rounded-full transition-colors ${
                 mode === 'login'
-                  ? 'bg-[#141413] text-white font-semibold'
-                  : 'text-[#57534E] hover:text-[#141413] font-medium'
+                  ? 'bg-ink text-on-ink font-semibold'
+                  : 'text-ink-muted hover:text-ink font-medium'
               }`}
             >
               Sign In
@@ -66,8 +66,8 @@ export function AuthSplitShell({
               href="/seller/register"
               className={`px-3.5 py-1 rounded-full transition-colors ${
                 mode === 'register'
-                  ? 'bg-[#141413] text-white font-semibold'
-                  : 'text-[#57534E] hover:text-[#141413] font-medium'
+                  ? 'bg-ink text-on-ink font-semibold'
+                  : 'text-ink-muted hover:text-ink font-medium'
               }`}
             >
               Open Storefront
@@ -77,7 +77,7 @@ export function AuthSplitShell({
       </div>
 
       {/* Main Split Container */}
-      <div className="rounded-[32px] bg-white border border-[#E7E3DA] shadow-float overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+      <div className="rounded-[32px] bg-surface border border-line shadow-float overflow-hidden grid grid-cols-1 lg:grid-cols-12">
         {/* Left Visual Showcase Panel */}
         <div className="lg:col-span-5 min-w-0 hero-mesh text-white p-6 sm:p-8 flex flex-col justify-between gap-6 relative overflow-hidden">
           {/* Atmospheric Background Photo + Gradient Scrim */}
@@ -180,22 +180,22 @@ export function LiveStorefrontPreviewCard({
   const initial = displayName.charAt(0).toUpperCase();
 
   return (
-    <div className="rounded-2xl bg-white/95 backdrop-blur-md text-[#141413] p-4 border border-white/70 shadow-glass space-y-3">
-      <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[#8A847A]">
+    <div className="rounded-2xl bg-surface/95 backdrop-blur-md text-ink p-4 border border-surface/70 shadow-glass space-y-3">
+      <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">
         <span>Live Storefront Preview</span>
-        <span className="inline-flex items-center gap-1 text-[#0F7A5A]">
+        <span className="inline-flex items-center gap-1 text-accent">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
           Open Now
         </span>
       </div>
 
       <div className="flex items-start gap-3">
-        <div className="w-11 h-11 rounded-xl bg-[#141413] text-white flex items-center justify-center font-display font-bold text-base shrink-0 shadow-2xs">
+        <div className="w-11 h-11 rounded-xl bg-ink text-on-ink flex items-center justify-center font-display font-bold text-base shrink-0 shadow-2xs">
           {initial}
         </div>
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <p className="font-display text-sm font-bold text-[#141413] truncate">
+            <p className="font-display text-sm font-bold text-ink truncate">
               {displayName}
             </p>
             {ugVerified && (
@@ -205,15 +205,15 @@ export function LiveStorefrontPreviewCard({
               </span>
             )}
           </div>
-          <p className="text-[11px] font-mono text-[#57534E] truncate">
+          <p className="text-[11px] font-mono text-ink-muted truncate">
             /store/{displaySlug}
           </p>
-          <p className="inline-flex items-center gap-1 text-[11px] text-[#57534E] truncate">
-            <MapPin className="w-3 h-3 text-[#0F7A5A] shrink-0" />
+          <p className="inline-flex items-center gap-1 text-[11px] text-ink-muted truncate">
+            <MapPin className="w-3 h-3 text-accent shrink-0" />
             <span className="truncate">{displayHall}</span>
           </p>
           {storeDescription?.trim() && (
-            <p className="text-[11px] text-[#57534E] line-clamp-1">
+            <p className="text-[11px] text-ink-muted line-clamp-1">
               {storeDescription.trim()}
             </p>
           )}
@@ -222,7 +222,7 @@ export function LiveStorefrontPreviewCard({
 
       {/* 2-Photo Mini Product Strip */}
       <div className="grid grid-cols-2 gap-2 pt-1">
-        <div className="relative h-16 rounded-xl overflow-hidden bg-[#EAE6DD]">
+        <div className="relative h-16 rounded-xl overflow-hidden bg-surface-sunken">
           <Image
             src={PREVIEW_FOOD_IMAGE}
             alt="Sample campus meal listing"
@@ -230,11 +230,11 @@ export function LiveStorefrontPreviewCard({
             sizes="160px"
             className="object-cover"
           />
-          <span className="absolute bottom-1 left-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-white/90 text-[#141413] tabular-nums">
+          <span className="absolute bottom-1 left-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-surface/90 text-ink tabular-nums">
             GH₵35.00
           </span>
         </div>
-        <div className="relative h-16 rounded-xl overflow-hidden bg-[#EAE6DD]">
+        <div className="relative h-16 rounded-xl overflow-hidden bg-surface-sunken">
           <Image
             src={PREVIEW_FASHION_IMAGE}
             alt="Sample campus thrift listing"
@@ -242,7 +242,7 @@ export function LiveStorefrontPreviewCard({
             sizes="160px"
             className="object-cover"
           />
-          <span className="absolute bottom-1 left-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-white/90 text-[#141413] tabular-nums">
+          <span className="absolute bottom-1 left-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-surface/90 text-ink tabular-nums">
             GH₵120.00
           </span>
         </div>

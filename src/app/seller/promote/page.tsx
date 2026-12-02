@@ -28,14 +28,14 @@ export default async function PromoteStorePage() {
       <div className="flex items-center justify-between">
         <Link
           href={viewer.isAuthenticated ? '/seller' : '/'}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#57534E] hover:text-[#141413] transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-ink transition-colors"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>{viewer.isAuthenticated ? 'Back to Seller Dashboard' : 'Back to Marketplace'}</span>
         </Link>
 
         {viewer.seller && (
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#141413] bg-white border border-[#E7E3DA] px-3.5 py-1 rounded-full shadow-2xs">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink bg-surface border border-line px-3.5 py-1 rounded-full shadow-2xs">
             <Store className="w-3.5 h-3.5" />
             <span>{viewer.seller.store_name}</span>
           </span>
@@ -62,7 +62,7 @@ export default async function PromoteStorePage() {
             href={generalAdminUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-1.5 px-5 py-3 rounded-full text-xs sm:text-sm font-semibold bg-gradient-to-r from-[#0F8A68] to-[#0B6E52] hover:from-[#0B6E52] hover:to-[#075E54] text-white transition-all duration-200 hover:-translate-y-0.5 shrink-0 shadow-sm"
+            className="btn-green inline-flex items-center justify-center gap-1.5 px-5 py-3 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 shrink-0 shadow-sm"
           >
             <MessageCircle className="w-4 h-4" />
             <span>Message Admin for Ads</span>
@@ -75,10 +75,10 @@ export default async function PromoteStorePage() {
       {/* Ad Packages Grid */}
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-display text-lg sm:text-xl font-bold text-[#141413]">
+          <h2 className="font-display text-lg sm:text-xl font-bold text-ink">
             Select an Advertising Package
           </h2>
-          <span className="text-xs text-[#57534E] font-medium">
+          <span className="text-xs text-ink-muted font-medium">
             Pay via Mobile Money &middot; Instant Activation
           </span>
         </div>
@@ -96,10 +96,10 @@ export default async function PromoteStorePage() {
             return (
               <div
                 key={pkg.id}
-                className={`flex flex-col justify-between bg-white rounded-3xl p-6 transition-all duration-200 shadow-card hover:shadow-card-hover hover:-translate-y-0.5 ${
+                className={`flex flex-col justify-between bg-surface rounded-3xl p-6 transition-all duration-200 shadow-card hover:shadow-card-hover hover:-translate-y-0.5 ${
                   pkg.popular
-                    ? 'border-2 border-[#141413] ring-4 ring-[#141413]/5'
-                    : 'border border-[#E7E3DA]'
+                    ? 'border-2 border-ink ring-4 ring-ink/5'
+                    : 'border border-line'
                 }`}
               >
                 <div className="space-y-3.5">
@@ -107,56 +107,56 @@ export default async function PromoteStorePage() {
                     <span
                       className={`inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
                         pkg.popular
-                          ? 'bg-[#141413] text-white'
-                          : 'bg-[#F6F4EF] text-[#57534E] border border-[#E7E3DA]'
+                          ? 'bg-ink text-on-ink'
+                          : 'bg-canvas text-ink-muted border border-line'
                       }`}
                     >
                       <Sparkles className="w-2.5 h-2.5" />
                       {pkg.badge}
                     </span>
-                    <span className="text-[11px] text-[#8A847A] font-medium">
+                    <span className="text-[11px] text-ink-subtle font-medium">
                       {pkg.durationLabel}
                     </span>
                   </div>
 
                   <div>
-                    <h3 className="font-display text-lg font-bold text-[#141413]">{pkg.name}</h3>
+                    <h3 className="font-display text-lg font-bold text-ink">{pkg.name}</h3>
                     <div className="mt-1.5 flex items-baseline gap-1">
-                      <span className="font-display text-3xl font-extrabold text-[#0F7A5A] tabular-nums">
+                      <span className="font-display text-3xl font-extrabold text-accent tabular-nums">
                         GH₵{pkg.priceGhs}
                       </span>
-                      <span className="text-xs text-[#8A847A] font-normal">
+                      <span className="text-xs text-ink-subtle font-normal">
                         / {pkg.durationLabel}
                       </span>
                     </div>
                   </div>
 
-                  <p className="text-xs text-[#57534E] font-normal leading-relaxed">
+                  <p className="text-xs text-ink-muted font-normal leading-relaxed">
                     {pkg.summary}
                   </p>
 
-                  <ul className="space-y-2 pt-3 border-t border-[#E7E3DA]">
+                  <ul className="space-y-2 pt-3 border-t border-line">
                     {pkg.perks.map((perk) => (
                       <li
                         key={perk}
-                        className="flex items-start gap-2 text-xs text-[#141413] font-normal"
+                        className="flex items-start gap-2 text-xs text-ink font-normal"
                       >
-                        <CheckCircle2 className="w-3.5 h-3.5 text-[#0F7A5A] shrink-0 mt-0.5" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-accent shrink-0 mt-0.5" />
                         <span>{perk}</span>
                       </li>
                     ))}
                   </ul>
                 </div>
 
-                <div className="pt-5 mt-5 border-t border-[#E7E3DA]">
+                <div className="pt-5 mt-5 border-t border-line">
                   <a
                     href={bookingUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={`w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-full text-xs font-semibold transition-all duration-200 ${
                       pkg.popular
-                        ? 'bg-[#141413] hover:bg-[#2A2926] text-white shadow-xs'
-                        : 'bg-[#F6F4EF] hover:bg-[#EAE6DD] text-[#141413] border border-[#E7E3DA]'
+                        ? 'btn-primary shadow-xs'
+                        : 'btn-secondary'
                     }`}
                   >
                     <MessageCircle className="w-3.5 h-3.5" />
@@ -172,28 +172,28 @@ export default async function PromoteStorePage() {
       {/* How It Works */}
       <div className="surface-card p-6 sm:p-7 space-y-4">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-[#141413]" />
-          <h3 className="font-display text-base font-bold text-[#141413]">
+          <ShieldCheck className="w-4 h-4 text-ink" />
+          <h3 className="font-display text-base font-bold text-ink">
             How Ad Booking &amp; Payment Works
           </h3>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-          <div className="p-4 rounded-2xl bg-[#F6F4EF] border border-[#E7E3DA] space-y-1">
-            <span className="text-[11px] font-semibold text-[#141413]">Step 1 &middot; Pick a Package</span>
-            <p className="text-[#57534E] font-normal leading-relaxed">
+          <div className="p-4 rounded-2xl bg-canvas border border-line space-y-1">
+            <span className="text-[11px] font-semibold text-ink">Step 1 &middot; Pick a Package</span>
+            <p className="text-ink-muted font-normal leading-relaxed">
               Tap &ldquo;Book on WhatsApp&rdquo; on any package above. Your store details are pre-filled automatically.
             </p>
           </div>
-          <div className="p-4 rounded-2xl bg-[#F6F4EF] border border-[#E7E3DA] space-y-1">
-            <span className="text-[11px] font-semibold text-[#141413]">Step 2 &middot; Mobile Money Payment</span>
-            <p className="text-[#57534E] font-normal leading-relaxed">
+          <div className="p-4 rounded-2xl bg-canvas border border-line space-y-1">
+            <span className="text-[11px] font-semibold text-ink">Step 2 &middot; Mobile Money Payment</span>
+            <p className="text-ink-muted font-normal leading-relaxed">
               The Campus Store Admin will confirm your slot on WhatsApp and share the official Mobile Money number.
             </p>
           </div>
-          <div className="p-4 rounded-2xl bg-[#F6F4EF] border border-[#E7E3DA] space-y-1">
-            <span className="text-[11px] font-semibold text-[#141413]">Step 3 &middot; Go Live Instantly</span>
-            <p className="text-[#57534E] font-normal leading-relaxed">
+          <div className="p-4 rounded-2xl bg-canvas border border-line space-y-1">
+            <span className="text-[11px] font-semibold text-ink">Step 3 &middot; Go Live Instantly</span>
+            <p className="text-ink-muted font-normal leading-relaxed">
               Your product or storefront is pinned to the top of {PILOT_HALL.name} discovery immediately after confirmation.
             </p>
           </div>

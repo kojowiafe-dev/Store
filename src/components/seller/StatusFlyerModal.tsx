@@ -357,7 +357,7 @@ export function StatusFlyerModal({
       <button
         type="button"
         onClick={openFlyer}
-        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200/70 transition-colors cursor-pointer"
+        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-400/10 hover:bg-emerald-100/80 dark:hover:bg-emerald-400/15 border border-emerald-200/70 dark:border-emerald-400/25 transition-colors cursor-pointer"
         title="Generate a 9:16 WhatsApp Status flyer"
       >
         <Sparkles className="w-3 h-3" />
@@ -370,16 +370,16 @@ export function StatusFlyerModal({
           onClick={() => setOpen(false)}
         >
           <div
-            className="bg-white rounded-3xl max-w-sm w-full p-5 shadow-glass border border-neutral-200/80 space-y-4 animate-scale-in"
+            className="bg-surface rounded-3xl max-w-sm w-full p-5 shadow-glass border border-line/80 space-y-4 animate-scale-in"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h3 className="text-sm font-semibold text-neutral-900">
+                <h3 className="text-sm font-semibold text-ink">
                   WhatsApp Status Flyer (9:16)
                 </h3>
-                <p className="text-[11px] text-neutral-400 font-normal mt-0.5">
+                <p className="text-[11px] text-ink-subtle font-normal mt-0.5">
                   Branded graphic sized for WhatsApp &amp; Instagram Status
                 </p>
               </div>
@@ -387,17 +387,17 @@ export function StatusFlyerModal({
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close flyer modal"
-                className="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 transition-colors cursor-pointer"
+                className="p-1.5 rounded-lg text-ink-subtle hover:text-ink-muted hover:bg-surface-muted transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             {/* Canvas Preview */}
-            <div className="flex items-center justify-center bg-neutral-100/80 rounded-xl p-3 border border-neutral-200/60 min-h-[340px]">
+            <div className="flex items-center justify-center bg-surface-muted/80 rounded-xl p-3 border border-line/60 min-h-[340px]">
               {generating || !previewUrl ? (
-                <div className="flex flex-col items-center gap-2 text-xs text-neutral-500">
-                  <Loader2 className="w-5 h-5 animate-spin text-ug-navy" />
+                <div className="flex flex-col items-center gap-2 text-xs text-ink-subtle">
+                  <Loader2 className="w-5 h-5 animate-spin text-ug-navy dark:text-sky-300" />
                   <span>Generating 9:16 flyer...</span>
                 </div>
               ) : (
@@ -405,7 +405,7 @@ export function StatusFlyerModal({
                 <img
                   src={previewUrl}
                   alt={`Status flyer for ${listing.title}`}
-                  className="max-h-[360px] w-auto rounded-lg shadow-md border border-neutral-200"
+                  className="max-h-[360px] w-auto rounded-lg shadow-md border border-line"
                 />
               )}
             </div>
@@ -416,7 +416,7 @@ export function StatusFlyerModal({
                 type="button"
                 disabled={generating || !previewUrl}
                 onClick={handleDownload}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-medium text-neutral-700 bg-white hover:bg-neutral-50 border border-neutral-200/90 transition-colors cursor-pointer disabled:opacity-50"
+                className="btn-secondary inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-medium text-ink-muted transition-colors cursor-pointer disabled:opacity-50"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Download PNG</span>
@@ -425,7 +425,7 @@ export function StatusFlyerModal({
                 type="button"
                 disabled={generating || sharing || !previewUrl}
                 onClick={handleShare}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-medium text-white bg-[#128C7E] hover:bg-[#075E54] transition-colors cursor-pointer disabled:opacity-50"
+                className="btn-green inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
               >
                 <Share2 className="w-3.5 h-3.5" />
                 <span>{sharing ? 'Opening...' : 'Post to Status'}</span>

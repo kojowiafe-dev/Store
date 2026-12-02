@@ -66,15 +66,15 @@ export function StoreStatusQuickBar({
   };
 
   return (
-    <div className="bg-white border border-neutral-200/80 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3.5">
+    <div className="bg-surface border border-line/80 rounded-2xl p-4 sm:p-5 shadow-2xs space-y-3.5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex items-center gap-2">
-          <Radio className="w-4 h-4 text-ug-navy shrink-0" />
+          <Radio className="w-4 h-4 text-ug-navy dark:text-sky-300 shrink-0" />
           <div>
-            <h2 className="text-xs sm:text-sm font-semibold text-neutral-900">
+            <h2 className="text-xs sm:text-sm font-semibold text-ink">
               Live Store Status &amp; Pickup Spot
             </h2>
-            <p className="text-[11px] text-neutral-400 font-normal">
+            <p className="text-[11px] text-ink-subtle font-normal">
               Let students know if you&apos;re active right now and where to collect orders.
             </p>
           </div>
@@ -82,7 +82,7 @@ export function StoreStatusQuickBar({
 
         {/* 1-Tap Segmented Status Toggle */}
         <div
-          className="inline-flex items-center p-1 bg-neutral-100/90 border border-neutral-200/70 rounded-xl self-start sm:self-auto"
+          className="inline-flex items-center p-1 bg-surface-muted/90 border border-line/70 rounded-xl self-start sm:self-auto"
           role="group"
           aria-label="Store operating status"
         >
@@ -104,7 +104,7 @@ export function StoreStatusQuickBar({
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all cursor-pointer disabled:opacity-60 ${
                   active
                     ? activeClasses
-                    : 'text-neutral-600 hover:text-neutral-900'
+                    : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 {STORE_STATUS_META[option].label}
@@ -117,17 +117,17 @@ export function StoreStatusQuickBar({
       {/* Pickup Spot + Operating Note Row */}
       <form
         onSubmit={handleDetailsSave}
-        className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-1 border-t border-neutral-100"
+        className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-1 border-t border-line"
       >
         <div className="sm:col-span-5">
-          <label className="flex items-center gap-1 text-[11px] font-medium text-neutral-600 mb-1">
-            <MapPin className="w-3 h-3 text-ug-navy" />
+          <label className="flex items-center gap-1 text-[11px] font-medium text-ink-muted mb-1">
+            <MapPin className="w-3 h-3 text-ug-navy dark:text-sky-300" />
             <span>Campus Pickup Spot</span>
           </label>
           <select
             value={pickupSpot}
             onChange={(e) => setPickupSpot(e.target.value)}
-            className="w-full text-xs px-3 py-2 rounded-xl border border-neutral-200/90 bg-white focus:outline-none focus:border-ug-navy focus:ring-1 focus:ring-ug-navy/15 transition-all"
+            className="w-full text-xs px-3 py-2 rounded-xl border border-line/90 bg-surface focus:outline-none focus:border-ug-navy dark:focus:border-sky-400 focus:ring-1 focus:ring-ug-navy/15 dark:focus:ring-sky-400/25 transition-all"
           >
             <option value="">Select pickup spot (optional)</option>
             {PRESET_PICKUP_SPOTS.map((spot) => (
@@ -139,8 +139,8 @@ export function StoreStatusQuickBar({
         </div>
 
         <div className="sm:col-span-5">
-          <label className="flex items-center gap-1 text-[11px] font-medium text-neutral-600 mb-1">
-            <Clock className="w-3 h-3 text-neutral-400" />
+          <label className="flex items-center gap-1 text-[11px] font-medium text-ink-muted mb-1">
+            <Clock className="w-3 h-3 text-ink-subtle" />
             <span>Live Note (optional)</span>
           </label>
           <input
@@ -155,7 +155,7 @@ export function StoreStatusQuickBar({
                   ? 'e.g. Back tomorrow at 9:00 AM'
                   : 'e.g. Cooking & available until 10:30 PM'
             }
-            className="w-full text-xs px-3 py-2 rounded-xl border border-neutral-200/90 focus:outline-none focus:border-ug-navy focus:ring-1 focus:ring-ug-navy/15 transition-all placeholder:text-neutral-400"
+            className="w-full text-xs px-3 py-2 rounded-xl border border-line/90 focus:outline-none focus:border-ug-navy dark:focus:border-sky-400 focus:ring-1 focus:ring-ug-navy/15 dark:focus:ring-sky-400/25 transition-all placeholder:text-ink-subtle"
           />
         </div>
 
@@ -163,7 +163,7 @@ export function StoreStatusQuickBar({
           <button
             type="submit"
             disabled={isPending}
-            className="w-full inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl text-xs font-medium bg-ug-navy hover:bg-ug-navy-light text-white transition-colors cursor-pointer disabled:opacity-50"
+            className="btn-primary w-full inline-flex items-center justify-center gap-1 px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
           >
             {savedNotice ? (
               <>

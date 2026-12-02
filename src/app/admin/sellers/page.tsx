@@ -284,16 +284,16 @@ export default async function AdminSellersPage({
       {/* Pending Approvals Queue */}
       {activeFilter !== 'deleted' && (
         <section className="surface-card p-5 sm:p-7 space-y-4">
-          <div className="flex items-center justify-between pb-3.5 border-b border-[#E7E3DA]">
+          <div className="flex items-center justify-between pb-3.5 border-b border-line">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-2xl bg-[#141413] text-white flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-2xl bg-ink text-on-ink flex items-center justify-center shrink-0">
                 <ShieldCheck className="w-5 h-5" strokeWidth={1.75} />
               </div>
               <div className="min-w-0">
-                <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-[#141413]">
+                <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-ink">
                   Seller Approvals &amp; Directory
                 </h1>
-                <p className="text-xs text-[#8A847A] font-normal">
+                <p className="text-xs text-ink-subtle font-normal">
                   Approve stores, move halls, record ads, or temporarily delete &amp; restore stores (10-day recovery bin).
                 </p>
               </div>
@@ -301,17 +301,17 @@ export default async function AdminSellersPage({
           </div>
 
           {pendingSellers.length === 0 ? (
-            <div className="py-6 text-center text-[#8A847A] rounded-2xl bg-[#F6F4EF]/60 border border-[#E7E3DA]">
-              <Store className="w-7 h-7 mx-auto text-[#8A847A] mb-1.5" strokeWidth={1.5} />
-              <p className="text-xs sm:text-sm font-medium text-[#141413]">
+            <div className="py-6 text-center text-ink-subtle rounded-2xl bg-canvas/60 border border-line">
+              <Store className="w-7 h-7 mx-auto text-ink-subtle mb-1.5" strokeWidth={1.5} />
+              <p className="text-xs sm:text-sm font-medium text-ink">
                 No pending seller approvals
               </p>
-              <p className="text-xs text-[#8A847A] mt-0.5 font-normal">
+              <p className="text-xs text-ink-subtle mt-0.5 font-normal">
                 All queued student storefronts have been reviewed.
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-[#E7E3DA]">
+            <div className="divide-y divide-line">
               {pendingSellers.map((seller) => {
                 const profile = seller.profiles;
                 const hall = seller.halls;
@@ -323,14 +323,14 @@ export default async function AdminSellersPage({
                   >
                     <div className="space-y-0.5 min-w-0">
                       <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-semibold text-[#141413] truncate">
+                        <h3 className="text-sm font-semibold text-ink truncate">
                           {seller.store_name}
                         </h3>
-                        <span className="text-[11px] font-semibold uppercase tracking-wide text-amber-900 bg-amber-100/80 px-2 py-0.5 rounded-full">
+                        <span className="text-[11px] font-semibold uppercase tracking-wide text-amber-900 dark:text-amber-300 bg-amber-100/80 dark:bg-amber-400/15 px-2 py-0.5 rounded-full">
                           Pending Approval
                         </span>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-[#8A847A] font-normal">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-ink-subtle font-normal">
                         <span className="inline-flex items-center gap-1">
                           <MapPin className="w-3 h-3" />
                           {hall?.name ?? PILOT_HALL.name}
@@ -353,9 +353,9 @@ export default async function AdminSellersPage({
 
       {/* Quick Trash Bin Notice when viewing active stores */}
       {activeFilter !== 'deleted' && deletedSellers.length > 0 && (
-        <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200/80 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-900">
+        <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-400/10 border border-amber-200/80 dark:border-amber-400/25 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-900 dark:text-amber-300">
           <div className="flex items-center gap-2">
-            <Trash2 className="w-4 h-4 text-amber-700 shrink-0" />
+            <Trash2 className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0" />
             <span>
               <strong>{deletedSellers.length}</strong> deleted storefront
               {deletedSellers.length === 1 ? '' : 's'} currently in the 10-day recovery bin.
@@ -363,7 +363,7 @@ export default async function AdminSellersPage({
           </div>
           <Link
             href="/admin/sellers?status=deleted"
-            className="font-semibold text-amber-950 underline hover:no-underline"
+            className="font-semibold text-amber-950 dark:text-amber-300 underline hover:no-underline"
           >
             Inspect &amp; Restore &rarr;
           </Link>
@@ -372,14 +372,14 @@ export default async function AdminSellersPage({
 
       {/* Searchable Hall Storefronts Directory / Recovery Bin */}
       <section className="surface-card p-5 sm:p-7 space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3.5 border-b border-[#E7E3DA]">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3.5 border-b border-line">
           <div>
-            <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-[#141413]">
+            <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-ink">
               {activeFilter === 'deleted'
                 ? `Deleted Storefronts — 10-Day Recovery Bin (${filteredDirectory.length})`
                 : `Hall Storefronts (${filteredDirectory.length})`}
             </h2>
-            <p className="text-xs text-[#8A847A]">
+            <p className="text-xs text-ink-subtle">
               {activeFilter === 'deleted'
                 ? 'Sorted by earliest purge deadline. Restore any deleted store within 10 days or purge it early.'
                 : 'Sorted with pending approvals and boosted stores first, then alphabetically.'}
@@ -402,7 +402,7 @@ export default async function AdminSellersPage({
                   name="hall"
                   defaultValue={selectedHallId}
                   aria-label="Filter by campus hall"
-                  className="text-xs px-3 py-2 rounded-full border border-[#E2DDD3] bg-[#F6F4EF]/60 focus:bg-white focus:outline-none focus:border-[#141413] text-[#141413] max-w-[170px] cursor-pointer"
+                  className="text-xs px-3 py-2 rounded-full border border-line-strong bg-canvas/60 focus:bg-surface focus:outline-none focus:border-ink text-ink max-w-[170px] cursor-pointer"
                 >
                   <option value="">All Halls</option>
                   {halls.map((h) => (
@@ -413,18 +413,18 @@ export default async function AdminSellersPage({
                 </select>
               )}
               <div className="relative flex items-center">
-                <Search className="absolute left-3 w-3.5 h-3.5 text-[#8A847A]" />
+                <Search className="absolute left-3 w-3.5 h-3.5 text-ink-subtle" />
                 <input
                   type="search"
                   name="q"
                   defaultValue={resolved.q ?? ''}
                   placeholder="Search store or hall..."
-                  className="text-xs pl-8 pr-3 py-2 rounded-full border border-[#E2DDD3] bg-[#F6F4EF]/60 focus:bg-white focus:outline-none focus:border-[#141413] w-44 sm:w-52"
+                  className="text-xs pl-8 pr-3 py-2 rounded-full border border-line-strong bg-canvas/60 focus:bg-surface focus:outline-none focus:border-ink w-44 sm:w-52"
                 />
               </div>
               <button
                 type="submit"
-                className="px-3.5 py-2 rounded-full text-xs font-semibold bg-[#141413] text-white cursor-pointer"
+                className="btn-primary px-3.5 py-2 rounded-full text-xs font-semibold cursor-pointer"
               >
                 Find
               </button>
@@ -448,8 +448,8 @@ export default async function AdminSellersPage({
                 href={href}
                 className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
                   isActive
-                    ? 'bg-[#141413] text-white border-[#141413]'
-                    : 'bg-[#F6F4EF] text-[#57534E] border-[#E7E3DA] hover:text-[#141413]'
+                    ? 'bg-ink text-on-ink border-ink'
+                    : 'bg-canvas text-ink-muted border-line hover:text-ink'
                 }`}
               >
                 {tab.label}
@@ -459,7 +459,7 @@ export default async function AdminSellersPage({
         </div>
 
         {filteredDirectory.length === 0 ? (
-          <p className="text-xs text-[#8A847A] py-8 text-center">
+          <p className="text-xs text-ink-subtle py-8 text-center">
             {activeFilter === 'deleted'
               ? 'The 10-day storefront recovery bin is empty.'
               : 'No storefronts match this search or filter.'}
@@ -480,14 +480,14 @@ export default async function AdminSellersPage({
                   key={seller.id}
                   className={
                     isDeleted
-                      ? 'rounded-2xl border border-rose-200/80 bg-rose-50/30 p-4 sm:p-5'
-                      : 'rounded-2xl border border-[#E7E3DA] bg-[#FCFBF8] hover:border-[#D5CFC3] transition-colors p-4 sm:p-5'
+                      ? 'rounded-2xl border border-rose-200/80 dark:border-rose-400/25 bg-rose-50/30 dark:bg-rose-400/10 p-4 sm:p-5'
+                      : 'rounded-2xl border border-line bg-surface-raised hover:border-line-heavy transition-colors p-4 sm:p-5'
                   }
                 >
                   {/* Top Zone: Storefront Identity & Docked Hall Picker */}
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                     <div className="flex items-start gap-3.5 min-w-0 flex-1">
-                      <div className="w-11 h-11 rounded-xl overflow-hidden border border-[#E7E3DA] shrink-0 flex items-center justify-center bg-[#141413] text-white font-display font-bold text-sm">
+                      <div className="w-11 h-11 rounded-xl overflow-hidden border border-line shrink-0 flex items-center justify-center bg-ink text-on-ink font-display font-bold text-sm">
                         {seller.storefront_image_url ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
@@ -505,21 +505,21 @@ export default async function AdminSellersPage({
                           <Link
                             href={`/store/${seller.storefront_slug}`}
                             target="_blank"
-                            className="font-display text-sm sm:text-base font-bold text-[#141413] hover:text-[#0F7A5A] inline-flex items-center gap-1.5 min-w-0"
+                            className="font-display text-sm sm:text-base font-bold text-ink hover:text-accent inline-flex items-center gap-1.5 min-w-0"
                           >
                             <span className="truncate">{seller.store_name}</span>
                             {!isDeleted && seller.is_approved && (
-                              <BadgeCheck className="w-4 h-4 text-[#0F7A5A] shrink-0" />
+                              <BadgeCheck className="w-4 h-4 text-accent shrink-0" />
                             )}
                           </Link>
 
                           {isDeleted ? (
                             <>
-                              <span className="text-[11px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">
+                              <span className="text-[11px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-400/15 text-rose-800 dark:text-rose-300">
                                 Deleted
                               </span>
                               {countdown && (
-                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full">
+                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-amber-100 dark:bg-amber-400/15 text-amber-900 dark:text-amber-300 px-2.5 py-0.5 rounded-full">
                                   <Clock className="w-3 h-3" />
                                   Auto-purge: {countdown.label}
                                 </span>
@@ -530,20 +530,20 @@ export default async function AdminSellersPage({
                               <span
                                 className={`text-[11px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full ${
                                   seller.is_approved
-                                    ? 'bg-emerald-50 text-[#0F7A5A]'
-                                    : 'bg-amber-100 text-amber-900'
+                                    ? 'bg-emerald-50 dark:bg-emerald-400/10 text-accent'
+                                    : 'bg-amber-100 dark:bg-amber-400/15 text-amber-900 dark:text-amber-300'
                                 }`}
                               >
                                 {seller.is_approved ? 'Approved' : 'Pending Approval'}
                               </span>
                               {seller.ug_student_verified && (
-                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-white text-[#141413] border border-[#E7E3DA] px-2 py-0.5 rounded-full">
-                                  <GraduationCap className="w-3 h-3 text-[#0F7A5A]" />
+                                <span className="inline-flex items-center gap-1 text-[11px] font-semibold bg-surface text-ink border border-line px-2 py-0.5 rounded-full">
+                                  <GraduationCap className="w-3 h-3 text-accent" />
                                   UG Verified
                                 </span>
                               )}
                               {featured && seller.featured_until && (
-                                <span className="text-[11px] font-semibold bg-amber-50 text-amber-900 border border-amber-200 px-2 py-0.5 rounded-full">
+                                <span className="text-[11px] font-semibold bg-amber-50 dark:bg-amber-400/10 text-amber-900 dark:text-amber-300 border border-amber-200 dark:border-amber-400/25 px-2 py-0.5 rounded-full">
                                   Boosted until {formatAdminDateTime(seller.featured_until)}
                                 </span>
                               )}
@@ -551,29 +551,29 @@ export default async function AdminSellersPage({
                           )}
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#57534E]">
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
                           <span className="inline-flex items-center gap-1.5">
-                            <MapPin className="w-3.5 h-3.5 text-[#8A847A] shrink-0" />
+                            <MapPin className="w-3.5 h-3.5 text-ink-subtle shrink-0" />
                             <span>{seller.halls?.name ?? PILOT_HALL.name}</span>
                           </span>
                           <span className="inline-flex items-center gap-1.5">
-                            <User className="w-3.5 h-3.5 text-[#8A847A] shrink-0" />
+                            <User className="w-3.5 h-3.5 text-ink-subtle shrink-0" />
                             <span>{seller.profiles?.display_name ?? 'Student'}</span>
                           </span>
                           <span className="inline-flex items-center gap-1.5 font-mono">
-                            <Phone className="w-3.5 h-3.5 text-[#8A847A] shrink-0" />
+                            <Phone className="w-3.5 h-3.5 text-ink-subtle shrink-0" />
                             <span>{seller.profiles?.whatsapp_number ?? '+233...'}</span>
                           </span>
                           <Link
                             href={`/store/${seller.storefront_slug}`}
                             target="_blank"
-                            className="inline-flex items-center gap-1 font-mono text-[#8A847A] hover:text-[#0F7A5A]"
+                            className="inline-flex items-center gap-1 font-mono text-ink-subtle hover:text-accent"
                           >
                             <span>/store/{seller.storefront_slug}</span>
                             <ExternalLink className="w-3 h-3" />
                           </Link>
                           {isDeleted && seller.scheduled_purge_at && (
-                            <span className="text-rose-700 font-medium">
+                            <span className="text-rose-700 dark:text-rose-300 font-medium">
                               Permanent delete: {formatAdminDateTime(seller.scheduled_purge_at)}
                             </span>
                           )}
@@ -583,7 +583,7 @@ export default async function AdminSellersPage({
 
                     {!isDeleted && (
                       <div className="flex items-center gap-2 shrink-0 sm:pt-0.5">
-                        <span className="text-[11px] font-medium text-[#8A847A] whitespace-nowrap">
+                        <span className="text-[11px] font-medium text-ink-subtle whitespace-nowrap">
                           Hall
                         </span>
                         <ReassignHallSelect
@@ -596,10 +596,10 @@ export default async function AdminSellersPage({
                   </div>
 
                   {/* Bottom Zone: Separated Action Bar */}
-                  <div className="mt-3.5 pt-3 border-t border-[#E7E3DA]/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="mt-3.5 pt-3 border-t border-line/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                     {isDeleted ? (
                       <>
-                        <p className="text-xs text-[#8A847A]">
+                        <p className="text-xs text-ink-subtle">
                           Hidden from buyers &amp; listings paused until restored or automatically purged.
                         </p>
                         <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -615,7 +615,7 @@ export default async function AdminSellersPage({
                               />
                             </>
                           ) : (
-                            <span className="text-xs text-[#8A847A] italic">
+                            <span className="text-xs text-ink-subtle italic">
                               Super Admin required to restore or purge
                             </span>
                           )}
@@ -630,9 +630,9 @@ export default async function AdminSellersPage({
                           />
                           <Link
                             href={`/admin/ads?seller=${seller.id}`}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-white hover:bg-[#F6F4EF] text-[#141413] border border-[#E7E3DA] transition-colors"
+                            className="btn-secondary inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-ink transition-colors"
                           >
-                            <Megaphone className="w-3 h-3 text-[#0F7A5A]" />
+                            <Megaphone className="w-3 h-3 text-accent" />
                             <span>Record Ad</span>
                           </Link>
                           {seller.is_approved && (
@@ -648,7 +648,7 @@ export default async function AdminSellersPage({
                               href={`https://wa.me/${waPhone}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium text-[#0F7A5A] bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200/80 transition-colors"
+                              className="btn-green inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium transition-colors"
                             >
                               <MessageCircle className="w-3 h-3" />
                               <span>Chat</span>

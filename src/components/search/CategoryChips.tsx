@@ -54,14 +54,14 @@ export function CategoryChips({ categories, activeCategory = 'all' }: CategoryCh
               className={cn(
                 'inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs transition-all duration-200 shrink-0 border select-none active:scale-[0.97]',
                 isActive
-                  ? 'bg-[#141413] text-white border-[#141413] font-semibold shadow-md'
-                  : 'bg-white/90 text-[#44403C] border-[#E7E3DA] hover:bg-white hover:border-[#141413]/30 hover:-translate-y-0.5 font-medium shadow-2xs'
+                  ? 'bg-ink text-on-ink border-ink font-semibold shadow-md'
+                  : 'bg-surface/90 text-ink-muted border-line hover:bg-surface hover:border-ink/30 hover:-translate-y-0.5 font-medium shadow-2xs'
               )}
             >
-              <LinkPendingIndicator className={isActive ? 'text-emerald-300' : 'text-[#0F7A5A]'}>
+              <LinkPendingIndicator className={isActive ? 'text-emerald-300' : 'text-accent'}>
                 <CategoryIcon
                   slug={cat.slug}
-                  className={`w-3.5 h-3.5 transition-colors ${isActive ? 'text-emerald-300' : 'text-[#8A847A]'}`}
+                  className={`w-3.5 h-3.5 transition-colors ${isActive ? 'text-emerald-300' : 'text-ink-subtle'}`}
                 />
               </LinkPendingIndicator>
               <span>{cat.name}</span>

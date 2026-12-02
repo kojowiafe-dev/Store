@@ -587,6 +587,43 @@ the files and re-applied only the intended edits.
 - Report what you verified *and what you couldn't* (for example, "couldn't
   read production row counts, so index gains at current size are unknown").
 
+## 17. Design tokens: name colors by role, not by value
+
+**Concept.** A *design token* is a named design decision, like `surface`
+(the color cards sit on) or `ink-muted` (secondary text). Components use the
+name, and one central file decides what the name means. Changing the meaning
+in that one place restyles the whole app.
+
+**What happened.** The UI had about 1,500 hard-coded colors like
+`bg-white`, `text-[#141413]` and `border-[#E7E3DA]` across 73 files. Adding
+dark mode would have meant editing every one of them by hand, twice. Instead
+we:
+
+1. Defined tokens as CSS variables in `src/app/globals.css` (light values
+   on `:root`, dark values inside `@media (prefers-color-scheme: dark)`).
+2. Registered them in `tailwind.config.ts`, so `bg-surface`, `text-ink` and
+   so on work like any Tailwind color, including opacity (`bg-surface/80`).
+3. Rewrote the old hex classes to tokens with a one-off script, then
+   reviewed the edge cases by eye.
+
+**Things that needed thought:**
+
+- **Inverted controls.** A black button with white text (`bg-ink
+  text-on-ink`) becomes a light button with dark text in dark mode. Both
+  halves must be tokens, or you get white-on-white.
+- **Always-dark panels.** The mobile bottom bar and the admin sidebar should
+  stay dark in both themes, so they use `bg-night` instead of `bg-ink`.
+- **Status tints** (green/amber/red badges) keep Tailwind's palette and add
+  a `dark:` twin, for example `bg-emerald-50 dark:bg-emerald-400/10`.
+
+- **Buttons** get their color from one of three classes in `globals.css`:
+  `btn-primary`, `btn-secondary` or `btn-green`. Size and shape stay on the
+  button itself, so recoloring every button is a one-line change.
+
+**Habit:** when you write a new component, reach for `canvas`, `surface`,
+`line`, `ink`, `accent` and so on, never a raw hex value. If you need a
+color that has no token, add a token.
+
 ---
 
 *Written December 2026 alongside the backend hardening work. See

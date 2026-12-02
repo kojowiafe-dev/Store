@@ -29,7 +29,7 @@ export function SignOutButton() {
       type="button"
       onClick={handleSignOut}
       disabled={loading}
-      className="inline-flex items-center gap-1 text-xs text-neutral-500 hover:text-rose-600 transition-colors font-normal disabled:opacity-50 cursor-pointer"
+      className="inline-flex items-center gap-1 text-xs text-ink-subtle hover:text-rose-600 dark:hover:text-rose-400 transition-colors font-normal disabled:opacity-50 cursor-pointer"
     >
       <LogOut className="w-3.5 h-3.5" />
       <span>{loading ? 'Signing out...' : 'Sign Out'}</span>

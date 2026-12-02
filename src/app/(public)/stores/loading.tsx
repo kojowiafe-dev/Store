@@ -17,7 +17,7 @@ export default function StoresLoading() {
           </div>
           <Bone className="h-10 w-full lg:w-80" />
         </div>
-        <div className="pt-2 border-t border-[#E7E3DA]">
+        <div className="pt-2 border-t border-line">
           <ChipRowSkeleton count={5} />
         </div>
       </section>
@@ -41,7 +41,7 @@ export default function StoresLoading() {
               <Bone className="h-3 w-44" />
               <Bone className="h-3 w-24" />
             </div>
-            <div className="pt-3 border-t border-[#E7E3DA] flex gap-2">
+            <div className="pt-3 border-t border-line flex gap-2">
               <Bone className="h-9 flex-1" />
               <Bone className="h-9 w-28" />
             </div>

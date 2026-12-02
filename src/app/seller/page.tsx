@@ -209,9 +209,9 @@ export default async function SellerDashboardPage({
   return (
     <div className="space-y-5 sm:space-y-6 max-w-5xl mx-auto animate-fade-up">
       {seller.deleted_at && (
-        <div className="rounded-2xl bg-rose-50 border border-rose-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-rose-900">
+        <div className="rounded-2xl bg-rose-50 dark:bg-rose-400/10 border border-rose-200 dark:border-rose-400/25 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-rose-900 dark:text-rose-300">
           <div className="space-y-1">
-            <p className="font-semibold text-sm text-rose-900">
+            <p className="font-semibold text-sm text-rose-900 dark:text-rose-300">
               Storefront Temporarily Deleted
             </p>
             <p className="leading-relaxed">
@@ -247,7 +247,7 @@ export default async function SellerDashboardPage({
       {ugVerificationResult === 'success' && seller.ug_student_verified && (
         <div
           role="status"
-          className="rounded-2xl bg-emerald-50 border border-emerald-200 p-4 text-xs text-emerald-900"
+          className="rounded-2xl bg-emerald-50 dark:bg-emerald-400/10 border border-emerald-200 dark:border-emerald-400/25 p-4 text-xs text-emerald-900 dark:text-emerald-300"
         >
           <p className="font-semibold text-sm">
             You&apos;re UG Student Verified 🎓
@@ -267,17 +267,17 @@ export default async function SellerDashboardPage({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-[#141413]">
+              <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-ink">
                 {seller.store_name}
               </h1>
               {seller.is_approved ? (
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200/70 px-2 py-0.5 rounded-full">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-400/10 border border-emerald-200/70 dark:border-emerald-400/25 px-2 py-0.5 rounded-full">
+                  <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                   Live on Campus Store
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 bg-amber-50 border border-amber-200/70 px-2 py-0.5 rounded-full">
-                  <AlertCircle className="w-3 h-3 text-amber-600" />
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-400/10 border border-amber-200/70 dark:border-amber-400/25 px-2 py-0.5 rounded-full">
+                  <AlertCircle className="w-3 h-3 text-amber-600 dark:text-amber-400" />
                   Pending Approval
                 </span>
               )}
@@ -289,16 +289,16 @@ export default async function SellerDashboardPage({
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-neutral-400 font-normal">
-              <span className="inline-flex items-center gap-1 text-neutral-500">
-                <MapPin className="w-3 h-3 text-neutral-400" />
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-subtle font-normal">
+              <span className="inline-flex items-center gap-1 text-ink-subtle">
+                <MapPin className="w-3 h-3 text-ink-subtle" />
                 {hallName}
               </span>
               <span>&middot;</span>
               <Link
                 href={`/store/${seller.storefront_slug}`}
                 target="_blank"
-                className="text-ug-navy font-normal hover:underline inline-flex items-center gap-1"
+                className="text-ug-navy dark:text-sky-300 font-normal hover:underline inline-flex items-center gap-1"
               >
                 <span>View Public Store</span>
                 <ExternalLink className="w-3 h-3" />
@@ -306,7 +306,7 @@ export default async function SellerDashboardPage({
               <span>&middot;</span>
               <Link
                 href="/seller/profile"
-                className="text-neutral-500 hover:text-ug-navy font-normal inline-flex items-center gap-1 transition-colors"
+                className="text-ink-subtle hover:text-ug-navy dark:hover:text-sky-300 font-normal inline-flex items-center gap-1 transition-colors"
               >
                 <Settings className="w-3 h-3" />
                 <span>Settings</span>
@@ -319,9 +319,9 @@ export default async function SellerDashboardPage({
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/seller/profile"
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium text-[#141413] bg-[#F6F4EF] hover:bg-[#EFECE4] border border-[#E7E3DA] transition-colors shrink-0"
+              className="btn-secondary inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium text-ink transition-colors shrink-0"
             >
-              <Settings className="w-3.5 h-3.5 text-[#0F7A5A]" />
+              <Settings className="w-3.5 h-3.5 text-accent" />
               <span>Edit Store &amp; Profile</span>
             </Link>
             <StoreQRCodeModal
@@ -337,7 +337,7 @@ export default async function SellerDashboardPage({
             />
             <Link
               href="/seller/listings/new"
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold text-white bg-[#141413] hover:bg-[#2A2926] transition-all shadow-xs shrink-0"
+              className="btn-primary inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold transition-all shadow-xs shrink-0"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Post Listing</span>
@@ -356,26 +356,26 @@ export default async function SellerDashboardPage({
       {/* Quick Seller Insights */}
       <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
         <div className="surface-card p-3.5 sm:p-4 hover:-translate-y-0.5 transition-transform duration-200">
-          <p className="text-[11px] text-neutral-400 font-medium">
+          <p className="text-[11px] text-ink-subtle font-medium">
             Active Items
           </p>
-          <p className="font-display text-xl sm:text-2xl font-bold text-neutral-900 mt-0.5 tabular-nums">
+          <p className="font-display text-xl sm:text-2xl font-bold text-ink mt-0.5 tabular-nums">
             {activeCount}
           </p>
         </div>
         <div className="surface-card p-3.5 sm:p-4 hover:-translate-y-0.5 transition-transform duration-200">
-          <p className="text-[11px] text-neutral-400 font-medium">
+          <p className="text-[11px] text-ink-subtle font-medium">
             Needs Stock Check
           </p>
-          <p className="font-display text-xl sm:text-2xl font-bold text-amber-600 mt-0.5 tabular-nums">
+          <p className="font-display text-xl sm:text-2xl font-bold text-amber-600 dark:text-amber-400 mt-0.5 tabular-nums">
             {needsConfirmCount}
           </p>
         </div>
         <div className="surface-card p-3.5 sm:p-4 hover:-translate-y-0.5 transition-transform duration-200">
-          <p className="text-[11px] text-neutral-400 font-medium">
+          <p className="text-[11px] text-ink-subtle font-medium">
             WhatsApp Taps
           </p>
-          <p className="font-display text-xl sm:text-2xl font-bold text-emerald-700 mt-0.5 tabular-nums">
+          <p className="font-display text-xl sm:text-2xl font-bold text-emerald-700 dark:text-emerald-300 mt-0.5 tabular-nums">
             {whatsappTaps}
           </p>
         </div>
@@ -400,7 +400,7 @@ export default async function SellerDashboardPage({
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <Link
             href="/seller/promote"
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-white text-[#141413] hover:bg-[#F6F4EF] transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97]"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-white text-night hover:bg-white/90 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97]"
           >
             <Megaphone className="w-3.5 h-3.5" />
             <span>Ad Packages</span>
@@ -409,7 +409,7 @@ export default async function SellerDashboardPage({
             href={adminAdUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-gradient-to-r from-[#0F8A68] to-[#0B6E52] hover:from-[#0B6E52] hover:to-[#075E54] text-white transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97]"
+            className="btn-green inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97]"
           >
             <MessageCircle className="w-3.5 h-3.5" />
             <span>Pay Admin for Ads</span>
@@ -418,15 +418,15 @@ export default async function SellerDashboardPage({
       </div>
 
       {/* Expiry Rule Reminder Banner */}
-      <div className="p-3.5 bg-neutral-50/80 border border-neutral-200/80 rounded-xl text-xs text-neutral-600 flex items-start gap-2.5 font-normal leading-relaxed">
-        <Clock className="w-4 h-4 text-ug-navy shrink-0 mt-0.5" />
+      <div className="p-3.5 bg-canvas/80 border border-line/80 rounded-xl text-xs text-ink-muted flex items-start gap-2.5 font-normal leading-relaxed">
+        <Clock className="w-4 h-4 text-ug-navy dark:text-sky-300 shrink-0 mt-0.5" />
         <p>
-          <span className="font-medium text-neutral-800">
+          <span className="font-medium text-ink">
             Availability Rule:{' '}
           </span>
           Listings automatically expire based on category duration. When an item
           asks for confirmation, tap{' '}
-          <span className="font-medium text-neutral-900">
+          <span className="font-medium text-ink">
             &ldquo;Confirm Stock&rdquo;
           </span>{' '}
           to refresh its timer and keep it visible in {hallName}.
@@ -435,28 +435,28 @@ export default async function SellerDashboardPage({
 
       {/* Listings Section */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between border-b border-neutral-200/80 pb-2.5">
-          <h2 className="text-sm sm:text-base font-semibold text-neutral-900">
+        <div className="flex items-center justify-between border-b border-line/80 pb-2.5">
+          <h2 className="text-sm sm:text-base font-semibold text-ink">
             Your Listings ({listings.length})
           </h2>
         </div>
 
         {listings.length === 0 ? (
-          <div className="bg-white border border-neutral-200/80 rounded-2xl p-8 text-center flex flex-col items-center shadow-2xs">
+          <div className="bg-surface border border-line/80 rounded-2xl p-8 text-center flex flex-col items-center shadow-2xs">
             <Store
-              className="w-9 h-9 text-neutral-300 mb-2.5"
+              className="w-9 h-9 text-line-heavy mb-2.5"
               strokeWidth={1.5}
             />
-            <h3 className="text-sm font-medium text-neutral-800 mb-1">
+            <h3 className="text-sm font-medium text-ink mb-1">
               No Listings Yet
             </h3>
-            <p className="text-xs text-neutral-400 max-w-xs mb-4 font-normal">
+            <p className="text-xs text-ink-subtle max-w-xs mb-4 font-normal">
               Publish your first product to start receiving WhatsApp enquiries
               from fellow students.
             </p>
             <Link
               href="/seller/listings/new"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium text-white bg-ug-navy hover:bg-ug-navy-light transition-colors"
+              className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium transition-colors"
             >
               <Plus className="w-3 h-3" />
               <span>Create Listing</span>
