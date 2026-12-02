@@ -22,6 +22,15 @@ export interface ExpirySweepResult {
   ranAt: string;
 }
 
+/**
+ * The sweep runs unattended at midnight, so a silent failure can go unnoticed
+ * for days. Every failure is logged with a searchable prefix; each step is
+ * written to be safely re-runnable, so the fix is usually "wait for the next run".
+ */
+function logSweepError(step: string, error: unknown): void {
+  console.error(`[cron-expiry] ${step} failed:`, error);
+}
+
 export async function purgeExpiredDeletedStorefronts(): Promise<{
   purgedStorefrontsCount: number;
 }> {
@@ -42,6 +51,7 @@ export async function purgeExpiredDeletedStorefronts(): Promise<{
       .not('deleted_at', 'is', null)
       .lte('scheduled_purge_at', nowIso);
 
+    if (fetchError) logSweepError('purge:select-due', fetchError);
     if (fetchError || !dueStores || dueStores.length === 0) {
       return { purgedStorefrontsCount: 0 };
     }
@@ -52,7 +62,11 @@ export async function purgeExpiredDeletedStorefronts(): Promise<{
         .delete()
         .eq('seller_id', store.id);
 
-      if (listingsErr) continue;
+      if (listingsErr) {
+        // Store stays soft-deleted and due, so the next run retries it.
+        logSweepError(`purge:listings store=${store.id}`, listingsErr);
+        continue;
+      }
 
       await adminClient.from('ad_campaigns').delete().eq('seller_id', store.id);
 
@@ -61,12 +75,14 @@ export async function purgeExpiredDeletedStorefronts(): Promise<{
         .delete()
         .eq('id', store.id);
 
-      if (!sellerErr) {
+      if (sellerErr) {
+        logSweepError(`purge:storefront store=${store.id}`, sellerErr);
+      } else {
         purgedStorefrontsCount += 1;
       }
     }
-  } catch {
-    // Graceful fallback if Phase 6 columns are not yet present
+  } catch (err) {
+    logSweepError('purge', err);
   }
 
   return { purgedStorefrontsCount };
@@ -94,15 +110,18 @@ export async function syncAdCampaignStatuses(): Promise<AdSyncResult> {
       .lte('starts_at', nowIso)
       .gt('ends_at', nowIso);
 
+    if (dueStartError) logSweepError('ads:select-due-to-start', dueStartError);
+
     if (!dueStartError && dueToStart && dueToStart.length > 0) {
       for (const camp of dueToStart) {
-        await adminClient
-          .from('ad_campaigns')
-          .update({ status: 'active', updated_at: nowIso })
-          .eq('id', camp.id);
-
+        // Order matters for retries: feature the target FIRST, then mark the
+        // campaign active. If we crash in between, the campaign is still
+        // 'scheduled', so the next run picks it up again. Featuring twice is
+        // harmless (idempotent); a campaign marked active whose target was never
+        // featured would be a paid boost that silently never ran.
+        let targetError: unknown = null;
         if (camp.target_type === 'listing' && camp.listing_id) {
-          await adminClient
+          ({ error: targetError } = await adminClient
             .from('listings')
             .update({
               is_featured: true,
@@ -110,9 +129,9 @@ export async function syncAdCampaignStatuses(): Promise<AdSyncResult> {
               featured_until: camp.ends_at,
               updated_at: nowIso,
             })
-            .eq('id', camp.listing_id);
+            .eq('id', camp.listing_id));
         } else {
-          await adminClient
+          ({ error: targetError } = await adminClient
             .from('seller_profiles')
             .update({
               is_featured: true,
@@ -120,7 +139,21 @@ export async function syncAdCampaignStatuses(): Promise<AdSyncResult> {
               featured_until: camp.ends_at,
               updated_at: nowIso,
             })
-            .eq('id', camp.seller_id);
+            .eq('id', camp.seller_id));
+        }
+
+        if (targetError) {
+          logSweepError(`ads:feature-target campaign=${camp.id}`, targetError);
+          continue; // stays 'scheduled' -> retried next run
+        }
+
+        const { error: activateError } = await adminClient
+          .from('ad_campaigns')
+          .update({ status: 'active', updated_at: nowIso })
+          .eq('id', camp.id);
+        if (activateError) {
+          logSweepError(`ads:activate campaign=${camp.id}`, activateError);
+          continue;
         }
         activatedCount += 1;
       }
@@ -204,8 +237,8 @@ export async function syncAdCampaignStatuses(): Promise<AdSyncResult> {
 
     clearedTargetsCount +=
       (clearedSellers.data?.length ?? 0) + (clearedListings.data?.length ?? 0);
-  } catch {
-    // Graceful fallback if phase4 tables/columns are not migrated yet
+  } catch (err) {
+    logSweepError('ads:sync', err);
   }
 
   return { activatedCount, expiredCount, clearedTargetsCount };
@@ -261,7 +294,9 @@ export async function executeListingExpirySweep(): Promise<ExpirySweepResult> {
     };
   }
 
-  // Programmatic fallback if RPC is not installed or fails
+  // Programmatic fallback if RPC is not installed or fails. Log it: running on
+  // the fallback for weeks usually means a migration was never applied.
+  if (error) logSweepError('rpc:process_listing_expiry_transitions', error);
   const { data: expiredRows, error: expireError } = await adminClient
     .from('listings')
     .update({
