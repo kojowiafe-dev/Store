@@ -20,6 +20,8 @@ export interface ExpirySweepResult {
   adsExpiredCount: number;
   purgedStorefrontsCount: number;
   ranAt: string;
+  /** Steps that failed this run (each is logged and safe to retry). */
+  failures: string[];
 }
 
 /**
@@ -27,11 +29,14 @@ export interface ExpirySweepResult {
  * for days. Every failure is logged with a searchable prefix; each step is
  * written to be safely re-runnable, so the fix is usually "wait for the next run".
  */
-function logSweepError(step: string, error: unknown): void {
+function logSweepError(failures: string[], step: string, error: unknown): void {
   console.error(`[cron-expiry] ${step} failed:`, error);
+  failures.push(step);
 }
 
-export async function purgeExpiredDeletedStorefronts(): Promise<{
+export async function purgeExpiredDeletedStorefronts(
+  failures: string[] = []
+): Promise<{
   purgedStorefrontsCount: number;
 }> {
   const nowMs = Date.now();
@@ -51,7 +56,7 @@ export async function purgeExpiredDeletedStorefronts(): Promise<{
       .not('deleted_at', 'is', null)
       .lte('scheduled_purge_at', nowIso);
 
-    if (fetchError) logSweepError('purge:select-due', fetchError);
+    if (fetchError) logSweepError(failures, 'purge:select-due', fetchError);
     if (fetchError || !dueStores || dueStores.length === 0) {
       return { purgedStorefrontsCount: 0 };
     }
@@ -64,7 +69,7 @@ export async function purgeExpiredDeletedStorefronts(): Promise<{
 
       if (listingsErr) {
         // Store stays soft-deleted and due, so the next run retries it.
-        logSweepError(`purge:listings store=${store.id}`, listingsErr);
+        logSweepError(failures, `purge:listings store=${store.id}`, listingsErr);
         continue;
       }
 
@@ -76,19 +81,21 @@ export async function purgeExpiredDeletedStorefronts(): Promise<{
         .eq('id', store.id);
 
       if (sellerErr) {
-        logSweepError(`purge:storefront store=${store.id}`, sellerErr);
+        logSweepError(failures, `purge:storefront store=${store.id}`, sellerErr);
       } else {
         purgedStorefrontsCount += 1;
       }
     }
   } catch (err) {
-    logSweepError('purge', err);
+    logSweepError(failures, 'purge', err);
   }
 
   return { purgedStorefrontsCount };
 }
 
-export async function syncAdCampaignStatuses(): Promise<AdSyncResult> {
+export async function syncAdCampaignStatuses(
+  failures: string[] = []
+): Promise<AdSyncResult> {
   const nowIso = new Date().toISOString();
 
   if (!isSupabaseConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
@@ -110,7 +117,7 @@ export async function syncAdCampaignStatuses(): Promise<AdSyncResult> {
       .lte('starts_at', nowIso)
       .gt('ends_at', nowIso);
 
-    if (dueStartError) logSweepError('ads:select-due-to-start', dueStartError);
+    if (dueStartError) logSweepError(failures, 'ads:select-due-to-start', dueStartError);
 
     if (!dueStartError && dueToStart && dueToStart.length > 0) {
       for (const camp of dueToStart) {
@@ -143,7 +150,7 @@ export async function syncAdCampaignStatuses(): Promise<AdSyncResult> {
         }
 
         if (targetError) {
-          logSweepError(`ads:feature-target campaign=${camp.id}`, targetError);
+          logSweepError(failures, `ads:feature-target campaign=${camp.id}`, targetError);
           continue; // stays 'scheduled' -> retried next run
         }
 
@@ -152,7 +159,7 @@ export async function syncAdCampaignStatuses(): Promise<AdSyncResult> {
           .update({ status: 'active', updated_at: nowIso })
           .eq('id', camp.id);
         if (activateError) {
-          logSweepError(`ads:activate campaign=${camp.id}`, activateError);
+          logSweepError(failures, `ads:activate campaign=${camp.id}`, activateError);
           continue;
         }
         activatedCount += 1;
@@ -238,7 +245,7 @@ export async function syncAdCampaignStatuses(): Promise<AdSyncResult> {
     clearedTargetsCount +=
       (clearedSellers.data?.length ?? 0) + (clearedListings.data?.length ?? 0);
   } catch (err) {
-    logSweepError('ads:sync', err);
+    logSweepError(failures, 'ads:sync', err);
   }
 
   return { activatedCount, expiredCount, clearedTargetsCount };
@@ -246,9 +253,12 @@ export async function syncAdCampaignStatuses(): Promise<AdSyncResult> {
 
 export async function executeListingExpirySweep(): Promise<ExpirySweepResult> {
   const nowIso = new Date().toISOString();
+  // Per-run list (not module state): admin pages can run sweep steps at the
+  // same time as the cron, and their failures must not mix.
+  const failures: string[] = [];
   const [adSync, purgeSync] = await Promise.all([
-    syncAdCampaignStatuses(),
-    purgeExpiredDeletedStorefronts(),
+    syncAdCampaignStatuses(failures),
+    purgeExpiredDeletedStorefronts(failures),
   ]);
 
   if (!isSupabaseConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
@@ -261,6 +271,7 @@ export async function executeListingExpirySweep(): Promise<ExpirySweepResult> {
       adsExpiredCount: adSync.expiredCount,
       purgedStorefrontsCount: purgeSync.purgedStorefrontsCount,
       ranAt: nowIso,
+      failures,
     };
   }
 
@@ -282,7 +293,7 @@ export async function executeListingExpirySweep(): Promise<ExpirySweepResult> {
       typeof record.expired_updated === 'number' ? record.expired_updated : 0;
 
     return {
-      ok: true,
+      ok: failures.length === 0,
       method: 'database_rpc',
       expiredCount,
       needsConfirmationCount,
@@ -291,12 +302,13 @@ export async function executeListingExpirySweep(): Promise<ExpirySweepResult> {
       purgedStorefrontsCount: purgeSync.purgedStorefrontsCount,
       ranAt:
         typeof record.executed_at === 'string' ? record.executed_at : nowIso,
+      failures,
     };
   }
 
   // Programmatic fallback if RPC is not installed or fails. Log it: running on
   // the fallback for weeks usually means a migration was never applied.
-  if (error) logSweepError('rpc:process_listing_expiry_transitions', error);
+  if (error) logSweepError(failures, 'rpc:process_listing_expiry_transitions', error);
   const { data: expiredRows, error: expireError } = await adminClient
     .from('listings')
     .update({
@@ -329,7 +341,7 @@ export async function executeListingExpirySweep(): Promise<ExpirySweepResult> {
   }
 
   return {
-    ok: true,
+    ok: failures.length === 0,
     method: 'programmatic_fallback',
     expiredCount: expiredRows?.length ?? 0,
     needsConfirmationCount: confirmRows?.length ?? 0,
@@ -337,5 +349,6 @@ export async function executeListingExpirySweep(): Promise<ExpirySweepResult> {
     adsExpiredCount: adSync.expiredCount,
     purgedStorefrontsCount: purgeSync.purgedStorefrontsCount,
     ranAt: nowIso,
+    failures,
   };
 }

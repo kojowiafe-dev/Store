@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { formatPrice } from '../src/lib/utils.ts';
 import { isFeaturedActive, isUgStudentEmail } from '../src/lib/constants.ts';
 import { isNoRowsError, toUserFacingError } from '../src/lib/db-errors.ts';
+import { formatAlert } from '../src/lib/alerts.ts';
 import { detectImageType } from '../src/lib/image-signature.ts';
 import { validateCronAuthorization } from '../src/lib/cron-auth.ts';
 import {
@@ -238,4 +239,13 @@ test('toUserFacingError hides raw database messages', () => {
   } finally {
     console.error = original;
   }
+});
+
+test('formatAlert keeps alerts readable and under Discord limits', () => {
+  const short = formatAlert('sweep failed', ['step a', 'step b']);
+  assert.match(short, /^🚨 Campus Store: sweep failed\n• step a\n• step b$/);
+
+  const long = formatAlert('x', ['y'.repeat(5000)]);
+  assert.ok(long.length <= 1800);
+  assert.ok(long.endsWith('…'));
 });
