@@ -2,9 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { formatPrice } from '../src/lib/utils.ts';
 import { isFeaturedActive, isUgStudentEmail } from '../src/lib/constants.ts';
-import { isNoRowsError } from '../src/lib/repository-errors.ts';
+import { isNoRowsError, toUserFacingError } from '../src/lib/db-errors.ts';
+import { detectImageType } from '../src/lib/image-signature.ts';
 import { validateCronAuthorization } from '../src/lib/cron-auth.ts';
-import { isAllowedListingImagePath, resolveStorageImageUrl } from '../src/lib/storage-url.ts';
+import {
+  isAllowedListingImagePath,
+  resolveStorageImageUrl,
+} from '../src/lib/storage-url.ts';
 
 test('formatPrice formats null and undefined gracefully', () => {
   assert.strictEqual(formatPrice(null, 'GHS', false), 'Contact for Price');
@@ -96,7 +100,10 @@ test('resolveStorageImageUrl normalizes full URLs, relative storage paths, and e
     resolveStorageImageUrl('https://images.unsplash.com/photo-1.jpg'),
     'https://images.unsplash.com/photo-1.jpg'
   );
-  assert.strictEqual(resolveStorageImageUrl('/local/banner.png'), '/local/banner.png');
+  assert.strictEqual(
+    resolveStorageImageUrl('/local/banner.png'),
+    '/local/banner.png'
+  );
   assert.strictEqual(
     resolveStorageImageUrl('user-123/item.jpg', 'https://demo.supabase.co/'),
     'https://demo.supabase.co/storage/v1/object/public/product-images/user-123/item.jpg'
@@ -108,17 +115,28 @@ test('resolveStorageImageUrl normalizes full URLs, relative storage paths, and e
   assert.strictEqual(resolveStorageImageUrl('user-123/item.jpg', ''), null);
 });
 
-
 test('isAllowedListingImagePath only accepts our storage, relative paths, and seed CDN', () => {
   const base = 'https://abc.supabase.co';
   assert.ok(isAllowedListingImagePath('user-id/123-abc.jpg', base));
   assert.ok(
-    isAllowedListingImagePath(`${base}/storage/v1/object/public/product-images/u/1.jpg`, base)
+    isAllowedListingImagePath(
+      `${base}/storage/v1/object/public/product-images/u/1.jpg`,
+      base
+    )
   );
-  assert.ok(isAllowedListingImagePath('https://images.unsplash.com/photo-1?w=800', base));
+  assert.ok(
+    isAllowedListingImagePath('https://images.unsplash.com/photo-1?w=800', base)
+  );
 
-  assert.ok(!isAllowedListingImagePath('https://evil.example.com/tracker.png', base));
-  assert.ok(!isAllowedListingImagePath('https://other.supabase.co/storage/v1/object/public/x.jpg', base));
+  assert.ok(
+    !isAllowedListingImagePath('https://evil.example.com/tracker.png', base)
+  );
+  assert.ok(
+    !isAllowedListingImagePath(
+      'https://other.supabase.co/storage/v1/object/public/x.jpg',
+      base
+    )
+  );
   assert.ok(!isAllowedListingImagePath(`${base}/rest/v1/profiles`, base));
   assert.ok(!isAllowedListingImagePath('javascript:alert(1)', base));
   assert.ok(!isAllowedListingImagePath('../../etc/passwd', base));
@@ -128,7 +146,96 @@ test('isAllowedListingImagePath only accepts our storage, relative paths, and se
 
 test('isNoRowsError treats only PostgREST PGRST116 as a normal not-found', () => {
   assert.equal(isNoRowsError({ code: 'PGRST116', message: 'no rows' }), true);
-  assert.equal(isNoRowsError({ code: '57014', message: 'statement timeout' }), false);
+  assert.equal(
+    isNoRowsError({ code: '57014', message: 'statement timeout' }),
+    false
+  );
   assert.equal(isNoRowsError(new Error('fetch failed')), false);
   assert.equal(isNoRowsError(null), false);
+});
+
+test('detectImageType trusts file bytes, not the claimed type', () => {
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00]);
+  const png = new Uint8Array([
+    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00,
+  ]);
+  const webp = new Uint8Array(
+    [...'RIFF']
+      .map((c) => c.charCodeAt(0))
+      .concat(
+        [0, 0, 0, 0],
+        [...'WEBP'].map((c) => c.charCodeAt(0))
+      )
+  );
+  const html = new TextEncoder().encode('<html><script>alert(1)</script>');
+  const svg = new TextEncoder().encode(
+    '<svg xmlns="http://www.w3.org/2000/svg">'
+  );
+
+  assert.equal(detectImageType(jpeg), 'image/jpeg');
+  assert.equal(detectImageType(png), 'image/png');
+  assert.equal(detectImageType(new Uint8Array(webp)), 'image/webp');
+  assert.equal(detectImageType(html), null);
+  assert.equal(detectImageType(svg), null);
+  assert.equal(detectImageType(new Uint8Array([0xff, 0xd8])), null); // truncated
+  // RIFF container that is not WebP (e.g. a WAV file)
+  assert.equal(
+    detectImageType(new TextEncoder().encode('RIFF\0\0\0\0WAVE')),
+    null
+  );
+});
+
+test('validateCronAuthorization rejects near-miss and length-mismatched secrets', () => {
+  const base = { cronSecret: 'super-secret-value', isProduction: true };
+  assert.equal(
+    validateCronAuthorization({
+      ...base,
+      authHeader: 'Bearer super-secret-value',
+    }).allowed,
+    true
+  );
+  assert.equal(
+    validateCronAuthorization({
+      ...base,
+      authHeader: 'Bearer super-secret-valuX',
+    }).allowed,
+    false
+  );
+  assert.equal(
+    validateCronAuthorization({
+      ...base,
+      authHeader: 'Bearer super-secret-value-extra',
+    }).allowed,
+    false
+  );
+  assert.equal(
+    validateCronAuthorization({ ...base, authHeader: 'Bearer super' }).allowed,
+    false
+  );
+  assert.equal(
+    validateCronAuthorization({ ...base, authHeader: '' }).allowed,
+    false
+  );
+});
+
+test('toUserFacingError hides raw database messages', () => {
+  const original = console.error;
+  console.error = () => {};
+  try {
+    const leaky = {
+      code: 'XX000',
+      message: 'relation "public.seller_profiles" column "secret" ...',
+    };
+    assert.equal(
+      toUserFacingError('t', leaky, 'Failed to save.'),
+      'Failed to save.'
+    );
+    assert.match(
+      toUserFacingError('t', { code: '23505' }, 'x'),
+      /already taken/
+    );
+    assert.match(toUserFacingError('t', { code: '42501' }, 'x'), /permission/);
+  } finally {
+    console.error = original;
+  }
 });

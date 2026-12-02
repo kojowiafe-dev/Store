@@ -1,7 +1,7 @@
 import { createServerDbClient } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/constants';
 import type { Database } from '@/types/database.types';
-import { logRepositoryError } from '@/lib/repository-errors';
+import { logRepositoryError } from '@/lib/db-errors';
 
 export type CategoryRow = Database['public']['Tables']['categories']['Row'];
 

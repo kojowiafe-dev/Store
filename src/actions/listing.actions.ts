@@ -13,6 +13,7 @@ import { isAllowedListingImagePath } from '@/lib/storage-url';
 import { RATE_LIMITS, consumeRateLimit, getClientIp } from '@/lib/rate-limit';
 import { CreateListingSchema, type CreateListingInput } from '@/schemas/listing.schema';
 import type { ActionResult } from '@/types/api.types';
+import { toUserFacingError } from '@/lib/db-errors';
 
 interface CategoryTiming {
   default_expiry_hours: number | null;
@@ -217,6 +218,19 @@ export async function createListing(
     const photoCheck = validateListingPhotoPaths(input.photos);
     if (!photoCheck.ok) return { success: false, error: photoCheck.error };
 
+    // Checked last, after every cheap validation, so typos don't burn quota.
+    const allowed = await consumeRateLimit(
+      'listing-create',
+      user.id,
+      RATE_LIMITS.listingCreatePerUser
+    );
+    if (!allowed) {
+      return {
+        success: false,
+        error: 'You can create up to 10 listings per day. Please try again tomorrow.',
+      };
+    }
+
     const { data: category } = await db
       .from('categories')
       .select('default_expiry_hours, default_confirm_lead_hours')
@@ -245,7 +259,10 @@ export async function createListing(
       .single();
 
     if (insertError || !listing) {
-      return { success: false, error: insertError?.message ?? 'Failed to create listing.' };
+      return {
+        success: false,
+        error: toUserFacingError('createListing', insertError, 'Failed to create listing.'),
+      };
     }
 
     if (input.photos && input.photos.length > 0) {
@@ -313,7 +330,10 @@ export async function updateListing(
       .eq('id', listingId);
 
     if (updateError) {
-      return { success: false, error: updateError.message };
+      return {
+        success: false,
+        error: toUserFacingError('updateListing', updateError, 'Failed to update listing.'),
+      };
     }
 
     // Sync photos if provided
@@ -368,7 +388,14 @@ export async function confirmAvailability(
       .eq('id', listingId);
 
     if (updateError) {
-      return { success: false, error: updateError.message };
+      return {
+        success: false,
+        error: toUserFacingError(
+          'confirmAvailability',
+          updateError,
+          'Failed to confirm availability.'
+        ),
+      };
     }
 
     await supabase.from('listing_events').insert({
@@ -424,7 +451,9 @@ export async function resumeListing(listingId: string): Promise<ActionResult<{ s
       .update(updatePayload)
       .eq('id', listingId);
 
-    if (updateError) return { success: false, error: updateError.message };
+    if (updateError) {
+      return { success: false, error: toUserFacingError('resumeListing', updateError, 'Failed to resume listing.') };
+    }
 
     await supabase.from('listing_events').insert({
       listing_id: listingId,
@@ -460,7 +489,9 @@ export async function deleteListing(
       })
       .eq('id', listingId);
 
-    if (updateError) return { success: false, error: updateError.message };
+    if (updateError) {
+      return { success: false, error: toUserFacingError('deleteListing', updateError, 'Failed to delete listing.') };
+    }
 
     await supabase.from('listing_events').insert({
       listing_id: listingId,
@@ -496,7 +527,9 @@ async function updateListingLifecycle(
       })
       .eq('id', listingId);
 
-    if (updateError) return { success: false, error: updateError.message };
+    if (updateError) {
+      return { success: false, error: toUserFacingError(`listing:${eventType}`, updateError, 'Lifecycle update failed.') };
+    }
 
     await supabase.from('listing_events').insert({
       listing_id: listingId,

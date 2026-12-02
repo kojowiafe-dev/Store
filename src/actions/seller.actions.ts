@@ -18,6 +18,11 @@ import { RATE_LIMITS, RATE_LIMIT_MESSAGE, consumeRateLimit } from '@/lib/rate-li
 import { getSiteUrl } from '@/lib/site-url';
 import type { ActionResult } from '@/types/api.types';
 import type { Database, StoreOperatingStatus } from '@/types/database.types';
+import { toUserFacingError } from '@/lib/db-errors';
+
+// Admin-deleted storefronts are frozen until restored or purged.
+const STOREFRONT_REMOVED_MESSAGE =
+  'This storefront has been removed by an administrator and can no longer be edited.';
 
 export async function createSellerProfile(
   rawInput: CreateSellerProfileInput
@@ -110,7 +115,11 @@ export async function createSellerProfile(
     if (insertError || !seller) {
       return {
         success: false,
-        error: insertError?.message ?? 'Failed to initialize storefront profile.',
+        error: toUserFacingError(
+          'createSellerProfile',
+          insertError,
+          'Failed to initialize storefront profile.'
+        ),
       };
     }
 
@@ -164,12 +173,15 @@ export async function updateSellerProfile(
 
     const { data: seller, error: sellerError } = await db
       .from('seller_profiles')
-      .select('id, store_name, storefront_slug, hall_id')
+      .select('id, store_name, storefront_slug, hall_id, deleted_at')
       .eq('user_id', user.id)
       .single();
 
     if (sellerError || !seller) {
       return { success: false, error: 'Seller profile not found.' };
+    }
+    if (seller.deleted_at) {
+      return { success: false, error: STOREFRONT_REMOVED_MESSAGE };
     }
 
     const nextSlug = input.storefront_slug ?? seller.storefront_slug;
@@ -255,7 +267,10 @@ export async function updateSellerProfile(
             fieldErrors: { store_name: ['Store name already exists in this hall.'] },
           };
         }
-        return { success: false, error: msg };
+        return {
+          success: false,
+          error: toUserFacingError('updateSellerProfile', updateSellerError, 'Failed to save storefront.'),
+        };
       }
     }
 
@@ -283,7 +298,10 @@ export async function updateSellerProfile(
         .eq('id', user.id);
 
       if (updateProfileError) {
-        return { success: false, error: updateProfileError.message };
+        return {
+          success: false,
+          error: toUserFacingError('updateSellerProfile', updateProfileError, 'Failed to save profile.'),
+        };
       }
     }
 
@@ -397,12 +415,15 @@ export async function updateStoreOperatingStatus(
     const db = await createServerDbClient();
     const { data: seller, error: sellerError } = await db
       .from('seller_profiles')
-      .select('id, storefront_slug')
+      .select('id, storefront_slug, deleted_at')
       .eq('user_id', user.id)
       .single();
 
     if (sellerError || !seller) {
       return { success: false, error: 'Seller profile not found.' };
+    }
+    if (seller.deleted_at) {
+      return { success: false, error: STOREFRONT_REMOVED_MESSAGE };
     }
 
     const updatePayload: {
@@ -428,7 +449,14 @@ export async function updateStoreOperatingStatus(
       .eq('id', seller.id);
 
     if (updateError) {
-      return { success: false, error: updateError.message };
+      return {
+        success: false,
+        error: toUserFacingError(
+          'updateStoreOperatingStatus',
+          updateError,
+          'Failed to update store status.'
+        ),
+      };
     }
 
     revalidatePath('/');

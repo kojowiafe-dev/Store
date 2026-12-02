@@ -1,7 +1,7 @@
 import { createServerDbClient } from '@/lib/supabase/server';
 import { isFeaturedActive, isSupabaseConfigured, PILOT_HALL } from '@/lib/constants';
 import { resolveStorageImageUrl } from '@/lib/storage-url';
-import { logRepositoryError } from '@/lib/repository-errors';
+import { logRepositoryError } from '@/lib/db-errors';
 import type { Database, StoreOperatingStatus } from '@/types/database.types';
 
 export type SellerProfileRow = Database['public']['Tables']['seller_profiles']['Row'];

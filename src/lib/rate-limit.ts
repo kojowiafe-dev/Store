@@ -24,6 +24,9 @@ export const RATE_LIMITS = {
   reportPerListingPerIp: { limit: 2, windowSeconds: 24 * 60 * 60 },
   ugVerificationPerUser: { limit: 3, windowSeconds: 60 * 60 },
   contactTapPerListingPerIp: { limit: 3, windowSeconds: 60 * 60 },
+  // Counted per upload request (a request may carry up to 3 listing photos).
+  imageUploadPerUser: { limit: 40, windowSeconds: 60 * 60 },
+  listingCreatePerUser: { limit: 10, windowSeconds: 24 * 60 * 60 },
 } as const satisfies Record<string, RateLimitRule>;
 
 export const RATE_LIMIT_MESSAGE =

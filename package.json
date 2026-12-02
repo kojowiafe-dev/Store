@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "type-check": "tsc --noEmit",
+    "test:db": "bash supabase/tests/privilege-guards/run.sh",
     "test": "node --experimental-strip-types --test tests/utils.test.ts tests/whatsapp.test.ts tests/schemas.test.ts tests/admin.test.ts tests/rate-limit.test.ts",
     "db:types": "supabase gen types typescript --local > src/types/database.types.ts"
   },

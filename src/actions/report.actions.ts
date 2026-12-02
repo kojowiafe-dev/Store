@@ -5,6 +5,7 @@ import { isSupabaseConfigured } from '@/lib/constants';
 import { RATE_LIMITS, consumeRateLimits, getClientIp } from '@/lib/rate-limit';
 import { SubmitReportSchema, type SubmitReportInput } from '@/schemas/report.schema';
 import type { ActionResult } from '@/types/api.types';
+import { toUserFacingError } from '@/lib/db-errors';
 
 export async function submitReport(
   rawInput: SubmitReportInput
@@ -64,7 +65,7 @@ export async function submitReport(
     if (error || !report) {
       return {
         success: false,
-        error: error?.message ?? 'Failed to submit report.',
+        error: toUserFacingError('submitReport', error, 'Failed to submit report.'),
       };
     }
 

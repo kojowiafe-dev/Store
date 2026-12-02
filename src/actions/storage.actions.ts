@@ -8,9 +8,52 @@ import {
   getErrorMessage,
   isSupabaseConfigured,
 } from '@/lib/constants';
+import { IMAGE_EXTENSIONS, detectImageType } from '@/lib/image-signature';
+import { RATE_LIMITS, RATE_LIMIT_MESSAGE, consumeRateLimit } from '@/lib/rate-limit';
 import type { ActionResult } from '@/types/api.types';
 
-const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+type DbClient = Awaited<ReturnType<typeof createServerDbClient>>;
+
+/**
+ * Validate one image and store it under the owner's folder. Both upload
+ * actions share this, so the rules live in exactly one place.
+ *
+ * - Size is checked before reading the body into memory.
+ * - The type comes from the file's bytes, never from `file.type` or its name.
+ * - The object name is a random UUID: unguessable and collision-free.
+ */
+async function storeValidatedImage(
+  db: DbClient,
+  userId: string,
+  file: File,
+  prefix: string
+): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+  if (file.size > MAX_PHOTO_SIZE_BYTES) {
+    return { ok: false, error: `"${file.name}" exceeds the 2 MB size limit.` };
+  }
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const contentType = detectImageType(bytes);
+  if (!contentType) {
+    return {
+      ok: false,
+      error: `"${file.name}" is not a supported image. Use JPG, PNG, or WebP.`,
+    };
+  }
+
+  const filePath = `${userId}/${prefix}${crypto.randomUUID()}.${IMAGE_EXTENSIONS[contentType]}`;
+  const { error: uploadError } = await db.storage
+    .from(STORAGE_BUCKET_PRODUCT_IMAGES)
+    .upload(filePath, bytes, { contentType, cacheControl: '3600', upsert: false });
+
+  if (uploadError) {
+    console.error('[storage] upload failed:', uploadError);
+    return { ok: false, error: `Failed to upload "${file.name}". Please try again.` };
+  }
+
+  const { data } = db.storage.from(STORAGE_BUCKET_PRODUCT_IMAGES).getPublicUrl(filePath);
+  return { ok: true, url: data.publicUrl };
+}
 
 export async function uploadListingPhotos(
   formData: FormData
@@ -44,50 +87,17 @@ export async function uploadListingPhotos(
       };
     }
 
+    const allowed = await consumeRateLimit('image-upload', user.id, RATE_LIMITS.imageUploadPerUser);
+    if (!allowed) return { success: false, error: RATE_LIMIT_MESSAGE };
+
     // The bucket itself is provisioned by the phase 5 storage migration.
     const db = await createServerDbClient();
-
     const urls: string[] = [];
 
     for (const file of files) {
-      if (!ALLOWED_MIME_TYPES.has(file.type)) {
-        return {
-          success: false,
-          error: `"${file.name}" is not a supported image type. Use JPG, PNG, or WebP.`,
-        };
-      }
-
-      if (file.size > MAX_PHOTO_SIZE_BYTES) {
-        return {
-          success: false,
-          error: `"${file.name}" exceeds the 2 MB size limit.`,
-        };
-      }
-
-      const ext = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-      const filePath = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-      const arrayBuffer = await file.arrayBuffer();
-
-      const { error: uploadError } = await db.storage
-        .from(STORAGE_BUCKET_PRODUCT_IMAGES)
-        .upload(filePath, Buffer.from(arrayBuffer), {
-          contentType: file.type,
-          cacheControl: '3600',
-          upsert: false,
-        });
-
-      if (uploadError) {
-        return {
-          success: false,
-          error: `Failed to upload "${file.name}": ${uploadError.message}`,
-        };
-      }
-
-      const { data: publicUrlData } = db.storage
-        .from(STORAGE_BUCKET_PRODUCT_IMAGES)
-        .getPublicUrl(filePath);
-
-      urls.push(publicUrlData.publicUrl);
+      const stored = await storeValidatedImage(db, user.id, file, '');
+      if (!stored.ok) return { success: false, error: stored.error };
+      urls.push(stored.url);
     }
 
     return { success: true, data: { urls } };
@@ -128,45 +138,14 @@ export async function uploadSellerImage(
       return { success: false, error: 'Choose an image file to upload.' };
     }
 
-    if (!ALLOWED_MIME_TYPES.has(fileEntry.type)) {
-      return {
-        success: false,
-        error: 'Unsupported image format. Please use JPG, PNG, or WebP.',
-      };
-    }
-
-    if (fileEntry.size > MAX_PHOTO_SIZE_BYTES) {
-      return {
-        success: false,
-        error: 'Image exceeds the 2 MB size limit.',
-      };
-    }
+    const allowed = await consumeRateLimit('image-upload', user.id, RATE_LIMITS.imageUploadPerUser);
+    if (!allowed) return { success: false, error: RATE_LIMIT_MESSAGE };
 
     const db = await createServerDbClient();
-    const ext = fileEntry.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-    const filePath = `${user.id}/${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${ext}`;
-    const arrayBuffer = await fileEntry.arrayBuffer();
+    const stored = await storeValidatedImage(db, user.id, fileEntry, `${kind}-`);
+    if (!stored.ok) return { success: false, error: stored.error };
 
-    const { error: uploadError } = await db.storage
-      .from(STORAGE_BUCKET_PRODUCT_IMAGES)
-      .upload(filePath, Buffer.from(arrayBuffer), {
-        contentType: fileEntry.type,
-        cacheControl: '3600',
-        upsert: false,
-      });
-
-    if (uploadError) {
-      return {
-        success: false,
-        error: `Failed to upload image: ${uploadError.message}`,
-      };
-    }
-
-    const { data: publicUrlData } = db.storage
-      .from(STORAGE_BUCKET_PRODUCT_IMAGES)
-      .getPublicUrl(filePath);
-
-    return { success: true, data: { url: publicUrlData.publicUrl } };
+    return { success: true, data: { url: stored.url } };
   } catch (err: unknown) {
     return {
       success: false,

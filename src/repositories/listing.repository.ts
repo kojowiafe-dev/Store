@@ -6,7 +6,7 @@ import {
   PILOT_HALL,
 } from '@/lib/constants';
 import { resolveStorageImageUrl } from '@/lib/storage-url';
-import { logRepositoryError } from '@/lib/repository-errors';
+import { logRepositoryError } from '@/lib/db-errors';
 import { sanitizeSearchTerm } from '@/lib/utils';
 import type {
   PublicListingCardDTO,

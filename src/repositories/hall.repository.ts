@@ -1,6 +1,6 @@
 import { createServerDbClient } from '@/lib/supabase/server';
 import { PILOT_HALL, isSupabaseConfigured } from '@/lib/constants';
-import { logRepositoryError } from '@/lib/repository-errors';
+import { logRepositoryError } from '@/lib/db-errors';
 
 export interface PublicHallOption {
   id: string;
