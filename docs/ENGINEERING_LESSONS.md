@@ -91,7 +91,7 @@ The policy let sellers change all of them. Free advertising and fake badges,
 one HTTP request away.
 
 **The fix: a guard trigger.** See
-`supabase/migrations/20261202000003_phase10_privileged_column_guards.sql`.
+`supabase/migrations/20261202151241_phase10_privileged_column_guards.sql`.
 A `BEFORE UPDATE` trigger sees both the old row (`OLD`) and the proposed new
 row (`NEW`), so it can say exactly which columns are off-limits:
 
@@ -320,7 +320,7 @@ email) can do something in a time window. It's your defense against password
 guessing, spam and accidental cost explosions.
 
 **The algorithm used here: fixed window**
-(`supabase/migrations/20261202000001_phase8_rate_limits.sql`). Each key gets
+(`supabase/migrations/20261202151030_phase8_rate_limits.sql`). Each key gets
 a counter and the time its window started:
 
 ```
@@ -655,6 +655,39 @@ one request: compare it with `git log -1`.
   (cookies) or the query string (reset tokens).
 - **Reporting must never cause a second failure.** Every alert path catches
   its own errors and times out.
+
+
+## 19. Migration history is a ledger: keep one source of truth
+
+**Concept.** Supabase decides which migrations still need running by comparing
+**version numbers** (the timestamp prefix of each file) with the rows in
+`supabase_migrations.schema_migrations` on the database. It doesn't look at
+names or at what the SQL does. The history table is a ledger of what ran, and
+it's only useful if every change goes through it.
+
+**What happened.** Production had every table, trigger and index. But the
+early migrations had been pasted into the SQL editor (so nothing was
+recorded), and phases 5–10 had been applied through the dashboard/MCP (so
+they were recorded under new timestamps such as `20261202151241`, not
+`20261202000003`). `supabase migration list --remote` showed **no** matching
+versions. The next `supabase db push` would have tried to rerun everything,
+and failed on statements that aren't idempotent, like `CREATE TRIGGER`.
+
+**How we fixed it (2026-12-03):**
+
+1. **Verify before you record.** Read-only queries checked that each early
+   migration's objects really exist on production. Marking a migration as
+   applied when it never ran would hide missing schema forever.
+2. Renamed the local phase 5–10 files to the versions production recorded.
+3. Ran `supabase migration repair --status applied <versions>` for the early
+   files. This writes only to the history table, never to your schema or data.
+4. Confirmed `migration list --remote` matches row for row, and
+   `db push --remote --dry-run` reports "Remote database is up to date".
+
+**Rule:** change production only with `supabase db push --remote`, and run
+`--dry-run` first. The same idea applies to Terraform state and to Git
+itself: when tools disagree about what happened, the tool that keeps the
+ledger loses track and fixing it becomes manual.
 
 ---
 

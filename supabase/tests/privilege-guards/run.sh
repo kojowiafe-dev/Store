@@ -10,7 +10,7 @@
 # Usage: supabase/tests/privilege-guards/run.sh   (needs Docker)
 set -euo pipefail
 cd "$(dirname "$0")"
-MIGRATION=../../migrations/20261202000003_phase10_privileged_column_guards.sql
+MIGRATION=../../migrations/20261202151241_phase10_privileged_column_guards.sql
 NAME=campus-store-guard-test
 
 docker run -d --rm --name "$NAME" -e POSTGRES_PASSWORD=x \

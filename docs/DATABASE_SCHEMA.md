@@ -1003,14 +1003,15 @@ ON CONFLICT (slug) DO NOTHING;
 4. RLS policies and table creations are atomic within the migration files.
 5. All TypeScript definitions are regenerated with `supabase gen types typescript --local > src/types/database.types.ts`.
 6. A migration that adds a column only admins or the system may change must also add it to the matching guard trigger (`guard_seller_profile_privileged_columns` / `guard_listing_privileged_columns`), then `npm run test:db` must pass.
+7. Apply migrations to production **only** with `supabase db push --remote` (preview first with `--dry-run`). Pasting a file into the SQL editor or applying it through the dashboard/MCP records it under a *new* timestamp, so local and remote history drift apart. Check with `supabase migration list --remote`: every row should show the same version on both sides. (Phases 5–10 were renamed on 2026-12-03 to the versions production had recorded, and phases 1–5a were marked applied with `supabase migration repair`.)
 
 ### 11.1 December 2026 migrations
 
 | Migration | What it does |
 |---|---|
-| `20261202000001_phase8_rate_limits.sql` | `rate_limit_hits` table + atomic `consume_rate_limit()` fixed-window counter (service role only) |
-| `20261202000002_phase9_query_performance.sql` | `pg_trgm` GIN indexes for `ILIKE` search; feed index `(is_featured DESC, created_at DESC)`; drops 3 indexes duplicating `UNIQUE` constraints |
-| `20261202000003_phase10_privileged_column_guards.sql` | Guard triggers on privileged columns of `seller_profiles` and `listings`; admin flags blocked on `profiles` INSERT; drops `reports_submit`; public reads exclude admin-deleted stores; column-level `anon` grants on `profiles` |
+| `20261202151030_phase8_rate_limits.sql` | `rate_limit_hits` table + atomic `consume_rate_limit()` fixed-window counter (service role only) |
+| `20261202151137_phase9_query_performance.sql` | `pg_trgm` GIN indexes for `ILIKE` search; feed index `(is_featured DESC, created_at DESC)`; drops 3 indexes duplicating `UNIQUE` constraints |
+| `20261202151241_phase10_privileged_column_guards.sql` | Guard triggers on privileged columns of `seller_profiles` and `listings`; admin flags blocked on `profiles` INSERT; drops `reports_submit`; public reads exclude admin-deleted stores; column-level `anon` grants on `profiles` |
 
 Phases 9 and 10 build indexes and triggers without `CONCURRENTLY`, so writes to `listings` pause briefly while they apply. That's fine at pilot size; for large tables, build indexes `CONCURRENTLY` in a separate migration.
 
