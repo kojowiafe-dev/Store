@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { isSupabaseConfigured } from '@/lib/constants';
 import { getCurrentViewer } from '@/lib/viewer';
@@ -20,6 +21,9 @@ export function isLiveAdminBackend(): boolean {
 
 export async function getAdminShellSummary(): Promise<AdminShellSummary> {
   const viewer = await getCurrentViewer();
+  if (!viewer.isAdmin) {
+    redirect('/admin/login?error=not_admin');
+  }
   const isLiveBackend = isLiveAdminBackend();
 
   if (!isLiveBackend) {

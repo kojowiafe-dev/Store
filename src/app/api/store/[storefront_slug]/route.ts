@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getErrorMessage } from '@/lib/constants';
 import { getStorefrontBySlug } from '@/repositories/seller.repository';
 import { getListingsByStorefrontSlug } from '@/repositories/listing.repository';
 
@@ -22,8 +21,9 @@ export async function GET(
       listings,
     });
   } catch (error: unknown) {
+    console.error('[api/store] failed:', error);
     return NextResponse.json(
-      { error: getErrorMessage(error, 'Failed to retrieve storefront.') },
+      { error: 'Failed to retrieve storefront.' },
       { status: 500 }
     );
   }

@@ -138,7 +138,11 @@ export const ChangePasswordSchema = z
     newPassword: z
       .string()
       .min(8, 'New password must be at least 8 characters long.')
-      .max(72, 'Password cannot exceed 72 characters.'),
+      .max(72, 'Password cannot exceed 72 characters.')
+      .regex(/[a-z]/, 'Password must include at least one lowercase letter.')
+      .regex(/[A-Z]/, 'Password must include at least one uppercase letter.')
+      .regex(/\d/, 'Password must include at least one number.')
+      .regex(/[^A-Za-z0-9]/, 'Password must include at least one symbol (e.g. !, @, #, $).'),
     confirmPassword: z.string(),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {

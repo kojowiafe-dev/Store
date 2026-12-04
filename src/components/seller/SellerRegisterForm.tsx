@@ -16,10 +16,12 @@ import {
 } from 'lucide-react';
 import { registerSellerAccount } from '@/actions/auth.actions';
 import { getErrorMessage, isUgStudentEmail, PILOT_HALL } from '@/lib/constants';
+import { validateStrongPassword } from '@/lib/password-policy';
 import {
   AuthSplitShell,
   LiveStorefrontPreviewCard,
 } from '@/components/auth/AuthSplitShell';
+import { PasswordRules } from '@/components/auth/PasswordRules';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { useToast } from '@/components/ui/Toast';
 import type { PublicHallOption } from '@/repositories/hall.repository';
@@ -79,8 +81,9 @@ export function SellerRegisterForm({ halls }: SellerRegisterFormProps) {
     setErrorMessage(null);
     setLoading(true);
 
-    if (password.length < 8) {
-      failWith('Password must be at least 8 characters long.');
+    const pwCheck = validateStrongPassword(password);
+    if (!pwCheck.valid) {
+      failWith(pwCheck.error);
       return;
     }
 
@@ -390,11 +393,13 @@ export function SellerRegisterForm({ halls }: SellerRegisterFormProps) {
                 value={password}
                 onChange={setPassword}
                 minLength={8}
-                placeholder="Min 8 characters"
+                placeholder="Strong password (8+ chars)"
                 autoComplete="new-password"
               />
             </div>
           </div>
+
+          <PasswordRules password={password} />
 
           {/* Store Bio */}
           <div>

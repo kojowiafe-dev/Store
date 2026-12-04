@@ -145,26 +145,55 @@ test('Seller image URLs must point at hosts next/image is configured for', () =>
   );
 });
 
-test('ChangePasswordSchema validates minimum length and matching confirmation', () => {
+test('ChangePasswordSchema validates strong password rules and matching confirmation', () => {
   assert.ok(
     ChangePasswordSchema.safeParse({
-      newPassword: 'StrongPassword1',
-      confirmPassword: 'StrongPassword1',
+      newPassword: 'StrongPassword1!',
+      confirmPassword: 'StrongPassword1!',
     }).success
   );
 
+  // Too short
   assert.strictEqual(
     ChangePasswordSchema.safeParse({
-      newPassword: 'short',
-      confirmPassword: 'short',
+      newPassword: 'Ab1!',
+      confirmPassword: 'Ab1!',
     }).success,
     false
   );
 
+  // Missing symbol
   assert.strictEqual(
     ChangePasswordSchema.safeParse({
       newPassword: 'StrongPassword1',
-      confirmPassword: 'DifferentPassword1',
+      confirmPassword: 'StrongPassword1',
+    }).success,
+    false
+  );
+
+  // Missing uppercase
+  assert.strictEqual(
+    ChangePasswordSchema.safeParse({
+      newPassword: 'strongpassword1!',
+      confirmPassword: 'strongpassword1!',
+    }).success,
+    false
+  );
+
+  // Missing number
+  assert.strictEqual(
+    ChangePasswordSchema.safeParse({
+      newPassword: 'StrongPassword!',
+      confirmPassword: 'StrongPassword!',
+    }).success,
+    false
+  );
+
+  // Mismatch
+  assert.strictEqual(
+    ChangePasswordSchema.safeParse({
+      newPassword: 'StrongPassword1!',
+      confirmPassword: 'DifferentPassword1!',
     }).success,
     false
   );

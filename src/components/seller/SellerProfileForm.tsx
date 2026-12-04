@@ -24,6 +24,7 @@ import {
   User,
 } from 'lucide-react';
 import { changeSellerPassword, updateSellerProfile } from '@/actions/seller.actions';
+import { PasswordRules } from '@/components/auth/PasswordRules';
 import { uploadSellerImage } from '@/actions/storage.actions';
 import {
   PILOT_HALL,
@@ -696,6 +697,8 @@ export function SellerProfileForm({
                 />
               </div>
             </div>
+
+            <PasswordRules password={newPassword} confirm={confirmPassword} />
 
             <div className="flex items-center justify-between gap-3 pt-2 border-t border-line">
               <span className="inline-flex items-center gap-1.5 text-[11px] text-ink-subtle">

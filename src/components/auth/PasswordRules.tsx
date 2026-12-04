@@ -1,27 +1,37 @@
 import React from 'react';
 import { Check } from 'lucide-react';
+import { getPasswordChecks } from '@/lib/password-policy';
 
 interface PasswordRulesProps {
   password: string;
-  confirm: string;
+  /** Omit on single-field signup forms; pass confirm value on reset/change forms. */
+  confirm?: string;
 }
 
 /**
- * Live checklist under a "new password" form. It only shows what the form
- * already enforces on submit (8+ characters, both fields match), so users
- * see the rules before they hit an error rather than after.
+ * Live checklist under a password creation/reset form. Reflects the exact
+ * rules enforced on submit (8+ chars, lowercase, uppercase, number, symbol,
+ * and optional confirmation match).
  */
 export function PasswordRules({ password, confirm }: PasswordRulesProps) {
-  const rules = [
-    { label: 'At least 8 characters', met: password.length >= 8 },
-    { label: 'Both passwords match', met: confirm.length > 0 && password === confirm },
-  ];
+  const baseRules = getPasswordChecks(password);
+  const rules =
+    confirm !== undefined
+      ? [
+          ...baseRules,
+          {
+            id: 'match',
+            label: 'Passwords match',
+            met: confirm.length > 0 && password === confirm,
+          },
+        ]
+      : baseRules;
 
   return (
-    <ul className="flex flex-wrap gap-2" aria-live="polite">
+    <ul className="flex flex-wrap gap-1.5" aria-live="polite">
       {rules.map((rule) => (
         <li
-          key={rule.label}
+          key={rule.id}
           className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-all duration-200 ${
             rule.met
               ? 'bg-emerald-500/10 border-emerald-500/25 text-accent'

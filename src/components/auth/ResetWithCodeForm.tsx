@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { AlertCircle, ArrowRight, KeyRound, Mail, RefreshCw } from 'lucide-react';
 import { requestPasswordReset, resetPasswordWithCode } from '@/actions/auth.actions';
 import { getErrorMessage } from '@/lib/constants';
+import { validateStrongPassword } from '@/lib/password-policy';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { useToast } from '@/components/ui/Toast';
 import { PasswordRules } from '@/components/auth/PasswordRules';
@@ -73,8 +74,9 @@ export function ResetWithCodeForm({
     e.preventDefault();
     setErrorMessage(null);
 
-    if (newPassword.length < 8) {
-      setErrorMessage('New password must be at least 8 characters long.');
+    const pwCheck = validateStrongPassword(newPassword);
+    if (!pwCheck.valid) {
+      setErrorMessage(pwCheck.error);
       return;
     }
     if (newPassword !== confirmPassword) {

@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getErrorMessage } from '@/lib/constants';
 import { getListingBySlug } from '@/repositories/listing.repository';
 
 export async function GET(
@@ -16,8 +15,9 @@ export async function GET(
 
     return NextResponse.json(listing);
   } catch (error: unknown) {
+    console.error('[api/listings] failed:', error);
     return NextResponse.json(
-      { error: getErrorMessage(error, 'Failed to retrieve listing.') },
+      { error: 'Failed to retrieve listing.' },
       { status: 500 }
     );
   }

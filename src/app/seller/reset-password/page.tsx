@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { getErrorMessage } from '@/lib/constants';
+import { validateStrongPassword } from '@/lib/password-policy';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { useToast } from '@/components/ui/Toast';
 import { ResetWithCodeForm } from '@/components/auth/ResetWithCodeForm';
@@ -109,8 +110,9 @@ export default function ResetPasswordPage() {
     e.preventDefault();
     setErrorMessage(null);
 
-    if (newPassword.length < 8) {
-      setErrorMessage('New password must be at least 8 characters long.');
+    const pwCheck = validateStrongPassword(newPassword);
+    if (!pwCheck.valid) {
+      setErrorMessage(pwCheck.error);
       return;
     }
 

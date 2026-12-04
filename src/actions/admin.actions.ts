@@ -15,6 +15,7 @@ import { sanitizeHallSlug, STOREFRONT_TRASH_RETENTION_DAYS } from '@/lib/ad-life
 import { getErrorMessage, isSupabaseConfigured, PILOT_HALL } from '@/lib/constants';
 import { executeListingExpirySweep, type ExpirySweepResult } from '@/lib/cron-expiry';
 import { setDemoAdsEnabled } from '@/lib/platform-settings';
+import { validateStrongPassword } from '@/lib/password-policy';
 import type { ActionResult } from '@/types/api.types';
 import type { AdTargetType, AdminRole, Database } from '@/types/database.types';
 
@@ -1158,10 +1159,12 @@ export async function addAdminAccount(
           error: `An administrator with "${cleanEmail}" already exists.`,
         };
       }
-      if (!input.password || input.password.length < 8) {
+      const initialPassword = input.password ?? '';
+      const demoPwCheck = validateStrongPassword(initialPassword);
+      if (!demoPwCheck.valid) {
         return {
           success: false,
-          error: 'Set an initial password of at least 8 characters for the new admin.',
+          error: demoPwCheck.error,
         };
       }
 
@@ -1172,7 +1175,7 @@ export async function addAdminAccount(
         display_name: cleanName,
         whatsapp_number: cleanPhone,
         role,
-        password: input.password,
+        password: initialPassword,
         is_primary: false,
         created_at: new Date().toISOString(),
       });
@@ -1216,17 +1219,19 @@ export async function addAdminAccount(
       }
       userId = existingUser.id;
     } else {
-      if (!input.password || input.password.length < 8) {
+      const newUserPassword = input.password ?? '';
+      const adminPwCheck = validateStrongPassword(newUserPassword);
+      if (!adminPwCheck.valid) {
         return {
           success: false,
-          error: 'New accounts require an initial password of at least 8 characters.',
+          error: adminPwCheck.error,
         };
       }
 
       const { data: created, error: createError } =
         await adminClient.auth.admin.createUser({
           email: cleanEmail,
-          password: input.password,
+          password: newUserPassword,
           email_confirm: true,
           user_metadata: { display_name: cleanName },
         });

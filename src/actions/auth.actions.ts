@@ -18,6 +18,7 @@ import {
   getClientIp,
 } from '@/lib/rate-limit';
 import { getSiteUrl } from '@/lib/site-url';
+import { validateStrongPassword } from '@/lib/password-policy';
 import type { ActionResult } from '@/types/api.types';
 import type { Database, StoreOperatingStatus } from '@/types/database.types';
 
@@ -504,10 +505,11 @@ export async function registerSellerAccount(
       return { success: false, error: 'Please enter a valid email address.' };
     }
 
-    if (password.length < 8) {
+    const pwCheck = validateStrongPassword(password);
+    if (!pwCheck.valid) {
       return {
         success: false,
-        error: 'Password must be at least 8 characters long.',
+        error: pwCheck.error,
       };
     }
 
@@ -927,8 +929,9 @@ export async function resetPasswordWithCode(input: {
     if (!/^\d{6,10}$/.test(code)) {
       return { success: false, error: 'Enter the code from your email (numbers only).' };
     }
-    if (newPassword.length < 8) {
-      return { success: false, error: 'New password must be at least 8 characters long.' };
+    const resetPwCheck = validateStrongPassword(newPassword);
+    if (!resetPwCheck.valid) {
+      return { success: false, error: resetPwCheck.error };
     }
 
     if (!isSupabaseConfigured()) {
