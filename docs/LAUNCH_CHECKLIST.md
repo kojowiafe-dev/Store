@@ -13,6 +13,7 @@ Legend: ✅ done · ⚠️ needs action · 👤 founder decision
 |---|---|---|
 | ✅ | All migrations applied; local and remote history match | `npx supabase migration list --remote`: same version on both sides |
 | ✅ | Phase 11 RLS-recursion fix (2026-12-04) was applied outside `db push`, so production stamped it `20261204044307`; the local file was renamed to match (same SQL) | `migration list` shows both sides equal |
+| ✅ | Same again for phase 12 and 13 (2026-12-04): applied outside `db push`, so production stamped them `20261204105415` / `20261204110436`. The SQL was compared and matches; the local files were renamed to those versions | `migration list` shows both sides equal |
 | ✅ | Nothing pending | `npx supabase db push --remote --dry-run` → "Remote database is up to date" |
 | ✅ | Privilege guard triggers live and passing | `npm run test:db` |
 | ✅ | 1 university, 5 halls, 6 categories configured | read-only query below |

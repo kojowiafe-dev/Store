@@ -9,6 +9,15 @@
 
 ## December 2026 — Pilot launch readiness
 
+- **Home "Spotlight" tile is honest (2026-12-04):** the hero tile only says
+  "Spotlight" for an active featured (paid) listing while ads are on; otherwise
+  it shows the newest listing labelled "Just listed"
+  (`HomeAsyncSections.tsx`).
+- **Seller dashboard shows product photos (2026-12-04):** each listing row has
+  a thumbnail. The dashboard now converts `listing_images.storage_path` to a
+  public URL with `resolveStorageImageUrl`, as the public repository does.
+- **Phase 12/13 migrations renamed** to the versions production stamped them
+  with (same SQL; they had been applied outside `db push`).
 - **Migration history repaired:** local migration versions now match
   production; apply changes only with `supabase db push --remote` (lesson 19
   in [ENGINEERING_LESSONS.md](./ENGINEERING_LESSONS.md)).

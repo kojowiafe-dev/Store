@@ -63,6 +63,12 @@ export async function HeroTiles({
     : listingsResult.data;
   const spotlightItem = featuredFirst[0];
   const secondaryItem = featuredFirst[1];
+  // "Spotlight" is a paid placement: only claim it for an active featured
+  // listing while ads are on. Otherwise the tile is just the newest item.
+  const isPaidSpotlight =
+    !!spotlightItem &&
+    adsEnabled &&
+    isFeaturedActive(spotlightItem.is_featured, spotlightItem.featured_until);
 
   return (
     <div className="lg:col-span-5 min-w-0 grid grid-cols-2 gap-3.5">
@@ -86,8 +92,14 @@ export async function HeroTiles({
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
           <div className="absolute top-3 left-3 z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-surface/90 backdrop-blur-md text-ink shadow-sm">
-            <Sparkles className="w-3 h-3 text-amber-600 dark:text-amber-400" />
-            <span>Spotlight</span>
+            {isPaidSpotlight ? (
+              <>
+                <Sparkles className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+                <span>Spotlight</span>
+              </>
+            ) : (
+              <span>Just listed</span>
+            )}
           </div>
           <div className="absolute bottom-3 left-3 right-3 z-10 rounded-2xl bg-surface/90 backdrop-blur-md p-3 border border-surface/60 shadow-sm">
             <p className="text-[11px] font-medium text-ink-muted truncate">

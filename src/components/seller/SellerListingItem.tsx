@@ -12,6 +12,7 @@ import {
   Archive,
   Pencil,
   Megaphone,
+  ImageOff,
 } from 'lucide-react';
 import {
   confirmAvailability,
@@ -23,6 +24,7 @@ import {
 import { formatPrice, formatRelativeDate } from '@/lib/utils';
 import { buildAdminAdWhatsAppUrl } from '@/lib/whatsapp';
 import { StatusBadge } from '@/components/ui/Badge';
+import { FadeImage } from '@/components/ui/FadeImage';
 import { StatusFlyerModal } from '@/components/seller/StatusFlyerModal';
 import { useToast } from '@/components/ui/Toast';
 import type { ListingAvailabilityStatus } from '@/types/database.types';
@@ -112,7 +114,8 @@ export function SellerListingItem({
     });
   };
 
-  const isNeedsConfirmation = listing.availability_status === 'NEEDS_CONFIRMATION';
+  const isNeedsConfirmation =
+    listing.availability_status === 'NEEDS_CONFIRMATION';
   const isAvailable = listing.availability_status === 'AVAILABLE';
   const isPaused = listing.availability_status === 'PAUSED';
   const isSoldOut = listing.availability_status === 'SOLD_OUT';
@@ -120,29 +123,52 @@ export function SellerListingItem({
 
   return (
     <div className="bg-surface border border-line/80 rounded-xl p-3.5 sm:p-4 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div className="space-y-1 flex-1 min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge status={listing.availability_status} />
-          {listing.expires_at && (
-            <span className="text-[11px] text-ink-subtle inline-flex items-center gap-1 font-normal">
-              <Clock className="w-3 h-3 text-ink-subtle" />
-              <span>Expires {formatRelativeDate(listing.expires_at)}</span>
-            </span>
+      <div className="flex items-start gap-3 flex-1 min-w-0">
+        {/* Product thumbnail: primary_image_path is already a full public URL */}
+        <div className="relative w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-lg overflow-hidden bg-surface-sunken border border-line/80">
+          {listing.primary_image_path ? (
+            <FadeImage
+              src={listing.primary_image_path}
+              alt={listing.title}
+              fill
+              sizes="64px"
+              className="object-cover"
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center text-ink-subtle">
+              <ImageOff className="w-4 h-4" aria-label="No photo" />
+            </div>
           )}
         </div>
 
-        <Link
-          href={`/listings/${listing.slug}`}
-          target="_blank"
-          className="font-medium text-ink text-xs sm:text-sm hover:text-ug-navy dark:hover:text-sky-300 inline-flex items-center gap-1.5 group transition-colors"
-        >
-          <span className="truncate">{listing.title}</span>
-          <ExternalLink className="w-3 h-3 text-ink-subtle opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
-        </Link>
+        <div className="space-y-1 flex-1 min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge status={listing.availability_status} />
+            {listing.expires_at && (
+              <span className="text-[11px] text-ink-subtle inline-flex items-center gap-1 font-normal">
+                <Clock className="w-3 h-3 text-ink-subtle" />
+                <span>Expires {formatRelativeDate(listing.expires_at)}</span>
+              </span>
+            )}
+          </div>
 
-        <p className="text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-300 tracking-tight">
-          {formatPrice(listing.price, listing.currency, listing.price_negotiable)}
-        </p>
+          <Link
+            href={`/listings/${listing.slug}`}
+            target="_blank"
+            className="font-medium text-ink text-xs sm:text-sm hover:text-ug-navy dark:hover:text-sky-300 inline-flex items-center gap-1.5 group transition-colors"
+          >
+            <span className="truncate">{listing.title}</span>
+            <ExternalLink className="w-3 h-3 text-ink-subtle opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
+          </Link>
+
+          <p className="text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-300 tracking-tight">
+            {formatPrice(
+              listing.price,
+              listing.currency,
+              listing.price_negotiable
+            )}
+          </p>
+        </div>
       </div>
 
       {/* Action Buttons */}
@@ -160,7 +186,9 @@ export function SellerListingItem({
             }`}
           >
             <CheckCircle2 className="w-3 h-3" />
-            <span>{isNeedsConfirmation ? 'Confirm Stock' : 'Still Available'}</span>
+            <span>
+              {isNeedsConfirmation ? 'Confirm Stock' : 'Still Available'}
+            </span>
           </button>
         )}
 
@@ -204,15 +232,17 @@ export function SellerListingItem({
         )}
 
         {/* WhatsApp Status 9:16 Flyer Generator */}
-        {(isAvailable || isNeedsConfirmation) && storeName && storefrontSlug && (
-          <StatusFlyerModal
-            listing={listing}
-            storeName={storeName}
-            storefrontSlug={storefrontSlug}
-            hallName={hallName}
-            pickupSpot={pickupSpot}
-          />
-        )}
+        {(isAvailable || isNeedsConfirmation) &&
+          storeName &&
+          storefrontSlug && (
+            <StatusFlyerModal
+              listing={listing}
+              storeName={storeName}
+              storefrontSlug={storefrontSlug}
+              hallName={hallName}
+              pickupSpot={pickupSpot}
+            />
+          )}
 
         {/* Boost Item via Admin WhatsApp */}
         {adsEnabled && (isAvailable || isNeedsConfirmation) && (

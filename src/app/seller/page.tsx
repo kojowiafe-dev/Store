@@ -14,7 +14,10 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import { createClient, createServerDbClient } from '@/lib/supabase/server';
-import { ensureSellerProfileForAuthUser, isAdminUser } from '@/actions/auth.actions';
+import {
+  ensureSellerProfileForAuthUser,
+  isAdminUser,
+} from '@/actions/auth.actions';
 import { getActiveHalls } from '@/repositories/hall.repository';
 import {
   PILOT_HALL,
@@ -24,6 +27,7 @@ import {
 import { buildAdminAdWhatsAppUrl } from '@/lib/whatsapp';
 import { isAdsEnabled } from '@/lib/platform-settings';
 import { CompleteStorefrontSetup } from '@/components/seller/CompleteStorefrontSetup';
+import { resolveStorageImageUrl } from '@/lib/storage-url';
 import { SellerListingItem } from '@/components/seller/SellerListingItem';
 import { SignOutButton } from '@/components/seller/SignOutButton';
 import { StoreQRCodeModal } from '@/components/seller/StoreQRCodeModal';
@@ -158,10 +162,12 @@ export default async function SellerDashboardPage({
           confirm_before: row.confirm_before,
           expires_at: row.expires_at,
           created_at: row.created_at,
-          primary_image_path:
+          // The DB stores a bucket path; turn it into a public URL for <Image>.
+          primary_image_path: resolveStorageImageUrl(
             row.listing_images?.find((img) => img.is_primary)?.storage_path ??
-            row.listing_images?.[0]?.storage_path ??
-            null,
+              row.listing_images?.[0]?.storage_path ??
+              null
+          ),
         })
       );
 
@@ -389,49 +395,47 @@ export default async function SellerDashboardPage({
 
       {/* Promote & Advertise Banner */}
       {adsEnabled && (
-      <div className="hero-mesh text-white rounded-[28px] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-card">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-300">
-            <Megaphone className="w-3.5 h-3.5" />
-            <span>Sponsored Placement &middot; From GH₵25</span>
+        <div className="hero-mesh text-white rounded-[28px] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-card">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-300">
+              <Megaphone className="w-3.5 h-3.5" />
+              <span>Sponsored Placement &middot; From GH₵25</span>
+            </div>
+            <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-white">
+              Boost Your Storefront &amp; Products in {hallName}
+            </h2>
+            <p className="text-xs text-neutral-200/90 font-normal leading-relaxed">
+              Pin your listings to the top of the homepage or feature{' '}
+              {seller.store_name} first in the Hall Stores bar.
+            </p>
           </div>
-          <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-white">
-            Boost Your Storefront &amp; Products in {hallName}
-          </h2>
-          <p className="text-xs text-neutral-200/90 font-normal leading-relaxed">
-            Pin your listings to the top of the homepage or feature{' '}
-            {seller.store_name} first in the Hall Stores bar.
-          </p>
-        </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <Link
-            href="/seller/promote"
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-white text-night hover:bg-white/90 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97]"
-          >
-            <Megaphone className="w-3.5 h-3.5" />
-            <span>Ad Packages</span>
-          </Link>
-          <a
-            href={adminAdUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-green inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97]"
-          >
-            <MessageCircle className="w-3.5 h-3.5" />
-            <span>Pay Admin for Ads</span>
-          </a>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <Link
+              href="/seller/promote"
+              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-white text-night hover:bg-white/90 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97]"
+            >
+              <Megaphone className="w-3.5 h-3.5" />
+              <span>Ad Packages</span>
+            </Link>
+            <a
+              href={adminAdUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-green inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97]"
+            >
+              <MessageCircle className="w-3.5 h-3.5" />
+              <span>Pay Admin for Ads</span>
+            </a>
+          </div>
         </div>
-      </div>
       )}
 
       {/* Expiry Rule Reminder Banner */}
       <div className="p-3.5 bg-canvas/80 border border-line/80 rounded-xl text-xs text-ink-muted flex items-start gap-2.5 font-normal leading-relaxed">
         <Clock className="w-4 h-4 text-ug-navy dark:text-sky-300 shrink-0 mt-0.5" />
         <p>
-          <span className="font-medium text-ink">
-            Availability Rule:{' '}
-          </span>
+          <span className="font-medium text-ink">Availability Rule: </span>
           Listings automatically expire based on category duration. When an item
           asks for confirmation, tap{' '}
           <span className="font-medium text-ink">
