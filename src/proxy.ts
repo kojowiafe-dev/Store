@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from '@/lib/admin-session';
+import { getProfileAdminFlags } from '@/lib/admin-role';
 import type { Database } from '@/types/database.types';
 
 export async function proxy(request: NextRequest) {
@@ -105,25 +106,8 @@ export async function proxy(request: NextRequest) {
   if (pathname.startsWith('/admin')) {
     if (pathname.startsWith('/admin/login')) {
       if (user) {
-        const { data: profile, error: profErr } = await supabase
-          .from('profiles')
-          .select('is_admin, is_super_admin')
-          .eq('id', user.id)
-          .maybeSingle();
-
-        let hasAdmin = false;
-        if (profErr) {
-          const legacy = await supabase
-            .from('profiles')
-            .select('is_admin')
-            .eq('id', user.id)
-            .maybeSingle();
-          hasAdmin = Boolean(legacy.data?.is_admin);
-        } else {
-          hasAdmin = Boolean(profile?.is_admin || profile?.is_super_admin);
-        }
-
-        if (hasAdmin) {
+        const { isAdmin } = await getProfileAdminFlags(supabase, user.id);
+        if (isAdmin) {
           const url = request.nextUrl.clone();
           url.pathname = '/admin';
           url.search = '';
@@ -140,25 +124,7 @@ export async function proxy(request: NextRequest) {
       return NextResponse.redirect(url);
     }
 
-    const { data: profile, error: profErr } = await supabase
-      .from('profiles')
-      .select('is_admin, is_super_admin')
-      .eq('id', user.id)
-      .maybeSingle();
-
-    let isAdmin = false;
-    let isSuperAdmin = false;
-    if (profErr) {
-      const legacy = await supabase
-        .from('profiles')
-        .select('is_admin')
-        .eq('id', user.id)
-        .maybeSingle();
-      isAdmin = Boolean(legacy.data?.is_admin);
-    } else {
-      isSuperAdmin = Boolean(profile?.is_super_admin);
-      isAdmin = Boolean(profile?.is_admin) || isSuperAdmin;
-    }
+    const { isAdmin, isSuperAdmin } = await getProfileAdminFlags(supabase, user.id);
 
     if (!isAdmin) {
       const url = request.nextUrl.clone();

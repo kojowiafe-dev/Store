@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { createClient, createServerDbClient } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/constants';
 import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from '@/lib/admin-session';
+import { getProfileAdminFlags } from '@/lib/admin-role';
 
 export interface ViewerContext {
   isAuthenticated: boolean;
@@ -70,8 +71,8 @@ export const getCurrentViewer = cache(async (): Promise<ViewerContext> => {
 
     const db = await createServerDbClient();
 
-    const [profileRes, sellerRes] = await Promise.all([
-      db.from('profiles').select('is_admin, is_super_admin').eq('id', user.id).maybeSingle(),
+    const [adminFlags, sellerRes] = await Promise.all([
+      getProfileAdminFlags(db, user.id),
       db
         .from('seller_profiles')
         .select('id, store_name, storefront_slug, is_approved')
@@ -79,23 +80,8 @@ export const getCurrentViewer = cache(async (): Promise<ViewerContext> => {
         .maybeSingle(),
     ]);
 
-    let dbIsAdmin = false;
-    let dbIsSuperAdmin = false;
-
-    if (profileRes.error) {
-      const legacyProfile = await db
-        .from('profiles')
-        .select('is_admin')
-        .eq('id', user.id)
-        .maybeSingle();
-      dbIsAdmin = Boolean(legacyProfile.data?.is_admin);
-    } else {
-      dbIsSuperAdmin = Boolean(profileRes.data?.is_super_admin);
-      dbIsAdmin = Boolean(profileRes.data?.is_admin) || dbIsSuperAdmin;
-    }
-
-    const isSuperAdmin = dbIsSuperAdmin || adminSession?.role === 'super_admin';
-    const isAdmin = dbIsAdmin || isSuperAdmin || Boolean(adminSession);
+    const isSuperAdmin = adminFlags.isSuperAdmin || adminSession?.role === 'super_admin';
+    const isAdmin = adminFlags.isAdmin || isSuperAdmin || Boolean(adminSession);
 
     return {
       isAuthenticated: true,

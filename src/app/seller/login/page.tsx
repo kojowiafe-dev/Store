@@ -261,7 +261,7 @@ function LoginForm() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="e.g. kwame@st.ug.edu.gh"
+                    placeholder="Enter your email address"
                     className="w-full text-xs sm:text-sm pl-10 pr-3.5 py-2.5 rounded-xl border border-line-strong bg-canvas/40 focus:bg-surface focus:outline-none focus:border-ink focus:ring-4 focus:ring-ink/5 transition-all font-normal placeholder:text-ink-subtle"
                   />
                 </div>
@@ -302,7 +302,7 @@ function LoginForm() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="e.g. kwame@st.ug.edu.gh"
+                  placeholder="Enter your email address"
                   className="w-full text-xs sm:text-sm pl-10 pr-3.5 py-2.5 rounded-xl border border-line-strong bg-canvas/40 focus:bg-surface focus:outline-none focus:border-ink focus:ring-4 focus:ring-ink/5 transition-all font-normal placeholder:text-ink-subtle"
                 />
               </div>
@@ -329,6 +329,7 @@ function LoginForm() {
                 id="login-password"
                 value={password}
                 onChange={setPassword}
+                placeholder="Enter your password"
                 autoComplete="current-password"
               />
             </div>

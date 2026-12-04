@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { MapPin, Sparkles } from 'lucide-react';
 import { isFeaturedActive } from '@/lib/constants';
+import { getStoreStatusMeta } from '@/lib/store-status';
 import { formatPrice } from '@/lib/utils';
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
 import { StatusBadge } from '@/components/ui/Badge';
@@ -36,12 +37,7 @@ export function ListingCard({
     : listing.hall_name.replace(/\s+Hall$/i, '');
   const featured =
     adsEnabled && isFeaturedActive(listing.is_featured, listing.featured_until);
-  const storeDotClass =
-    listing.store_status === 'CLOSED'
-      ? 'bg-neutral-400'
-      : listing.store_status === 'PRE_ORDER'
-        ? 'bg-amber-500'
-        : 'bg-emerald-500';
+  const storeStatus = getStoreStatusMeta(listing.store_status);
 
   return (
     <article className="group flex flex-col">
@@ -105,14 +101,8 @@ export function ListingCard({
             className="inline-flex items-center gap-1.5 font-medium text-ink-muted hover:text-ink truncate min-w-0 transition-colors"
           >
             <span
-              className={`w-1.5 h-1.5 rounded-full shrink-0 ${storeDotClass}`}
-              title={
-                listing.store_status === 'CLOSED'
-                  ? 'Store closed'
-                  : listing.store_status === 'PRE_ORDER'
-                    ? 'Pre-order'
-                    : 'Open now'
-              }
+              className={`w-1.5 h-1.5 rounded-full shrink-0 ${storeStatus.dotClass}`}
+              title={storeStatus.label}
             />
             <span className="truncate">{listing.seller_store_name}</span>
           </Link>

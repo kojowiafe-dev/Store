@@ -19,6 +19,8 @@ import {
 } from '@/lib/rate-limit';
 import { getSiteUrl } from '@/lib/site-url';
 import { validateStrongPassword } from '@/lib/password-policy';
+import { getProfileAdminFlags } from '@/lib/admin-role';
+import { normalizeGhanaPhone } from '@/lib/utils';
 import type { ActionResult } from '@/types/api.types';
 import type { Database, StoreOperatingStatus } from '@/types/database.types';
 
@@ -62,17 +64,6 @@ export interface ProvisionedSellerProfile {
 }
 
 type DbClient = Awaited<ReturnType<typeof createServerDbClient>>;
-
-function normalizeGhanaPhone(raw: string): string {
-  const cleaned = raw.replace(/[\s\-()]/g, '').trim();
-  if (/^0\d{9}$/.test(cleaned)) {
-    return `+233${cleaned.slice(1)}`;
-  }
-  if (/^233\d{9}$/.test(cleaned)) {
-    return `+${cleaned}`;
-  }
-  return cleaned;
-}
 
 function sanitizeSlug(raw: string): string {
   return raw
@@ -764,23 +755,7 @@ export async function loginAdminAccount(
       ? createAdminClient()
       : await createServerDbClient();
 
-    const { data: profile, error: profError } = await db
-      .from('profiles')
-      .select('is_admin, is_super_admin')
-      .eq('id', signInData.user.id)
-      .maybeSingle();
-
-    let hasAdminAccess = false;
-    if (profError) {
-      const legacy = await db
-        .from('profiles')
-        .select('is_admin')
-        .eq('id', signInData.user.id)
-        .maybeSingle();
-      hasAdminAccess = Boolean(legacy.data?.is_admin);
-    } else {
-      hasAdminAccess = Boolean(profile?.is_admin || profile?.is_super_admin);
-    }
+    const { isAdmin: hasAdminAccess } = await getProfileAdminFlags(db, signInData.user.id);
 
     if (!hasAdminAccess) {
       return {

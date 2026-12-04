@@ -163,7 +163,7 @@ function AdminLoginForm() {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-ink mb-1.5">
                   Admin Email Address
@@ -176,9 +176,10 @@ function AdminLoginForm() {
                   <input
                     type="email"
                     required
+                    autoComplete="off"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="admin@st.ug.edu.gh"
+                    placeholder="Enter your admin email"
                     className="w-full text-xs sm:text-sm pl-10 pr-3.5 py-2.5 rounded-xl border border-line-strong bg-canvas/40 focus:bg-surface focus:outline-none focus:border-ink focus:ring-4 focus:ring-ink/5 transition-all font-normal placeholder:text-ink-subtle"
                   />
                 </div>
@@ -192,7 +193,8 @@ function AdminLoginForm() {
                   id="admin-password"
                   value={password}
                   onChange={setPassword}
-                  autoComplete="current-password"
+                  placeholder="Enter your password"
+                  autoComplete="new-password"
                 />
                 <div className="mt-1.5 text-right">
                   <Link

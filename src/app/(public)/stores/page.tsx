@@ -17,6 +17,7 @@ import {
   Store,
 } from 'lucide-react';
 import { isFeaturedActive } from '@/lib/constants';
+import { getStoreStatusMeta } from '@/lib/store-status';
 import { isAdsEnabled } from '@/lib/platform-settings';
 import { buildDirectStoreWhatsAppUrl } from '@/lib/whatsapp';
 import { getActiveHalls } from '@/repositories/hall.repository';
@@ -252,18 +253,8 @@ export default async function StoresDirectoryPage({ searchParams }: StoresPagePr
           {storefronts.map((store) => {
             const featured =
               adsEnabled && isFeaturedActive(store.is_featured, store.featured_until);
-            const statusDotClass =
-              store.store_status === 'CLOSED'
-                ? 'bg-neutral-400'
-                : store.store_status === 'PRE_ORDER'
-                  ? 'bg-amber-500'
-                  : 'bg-emerald-500';
-            const statusLabel =
-              store.store_status === 'CLOSED'
-                ? 'Closed'
-                : store.store_status === 'PRE_ORDER'
-                  ? 'Pre-Order'
-                  : 'Open Now';
+            const { dotClass: statusDotClass, label: statusLabel } =
+              getStoreStatusMeta(store.store_status);
             const whatsappUrl = store.whatsapp_number
               ? buildDirectStoreWhatsAppUrl({
                   whatsappNumber: store.whatsapp_number,

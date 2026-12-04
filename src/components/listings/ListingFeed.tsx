@@ -4,6 +4,7 @@ import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
 import { LayoutGrid, List, PackageSearch, Bookmark, Sparkles } from 'lucide-react';
 import { isFeaturedActive } from '@/lib/constants';
+import { getStoreStatusMeta } from '@/lib/store-status';
 import { formatPrice } from '@/lib/utils';
 import { buildWhatsAppUrl } from '@/lib/whatsapp';
 import { useSavedListings } from '@/hooks/useSavedListings';
@@ -198,12 +199,7 @@ export function ListingFeed({
               : null;
             const featured =
               adsEnabled && isFeaturedActive(listing.is_featured, listing.featured_until);
-            const storeDotClass =
-              listing.store_status === 'CLOSED'
-                ? 'bg-neutral-400'
-                : listing.store_status === 'PRE_ORDER'
-                  ? 'bg-amber-500'
-                  : 'bg-emerald-500';
+            const storeDotClass = getStoreStatusMeta(listing.store_status).dotClass;
 
             return (
               <div

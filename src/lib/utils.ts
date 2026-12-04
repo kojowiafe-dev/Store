@@ -74,3 +74,18 @@ export function getSafeRedirectPath(
   return candidate;
 }
 
+/**
+ * Normalizes Ghana phone/WhatsApp inputs (e.g. `024 123 4567`, `233241234567`,
+ * `+233-24-123-4567`) to canonical E.164 `+233XXXXXXXXX`.
+ */
+export function normalizeGhanaPhone(raw: string): string {
+  const cleaned = raw.replace(/[\s\-()]/g, '').trim();
+  if (/^0\d{9}$/.test(cleaned)) {
+    return `+233${cleaned.slice(1)}`;
+  }
+  if (/^233\d{9}$/.test(cleaned)) {
+    return `+${cleaned}`;
+  }
+  return cleaned;
+}
+

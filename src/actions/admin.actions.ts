@@ -16,6 +16,8 @@ import { getErrorMessage, isSupabaseConfigured, PILOT_HALL } from '@/lib/constan
 import { executeListingExpirySweep, type ExpirySweepResult } from '@/lib/cron-expiry';
 import { setDemoAdsEnabled } from '@/lib/platform-settings';
 import { validateStrongPassword } from '@/lib/password-policy';
+import { getProfileAdminFlags } from '@/lib/admin-role';
+import { normalizeGhanaPhone } from '@/lib/utils';
 import type { ActionResult } from '@/types/api.types';
 import type { AdTargetType, AdminRole, Database } from '@/types/database.types';
 
@@ -23,17 +25,6 @@ const UG_UNIVERSITY_ID = '00000000-0000-0000-0000-000000000001';
 
 function isLiveAdminBackendReady(): boolean {
   return isSupabaseConfigured() && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
-}
-
-function normalizeGhanaPhone(raw: string): string {
-  const cleaned = raw.replace(/[\s\-()]/g, '').trim();
-  if (/^0\d{9}$/.test(cleaned)) {
-    return `+233${cleaned.slice(1)}`;
-  }
-  if (/^233\d{9}$/.test(cleaned)) {
-    return `+${cleaned}`;
-  }
-  return cleaned;
 }
 
 function revalidateAllAdminAndPublic() {
@@ -82,26 +73,7 @@ async function verifyAdminUser(): Promise<
   }
 
   const db = await createServerDbClient();
-  const { data: profile, error: profError } = await db
-    .from('profiles')
-    .select('is_admin, is_super_admin')
-    .eq('id', user.id)
-    .maybeSingle();
-
-  let isAdmin = false;
-  let isSuperAdmin = false;
-
-  if (profError) {
-    const legacy = await db
-      .from('profiles')
-      .select('is_admin')
-      .eq('id', user.id)
-      .maybeSingle();
-    isAdmin = Boolean(legacy.data?.is_admin);
-  } else {
-    isSuperAdmin = Boolean(profile?.is_super_admin);
-    isAdmin = Boolean(profile?.is_admin) || isSuperAdmin;
-  }
+  const { isAdmin, isSuperAdmin } = await getProfileAdminFlags(db, user.id);
 
   if (!isAdmin) {
     return { ok: false, error: 'Administrator access required.' };
@@ -110,7 +82,7 @@ async function verifyAdminUser(): Promise<
   return {
     ok: true,
     userId: user.id,
-    email: user.email ?? 'admin@campusstore.ug',
+    email: user.email ?? '',
     isSuperAdmin,
   };
 }

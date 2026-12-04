@@ -89,7 +89,7 @@ export default async function AdminTeamPage() {
 
       members = rawProfiles.map((p) => ({
         id: p.id,
-        email: authEmailMap.get(p.id) ?? 'admin@campusstore.ug',
+        email: authEmailMap.get(p.id) ?? 'Unknown email',
         display_name: p.display_name,
         whatsapp_number: p.whatsapp_number,
         role: p.is_super_admin ? 'super_admin' : 'admin',

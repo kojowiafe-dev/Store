@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatPrice } from '../src/lib/utils.ts';
+import { formatPrice, normalizeGhanaPhone } from '../src/lib/utils.ts';
+import { getStoreStatusMeta } from '../src/lib/store-status.ts';
 import { isFeaturedActive, isUgStudentEmail } from '../src/lib/constants.ts';
 import { isNoRowsError, toUserFacingError } from '../src/lib/db-errors.ts';
 import { formatAlert } from '../src/lib/alerts.ts';
@@ -248,4 +249,29 @@ test('formatAlert keeps alerts readable and under Discord limits', () => {
   const long = formatAlert('x', ['y'.repeat(5000)]);
   assert.ok(long.length <= 1800);
   assert.ok(long.endsWith('…'));
+});
+
+test('normalizeGhanaPhone converts local and 233 numbers to E.164', () => {
+  assert.equal(normalizeGhanaPhone('024 123 4567'), '+233241234567');
+  assert.equal(normalizeGhanaPhone('233-55-987-6543'), '+233559876543');
+  assert.equal(normalizeGhanaPhone('+233(20)1112222'), '+233201112222');
+});
+
+test('getStoreStatusMeta returns consistent labels and dots for all statuses', () => {
+  assert.deepEqual(getStoreStatusMeta('OPEN_NOW'), {
+    label: 'Open Now',
+    dotClass: 'bg-emerald-500',
+  });
+  assert.deepEqual(getStoreStatusMeta('PRE_ORDER'), {
+    label: 'Pre-Order',
+    dotClass: 'bg-amber-500',
+  });
+  assert.deepEqual(getStoreStatusMeta('CLOSED'), {
+    label: 'Closed',
+    dotClass: 'bg-neutral-400',
+  });
+  assert.deepEqual(getStoreStatusMeta(undefined), {
+    label: 'Open Now',
+    dotClass: 'bg-emerald-500',
+  });
 });
