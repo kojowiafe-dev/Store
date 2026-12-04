@@ -8,29 +8,21 @@ export interface AdminSessionPayload {
   exp: number;
 }
 
-const DEFAULT_INTERIM_ADMIN_EMAIL = 'admin@campusstore.ug';
-const DEFAULT_INTERIM_ADMIN_PASSWORD = 'CampusAdmin#2026';
 const DEFAULT_SESSION_SECRET = 'campus-store-interim-admin-secret-2026';
 
 type EnvLike = Record<string, string | undefined>;
 
 export function getInterimAdminCredentials(env: EnvLike = process.env) {
-  const isProd = env.NODE_ENV === 'production';
-  const configuredPassword = env.ADMIN_PORTAL_PASSWORD?.trim();
+  const configuredEmail = env.ADMIN_PORTAL_EMAIL?.trim().toLowerCase() ?? '';
+  const configuredPassword = env.ADMIN_PORTAL_PASSWORD?.trim() ?? '';
   const disabled = env.DISABLE_INTERIM_ADMIN_LOGIN === 'true';
 
-  const enabled = isProd
-    ? !disabled &&
-      Boolean(configuredPassword) &&
-      configuredPassword!.length >= 10 &&
-      configuredPassword !== DEFAULT_INTERIM_ADMIN_PASSWORD
-    : !disabled;
+  const enabled =
+    !disabled && Boolean(configuredEmail) && configuredPassword.length >= 10;
 
   return {
-    email: (env.ADMIN_PORTAL_EMAIL ?? DEFAULT_INTERIM_ADMIN_EMAIL)
-      .trim()
-      .toLowerCase(),
-    password: configuredPassword || (isProd ? '' : DEFAULT_INTERIM_ADMIN_PASSWORD),
+    email: configuredEmail,
+    password: configuredPassword,
     enabled,
   };
 }

@@ -2,7 +2,7 @@
 
 import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import {
   AlertCircle,
   ArrowLeft,
@@ -19,19 +19,20 @@ import { PasswordInput } from '@/components/ui/PasswordInput';
 import { useToast } from '@/components/ui/Toast';
 
 function AdminLoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const toast = useToast();
 
-  const next = searchParams.get('next') ?? '/admin';
+  const rawNext = searchParams.get('next');
+  const next = rawNext && !rawNext.startsWith('/admin/login') ? rawNext : '/admin';
   const authErrorParam = searchParams.get('error');
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(
     authErrorParam === 'not_admin'
-      ? 'Your signed-in account does not have admin access yet. Sign in with an admin account or set is_admin = true in Supabase.'
+      ? 'Your signed-in account does not have administrator access. Sign in with an authorized admin account or contact the Super Admin.'
       : null
   );
 
@@ -51,8 +52,13 @@ function AdminLoginForm() {
       }
 
       toast.success('Welcome to the Admin Console.');
-      router.push(getSafeRedirectPath(next, result.data.redirectTo, '/admin'));
-      router.refresh();
+      // Full page load instead of router.push() + router.refresh(): refresh()
+      // re-renders the *current* route (/admin/login) and can cancel the push,
+      // leaving you stuck here after a successful sign-in. A real navigation
+      // also guarantees the proxy sees the session cookie the action just set.
+      // `loading` stays true so the button keeps saying we're on our way.
+      setRedirecting(true);
+      window.location.assign(getSafeRedirectPath(next, result.data.redirectTo, '/admin'));
     } catch (err: unknown) {
       const msg = getErrorMessage(err, 'Unable to sign in to the Admin Console.');
       setErrorMessage(msg);
@@ -204,17 +210,17 @@ function AdminLoginForm() {
                 disabled={loading}
                 className="btn-primary group w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] shadow-xs disabled:opacity-50 cursor-pointer"
               >
-                <span>{loading ? 'Verifying admin access...' : 'Sign In to Admin Console'}</span>
+                <span>{redirecting
+                    ? 'Opening Admin Console...'
+                    : loading
+                      ? 'Verifying admin access...'
+                      : 'Sign In to Admin Console'}</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
               </button>
             </form>
 
             <div className="p-3.5 rounded-2xl bg-canvas border border-line text-xs text-ink-muted leading-relaxed">
-              Supports your <strong className="font-semibold text-ink">Special Admin Login</strong> or any Supabase user whose{' '}
-              <code className="font-mono text-ink bg-surface px-1.5 py-0.5 rounded border border-line">
-                profiles.is_admin
-              </code>{' '}
-              flag is enabled.
+              Restricted to authorized Campus Store administrators. Contact the Super Admin if you need access.
             </div>
           </div>
         </div>

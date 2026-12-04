@@ -2,7 +2,7 @@
 
 import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import {
   AlertCircle,
   ArrowLeft,
@@ -27,7 +27,6 @@ const LOGIN_HERO_IMAGE =
   'https://images.unsplash.com/photo-1556910103-1c02745aae4d?auto=format&fit=crop&w=900&q=80';
 
 function LoginForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const toast = useToast();
   const next = searchParams.get('next') ?? '/seller';
@@ -111,8 +110,9 @@ function LoginForm() {
       }
 
       toast.success('Signed in successfully!');
-      router.push(getSafeRedirectPath(next, result.data.redirectTo));
-      router.refresh();
+      // Full page load, same reason as the admin login: router.refresh() right
+      // after router.push() can cancel the navigation.
+      window.location.assign(getSafeRedirectPath(next, result.data.redirectTo));
     } catch (err: unknown) {
       const msg = getErrorMessage(err, 'An unexpected error occurred.');
       setErrorMessage(msg);

@@ -17,13 +17,8 @@ import {
 } from '../src/lib/ad-lifecycle.ts';
 import { toCsvString } from '../src/lib/csv-export.ts';
 
-test('verifyInterimAdminCredentials matches default special admin login', () => {
-  assert.equal(verifyInterimAdminCredentials('admin@campusstore.ug', 'CampusAdmin#2026'), true);
-  assert.equal(verifyInterimAdminCredentials('ADMIN@CAMPUSSTORE.UG', 'CampusAdmin#2026'), true);
-  assert.equal(verifyInterimAdminCredentials('admin@campusstore.ug', 'wrong-pass'), false);
-});
-
-test('verifyInterimAdminCredentials rejects default password in production and honors disable flag', () => {
+test('verifyInterimAdminCredentials rejects unconfigured defaults and honors env config and disable flag', () => {
+  assert.equal(verifyInterimAdminCredentials('admin@campusstore.ug', 'CampusAdmin#2026', {}), false);
   assert.equal(
     verifyInterimAdminCredentials('admin@campusstore.ug', 'CampusAdmin#2026', {
       NODE_ENV: 'production',
@@ -31,15 +26,22 @@ test('verifyInterimAdminCredentials rejects default password in production and h
     false
   );
   assert.equal(
-    verifyInterimAdminCredentials('admin@campusstore.ug', 'CampusAdmin#2026', {
-      NODE_ENV: 'production',
-      ADMIN_PORTAL_PASSWORD: 'CampusAdmin#2026',
+    verifyInterimAdminCredentials('owner@campusstore.ug', 'short', {
+      ADMIN_PORTAL_EMAIL: 'owner@campusstore.ug',
+      ADMIN_PORTAL_PASSWORD: 'short',
     }),
     false
   );
   assert.equal(
     verifyInterimAdminCredentials('owner@campusstore.ug', 'CustomStrongPass!99', {
       NODE_ENV: 'production',
+      ADMIN_PORTAL_EMAIL: 'owner@campusstore.ug',
+      ADMIN_PORTAL_PASSWORD: 'CustomStrongPass!99',
+    }),
+    true
+  );
+  assert.equal(
+    verifyInterimAdminCredentials('OWNER@CAMPUSSTORE.UG', 'CustomStrongPass!99', {
       ADMIN_PORTAL_EMAIL: 'owner@campusstore.ug',
       ADMIN_PORTAL_PASSWORD: 'CustomStrongPass!99',
     }),

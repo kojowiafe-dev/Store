@@ -90,7 +90,7 @@ export function AuthSplitShell({
               className="object-cover opacity-20 mix-blend-luminosity"
               priority
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-[#111827]/75 via-[#111827]/80 to-[#0B1726]/95" />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#031914]/55 via-[#063529]/50 to-[#031f18]/85" />
           </div>
 
           {/* Ambient Glow */}

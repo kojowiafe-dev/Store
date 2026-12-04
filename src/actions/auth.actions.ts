@@ -4,12 +4,7 @@ import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { createClient, createServerDbClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import {
-  ADMIN_SESSION_COOKIE,
-  createAdminSessionToken,
-  verifyInterimAdminCredentials,
-} from '@/lib/admin-session';
-import { verifyDemoAdminCredentials } from '@/lib/admin-demo-store';
+import { ADMIN_SESSION_COOKIE } from '@/lib/admin-session';
 import {
   PILOT_HALL,
   getErrorMessage,
@@ -736,53 +731,10 @@ export async function loginAdminAccount(
       return { success: false, error: RATE_LIMIT_MESSAGE };
     }
 
-    // 1. Special interim Super Admin credentials (works immediately offline or alongside Supabase)
-    if (verifyInterimAdminCredentials(email, password)) {
-      const token = await createAdminSessionToken(email, 60 * 60 * 24 * 7, 'super_admin');
-      const cookieStore = await cookies();
-      cookieStore.set(ADMIN_SESSION_COOKIE, token, {
-        httpOnly: true,
-        sameSite: 'lax',
-        secure: process.env.NODE_ENV === 'production',
-        maxAge: 60 * 60 * 24 * 7,
-        path: '/',
-      });
-
-      revalidatePath('/admin');
-      revalidatePath('/', 'layout');
-      return { success: true, data: { redirectTo: '/admin' } };
-    }
-
-    // 2. Demo Admin Team credentials added in Interactive Preview mode
-    // Demo accounts use passwords committed to the repo, so never honour them in production.
-    const isProduction = process.env.NODE_ENV === 'production';
-    if (!isProduction && (!isSupabaseConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY)) {
-      const demoAdmin = verifyDemoAdminCredentials(email, password);
-      if (demoAdmin) {
-        const token = await createAdminSessionToken(
-          demoAdmin.email,
-          60 * 60 * 24 * 7,
-          demoAdmin.role
-        );
-        const cookieStore = await cookies();
-        cookieStore.set(ADMIN_SESSION_COOKIE, token, {
-          httpOnly: true,
-          sameSite: 'lax',
-          secure: isProduction,
-          maxAge: 60 * 60 * 24 * 7,
-          path: '/',
-        });
-
-        revalidatePath('/admin');
-        revalidatePath('/', 'layout');
-        return { success: true, data: { redirectTo: '/admin' } };
-      }
-    }
-
     if (!isSupabaseConfigured()) {
       return {
         success: false,
-        error: 'Invalid admin email or password.',
+        error: 'Admin authentication is unavailable because Supabase is not configured.',
       };
     }
 
@@ -832,7 +784,7 @@ export async function loginAdminAccount(
       return {
         success: false,
         error:
-          'This account does not have administrator privileges yet. Ask a Super Admin to grant access or use the special admin login.',
+          'This account does not have administrator privileges yet. Ask a Super Admin to grant access.',
       };
     }
 

@@ -25,6 +25,17 @@
   still works. Template: `supabase/templates/recovery.html`.
 - **No hard-coded WhatsApp fallback** when auto-creating a store; sellers
   without a valid number finish storefront setup themselves.
+- **Login redirect fixed:** admin and seller sign-in showed "success" but stayed
+  on the login page. They called `router.push()` then `router.refresh()`;
+  refresh re-renders the *current* route and can cancel the push. Both now do a
+  full page load (`window.location.assign`) after signing in.
+- **Reset-password page redesigned:** green header with a 3-step progress bar,
+  a live password checklist (`PasswordRules`), a larger code field, and
+  Admin/Seller-aware links (the success screen used to always point to
+  `/seller`).
+- **Green brand gradient reworked** in `globals.css`: `.hero-mesh` is now a deep
+  forest green instead of grey-navy, `.btn-green` has a lit, layered gradient,
+  and `.text-gradient-green` was added for accent words.
 
 ## December 2026 — Monitoring and test coverage
 
