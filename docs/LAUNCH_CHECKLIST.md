@@ -12,6 +12,7 @@ Legend: ✅ done · ⚠️ needs action · 👤 founder decision
 | | Item | How to check |
 |---|---|---|
 | ✅ | All migrations applied; local and remote history match | `npx supabase migration list --remote`: same version on both sides |
+| ✅ | Phase 11 RLS-recursion fix (2026-12-04) was applied outside `db push`, so production stamped it `20261204044307`; the local file was renamed to match (same SQL) | `migration list` shows both sides equal |
 | ✅ | Nothing pending | `npx supabase db push --remote --dry-run` → "Remote database is up to date" |
 | ✅ | Privilege guard triggers live and passing | `npm run test:db` |
 | ✅ | 1 university, 5 halls, 6 categories configured | read-only query below |
@@ -35,14 +36,14 @@ Set these in **Vercel → Project → Settings → Environment Variables**, then
 
 | | Variable | Notes |
 |---|---|---|
-| ⚠️ | `NEXT_PUBLIC_SITE_URL` | Must be the live `https://…vercel.app` (or custom) URL, **not** localhost, or password-reset links and the sitemap break |
-| ⚠️ | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | From Supabase → Project Settings → API |
-| ⚠️ | `CRON_SECRET` | Required; the nightly sweep rejects requests without it. `openssl rand -hex 32` |
-| ⚠️ | `ADMIN_SESSION_SECRET` | Required in production; the app throws without it. `openssl rand -hex 32` |
-| ⚠️ | `NEXT_PUBLIC_DEFAULT_HALL_SLUG` | `jean-nelson-aka-hall` (pilot hall) |
-| ⚠️ | `ALERT_WEBHOOK_URL` | Discord/Slack webhook so errors reach you |
-| ⚠️ | `ADMIN_PORTAL_PASSWORD` **or** `DISABLE_INTERIM_ADMIN_LOGIN=true` | Production refuses the default password. Disable once §3 is done |
-| ⚠️ | `NEXT_PUBLIC_ADMIN_WHATSAPP` | Optional support number; leave empty to hide |
+| ✅ | `NEXT_PUBLIC_SITE_URL` | Set to `https://store-src-dun.vercel.app` (verified 2026-12-04: sitemap and robots.txt use it). Must be the live URL, **not** localhost, or password-reset links and the sitemap break |
+| ✅ | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | From Supabase → Project Settings → API |
+| ✅ | `CRON_SECRET` | Required; the nightly sweep rejects requests without it. `openssl rand -hex 32` |
+| ✅ | `ADMIN_SESSION_SECRET` | Required in production; the app throws without it. `openssl rand -hex 32` |
+| ✅ | `NEXT_PUBLIC_DEFAULT_HALL_SLUG` | `jean-nelson-aka-hall` (pilot hall) |
+| ⚠️ | `ALERT_WEBHOOK_URL` | Discord/Slack webhook so errors reach you. **Not set as of 2026-12-04**; mark it Sensitive |
+| ✅ | ~~`ADMIN_PORTAL_PASSWORD` / `DISABLE_INTERIM_ADMIN_LOGIN`~~ | Not needed: the interim login is no longer used (see §3) |
+| ⚠️ | `NEXT_PUBLIC_ADMIN_WHATSAPP` | Support number. If the variable is missing, the code falls back to `+233547226840` (`??` only replaces a missing value; Vercel may not let you save an empty one) |
 
 ## 3. Admin access & email (OD-07)
 
@@ -51,9 +52,9 @@ Set these in **Vercel → Project → Settings → Environment Variables**, then
 | ✅ | Super admin chosen by the founder and promoted on 2026-12-03 (only one is allowed by a unique index). It signs in at `/admin/login` with its Supabase password |
 | ✅ | Password reset / change by **emailed one-time code**: "Forgot or change password?" on `/admin/login`, "Forgot password?" on `/seller/login` |
 | ✅ | Hosted auth **site URL** set to `https://store-src-dun.vercel.app` (was `http://localhost:3000`, so email links pointed at localhost) and reset/verify redirect URLs allowed (2026-12-03, via `[remotes.production]` in `supabase/config.toml` + `supabase config push`) |
-| ⚠️ | **Reset email template:** blocked until custom SMTP exists (Supabase refuses custom templates on the free tier's default sender). Then run `npx supabase config diff` (expect only `auth.email.template.recovery`) and `npx supabase config push`. Manual alternative: Supabase dashboard → Authentication → Emails → *Reset Password*. Subject `Your Campus Store password reset code`, body = `supabase/templates/recovery.html`. Without it the email only has a link, and no code |
-| ⚠️ | **Set up custom SMTP** (Authentication → Emails → SMTP Settings, e.g. Resend or Brevo free tier). Supabase's built-in sender only delivers to the project's team members and a few emails per hour, so seller sign-up confirmations and reset codes **won't reach real users** without it |
-| ⚠️ | After signing in as super admin once, set `DISABLE_INTERIM_ADMIN_LOGIN=true` in Vercel and redeploy |
+| ✅ | **Reset email template** pushed to production on 2026-12-04 (`npx supabase config push`): subject `Your Campus Store password reset code`, body = `supabase/templates/recovery.html` with the code. To change it later, edit those files, then `config diff` and `config push` |
+| ✅ | **Custom SMTP** set (Gmail, `smtp.gmail.com:465`, sender "Campus Store"). Gmail allows about 500 emails a day, enough for the pilot; move to Resend/Brevo if sign-ups grow |
+| ✅ | Interim shared-password admin login is no longer wired into the app (admin sign-in uses Supabase only), so `DISABLE_INTERIM_ADMIN_LOGIN` / `ADMIN_PORTAL_PASSWORD` are not needed |
 
 To promote a different account later (privileged session only; the guard triggers block app users):
 ```sql
