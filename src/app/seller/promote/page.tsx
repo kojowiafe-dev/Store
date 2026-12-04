@@ -10,13 +10,55 @@ import {
   Store,
 } from 'lucide-react';
 import { AD_PACKAGES, PILOT_HALL } from '@/lib/constants';
+import { isAdsEnabled } from '@/lib/platform-settings';
 import { buildAdminAdWhatsAppUrl } from '@/lib/whatsapp';
 import { getCurrentViewer } from '@/lib/viewer';
 
+export const dynamic = 'force-dynamic';
+
 export default async function PromoteStorePage() {
-  const viewer = await getCurrentViewer();
+  const [viewer, adsEnabled] = await Promise.all([
+    getCurrentViewer(),
+    isAdsEnabled(),
+  ]);
   const storeName = viewer.seller?.store_name;
   const storefrontSlug = viewer.seller?.storefront_slug;
+
+  if (!adsEnabled) {
+    return (
+      <div className="max-w-xl mx-auto py-8 sm:py-14 space-y-5 animate-fade-up">
+        <Link
+          href={viewer.isAuthenticated ? '/seller' : '/'}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted hover:text-ink transition-colors"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>{viewer.isAuthenticated ? 'Back to Seller Dashboard' : 'Back to Marketplace'}</span>
+        </Link>
+
+        <div className="surface-card p-6 sm:p-8 text-center space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-surface-muted border border-line text-ink-muted flex items-center justify-center mx-auto">
+            <Megaphone className="w-5 h-5" />
+          </div>
+          <div className="space-y-1.5">
+            <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-ink">
+              Promotions are currently paused
+            </h1>
+            <p className="text-xs sm:text-sm text-ink-muted leading-relaxed max-w-md mx-auto">
+              Campus Store is currently running organic student discovery with no paid ads active. Check back soon when storefront promotions open.
+            </p>
+          </div>
+          <div className="pt-1 flex flex-wrap items-center justify-center gap-2.5">
+            <Link
+              href={viewer.isAuthenticated ? '/seller' : '/'}
+              className="btn-primary inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full text-xs font-semibold"
+            >
+              <span>{viewer.isAuthenticated ? 'Go to Seller Dashboard' : 'Explore Marketplace'}</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const generalAdminUrl = buildAdminAdWhatsAppUrl({
     storeName,
@@ -51,7 +93,7 @@ export default async function PromoteStorePage() {
               <span>{PILOT_HALL.name} Promotions</span>
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white leading-tight">
-              Get <span className="font-serif italic font-normal text-emerald-300">3x more</span> WhatsApp orders with Featured Ads
+              Get <span className="font-serif italic font-normal text-gradient-green">3x more</span> WhatsApp orders with Featured Ads
             </h1>
             <p className="text-xs sm:text-sm text-white/80 font-normal leading-relaxed">
               Pin your best-selling meals, thrift drops, or services to the top of Campus Store and reach hundreds of student buyers directly on their phones.
@@ -69,7 +111,7 @@ export default async function PromoteStorePage() {
           </a>
         </div>
 
-        <div className="animate-float-slow absolute -right-10 -top-10 w-44 h-44 bg-emerald-400/15 rounded-full blur-2xl pointer-events-none" />
+        <div className="animate-float-slow absolute -right-10 -top-10 w-44 h-44 bg-emerald-400/15 rounded-full blur-2xl pointer-events-none hidden" />
       </div>
 
       {/* Ad Packages Grid */}

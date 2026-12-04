@@ -14,6 +14,7 @@ import {
 import { sanitizeHallSlug, STOREFRONT_TRASH_RETENTION_DAYS } from '@/lib/ad-lifecycle';
 import { getErrorMessage, isSupabaseConfigured, PILOT_HALL } from '@/lib/constants';
 import { executeListingExpirySweep, type ExpirySweepResult } from '@/lib/cron-expiry';
+import { setDemoAdsEnabled } from '@/lib/platform-settings';
 import type { ActionResult } from '@/types/api.types';
 import type { AdTargetType, AdminRole, Database } from '@/types/database.types';
 
@@ -2014,5 +2015,76 @@ export async function deleteCategory(
     return { success: true, data: { deleted: true } };
   } catch (err: unknown) {
     return { success: false, error: getErrorMessage(err, 'Failed to delete category.') };
+  }
+}
+
+export async function setPlatformAdsEnabled(
+  enabled: boolean
+): Promise<ActionResult<{ adsEnabled: boolean }>> {
+  try {
+    const auth = await verifyAdminUser();
+    if (!auth.ok) return { success: false, error: auth.error };
+
+    if (!isLiveAdminBackendReady()) {
+      setDemoAdsEnabled(enabled);
+      recordDemoActivity(
+        'ads',
+        enabled ? 'ads_enabled' : 'ads_disabled',
+        enabled
+          ? 'Enabled advertisements & featured promotions site-wide'
+          : 'Disabled advertisements & featured promotions site-wide',
+        auth.email
+      );
+      revalidateAllAdminAndPublic();
+      revalidatePath('/', 'layout');
+      revalidatePath('/stores');
+      revalidatePath('/seller');
+      revalidatePath('/seller/promote');
+      return { success: true, data: { adsEnabled: enabled } };
+    }
+
+    const adminClient = createAdminClient();
+    const { error } = await (
+      adminClient as unknown as {
+        from: (table: string) => {
+          upsert: (
+            row: {
+              key: string;
+              value: boolean;
+              updated_at: string;
+              updated_by: string | null;
+            },
+            opts: { onConflict: string }
+          ) => Promise<{ error: { message: string } | null }>;
+        };
+      }
+    )
+      .from('platform_settings')
+      .upsert(
+        {
+          key: 'ads_enabled',
+          value: enabled,
+          updated_at: new Date().toISOString(),
+          updated_by: auth.userId ?? null,
+        },
+        { onConflict: 'key' }
+      );
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    revalidateAllAdminAndPublic();
+    revalidatePath('/', 'layout');
+    revalidatePath('/stores');
+    revalidatePath('/seller');
+    revalidatePath('/seller/promote');
+
+    return { success: true, data: { adsEnabled: enabled } };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: getErrorMessage(err, 'Failed to update advertisement visibility.'),
+    };
   }
 }

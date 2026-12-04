@@ -22,8 +22,10 @@ import {
 } from '@/lib/cron-expiry';
 import { computeAdProgress, formatAdminDateTime } from '@/lib/ad-lifecycle';
 import { isFeaturedActive, PILOT_HALL } from '@/lib/constants';
+import { isAdsEnabled } from '@/lib/platform-settings';
 import { formatPrice } from '@/lib/utils';
 import { AdminShell } from '@/components/admin/AdminShell';
+import { AdminAdsToggle } from '@/components/admin/AdminAdsToggle';
 import {
   FeatureToggleButton,
   RunExpirySweepButton,
@@ -73,7 +75,10 @@ export default async function AdminOverviewPage({
 }) {
   const resolvedSearch = await searchParams;
   await Promise.all([syncAdCampaignStatuses(), purgeExpiredDeletedStorefronts()]);
-  const shell = await getAdminShellSummary();
+  const [shell, adsEnabled] = await Promise.all([
+    getAdminShellSummary(),
+    isAdsEnabled(),
+  ]);
 
   let availableCount = 0;
   let needsConfirmCount = 0;
@@ -364,6 +369,9 @@ export default async function AdminOverviewPage({
           <RunExpirySweepButton />
         </div>
       </div>
+
+      {/* Global Site-Wide Ads Switch */}
+      <AdminAdsToggle initialEnabled={adsEnabled} />
 
       {phase4MigrationPending && (
         <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-400/10 border border-amber-200/80 dark:border-amber-400/25 text-xs text-amber-900 dark:text-amber-300 leading-relaxed">

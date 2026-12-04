@@ -45,6 +45,7 @@ interface SellerListingItemProps {
   storefrontSlug?: string;
   hallName?: string;
   pickupSpot?: string | null;
+  adsEnabled?: boolean;
 }
 
 export function SellerListingItem({
@@ -53,6 +54,7 @@ export function SellerListingItem({
   storefrontSlug,
   hallName,
   pickupSpot,
+  adsEnabled = false,
 }: SellerListingItemProps) {
   const toast = useToast();
   const [isPending, startTransition] = useTransition();
@@ -213,7 +215,7 @@ export function SellerListingItem({
         )}
 
         {/* Boost Item via Admin WhatsApp */}
-        {(isAvailable || isNeedsConfirmation) && (
+        {adsEnabled && (isAvailable || isNeedsConfirmation) && (
           <a
             href={boostListingUrl}
             target="_blank"

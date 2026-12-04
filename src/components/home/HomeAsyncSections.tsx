@@ -38,24 +38,28 @@ export async function HeroTiles({
   listingsPromise,
   storefrontsPromise,
   isAuthenticated,
+  adsEnabled = false,
 }: {
   listingsPromise: Promise<ListingsResult>;
   storefrontsPromise: Promise<Storefronts>;
   isAuthenticated: boolean;
+  adsEnabled?: boolean;
 }) {
   const [listingsResult, storefronts] = await Promise.all([
     listingsPromise,
     storefrontsPromise,
   ]);
-  // Prefer a paid/featured listing for the Spotlight tile; fall back to the newest.
-  const featuredFirst = [
-    ...listingsResult.data.filter((l) =>
-      isFeaturedActive(l.is_featured, l.featured_until)
-    ),
-    ...listingsResult.data.filter(
-      (l) => !isFeaturedActive(l.is_featured, l.featured_until)
-    ),
-  ];
+  // Prefer a paid/featured listing for the Spotlight tile when ads are enabled; fall back to the newest.
+  const featuredFirst = adsEnabled
+    ? [
+        ...listingsResult.data.filter((l) =>
+          isFeaturedActive(l.is_featured, l.featured_until)
+        ),
+        ...listingsResult.data.filter(
+          (l) => !isFeaturedActive(l.is_featured, l.featured_until)
+        ),
+      ]
+    : listingsResult.data;
   const spotlightItem = featuredFirst[0];
   const secondaryItem = featuredFirst[1];
 
@@ -163,7 +167,7 @@ export async function HeroTiles({
             {storefronts.slice(0, 4).map((store) => (
               <div
                 key={store.id}
-                className="relative w-7 h-7 rounded-full bg-white/15 border-2 border-[#111827] overflow-hidden flex items-center justify-center text-[11px] font-semibold"
+                className="relative w-7 h-7 rounded-full bg-white/15 border-2 border-[#06281e] overflow-hidden flex items-center justify-center text-[11px] font-semibold"
               >
                 {store.storefront_image_url ? (
                   <Image
@@ -226,10 +230,12 @@ export async function StorefrontStrip({
   storefrontsPromise,
   halls,
   activeHallObj,
+  adsEnabled = false,
 }: {
   storefrontsPromise: Promise<Storefronts>;
   halls: Hall[];
   activeHallObj?: Hall;
+  adsEnabled?: boolean;
 }) {
   const storefronts = await storefrontsPromise;
   if (storefronts.length === 0) return null;
@@ -260,22 +266,23 @@ export async function StorefrontStrip({
             <span>View all</span>
             <ArrowRight className="w-3 h-3" />
           </Link>
-          <Link
-            href="/seller/promote"
-            className="hidden sm:inline-flex text-xs text-ink hover:text-accent font-medium items-center gap-1 transition-colors"
-          >
-            <Megaphone className="w-3.5 h-3.5 text-accent" />
-            <span>Feature your store</span>
-          </Link>
+          {adsEnabled && (
+            <Link
+              href="/seller/promote"
+              className="hidden sm:inline-flex text-xs text-ink hover:text-accent font-medium items-center gap-1 transition-colors"
+            >
+              <Megaphone className="w-3.5 h-3.5 text-accent" />
+              <span>Feature your store</span>
+            </Link>
+          )}
         </div>
       </div>
 
       <div className="flex items-stretch gap-3 w-full max-w-full overflow-x-auto pb-2 no-scrollbar stagger-children">
         {storefronts.map((store) => {
-          const featured = isFeaturedActive(
-            store.is_featured,
-            store.featured_until
-          );
+          const featured =
+            adsEnabled &&
+            isFeaturedActive(store.is_featured, store.featured_until);
           const statusDotColor =
             store.store_status === 'CLOSED'
               ? 'bg-neutral-400'
@@ -370,11 +377,13 @@ export async function HomeFeed({
   title,
   q,
   sort,
+  adsEnabled = false,
 }: {
   listingsPromise: Promise<ListingsResult>;
   title: string;
   q?: string;
   sort: SortOption;
+  adsEnabled?: boolean;
 }) {
   const listingsResult = await listingsPromise;
   return (
@@ -384,6 +393,7 @@ export async function HomeFeed({
       total={listingsResult.total}
       searchQuery={q}
       currentSort={sort}
+      adsEnabled={adsEnabled}
       emptyMessage={
         q
           ? `No items found matching "${q}". Try another search term.`

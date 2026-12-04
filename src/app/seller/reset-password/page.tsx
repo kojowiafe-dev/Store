@@ -199,13 +199,8 @@ export default function ResetPasswordPage() {
 
       {/* Main Editorial Split Container */}
       <div className="rounded-[32px] bg-surface border border-line shadow-float overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-w-0">
-        {/* Left Botanical Aurora Panel */}
+        {/* Left Matte Forest Panel */}
         <div className="lg:col-span-5 min-w-0 hero-mesh text-white p-6 sm:p-8 flex flex-col justify-between gap-6 relative overflow-hidden">
-          {/* Subtle Architectural Ambient Geometry */}
-          <div className="animate-float-slow absolute -right-16 -top-16 w-56 h-56 bg-emerald-300/20 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -left-20 bottom-10 w-52 h-52 bg-lime-300/10 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute -right-24 -bottom-24 w-64 h-64 rounded-full border border-white/[0.08] pointer-events-none" />
-          <div className="absolute -right-12 -bottom-12 w-40 h-40 rounded-full border border-emerald-200/[0.08] pointer-events-none" />
 
           {/* Header Copy */}
           <div className="relative z-10 space-y-4">

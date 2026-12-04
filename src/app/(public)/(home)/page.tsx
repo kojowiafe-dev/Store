@@ -14,6 +14,7 @@ import { getActiveHalls } from '@/repositories/hall.repository';
 import { getMarketplaceListings } from '@/repositories/listing.repository';
 import { getApprovedStorefronts } from '@/repositories/seller.repository';
 import { getCurrentViewer } from '@/lib/viewer';
+import { isAdsEnabled } from '@/lib/platform-settings';
 import { buildAdminAdWhatsAppUrl } from '@/lib/whatsapp';
 import { SearchBar } from '@/components/search/SearchBar';
 import { CategoryChips } from '@/components/search/CategoryChips';
@@ -57,10 +58,11 @@ export default async function HomePage({ searchParams }: HomePageProps) {
     limit: 24,
   });
   const storefrontsPromise = getApprovedStorefronts(10, hall);
-  const [categories, halls, viewer] = await Promise.all([
+  const [categories, halls, viewer, adsEnabled] = await Promise.all([
     getActiveCategories(),
     getActiveHalls(),
     getCurrentViewer(),
+    isAdsEnabled(),
   ]);
   const feedKey = JSON.stringify({ q, category, hall, sort, page });
 
@@ -83,7 +85,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
           className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch animate-fade-up min-w-0"
         >
           {/* Left 7 Cols: Editorial Typography + Integrated Search (transparent glass card) */}
-          <div className="lg:col-span-7 min-w-0 surface-glass p-5 sm:p-8 lg:p-9 flex flex-col justify-between gap-6 relative overflow-hidden">
+          <div className="lg:col-span-7 min-w-0 surface-glass hero-mesh-soft border border-line/70 p-5 sm:p-8 lg:p-9 flex flex-col justify-between gap-6 relative overflow-hidden">
             <div className="space-y-4">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-medium bg-canvas text-ink border border-line">
                 <span className="relative flex h-2 w-2">
@@ -101,7 +103,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
               <h1 className="font-display text-[2.15rem] sm:text-5xl lg:text-[3.4rem] font-extrabold tracking-tight leading-[1.04] text-ink">
                 Student brands,{' '}
-                <span className="font-serif italic font-normal text-accent">
+                <span className="font-serif italic font-normal text-gradient-green-ink">
                   curated
                 </span>{' '}
                 services &amp; everyday finds — right on campus.
@@ -133,13 +135,15 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                         <Store className="w-3.5 h-3.5" />
                         <span>My Dashboard</span>
                       </Link>
-                      <Link
-                        href="/seller/promote"
-                        className="btn-secondary inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium text-ink transition-all duration-200"
-                      >
-                        <Megaphone className="w-3.5 h-3.5 text-accent" />
-                        <span>Boost Sales</span>
-                      </Link>
+                      {adsEnabled && (
+                        <Link
+                          href="/seller/promote"
+                          className="btn-secondary inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium text-ink transition-all duration-200"
+                        >
+                          <Megaphone className="w-3.5 h-3.5 text-accent" />
+                          <span>Boost Sales</span>
+                        </Link>
+                      )}
                     </>
                   ) : (
                     <>
@@ -150,13 +154,15 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                         <Store className="w-3.5 h-3.5" />
                         <span>Open Storefront</span>
                       </Link>
-                      <Link
-                        href="/seller/promote"
-                        className="btn-secondary inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium text-ink transition-all duration-200"
-                      >
-                        <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                        <span>Advertise Here</span>
-                      </Link>
+                      {adsEnabled && (
+                        <Link
+                          href="/seller/promote"
+                          className="btn-secondary inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-medium text-ink transition-all duration-200"
+                        >
+                          <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                          <span>Advertise Here</span>
+                        </Link>
+                      )}
                     </>
                   )}
                 </div>
@@ -174,6 +180,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               listingsPromise={listingsPromise}
               storefrontsPromise={storefrontsPromise}
               isAuthenticated={viewer.isAuthenticated}
+              adsEnabled={adsEnabled}
             />
           </Suspense>
         </section>
@@ -234,6 +241,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
           storefrontsPromise={storefrontsPromise}
           halls={halls}
           activeHallObj={activeHallObj}
+          adsEnabled={adsEnabled}
         />
       </Suspense>
 
@@ -244,11 +252,13 @@ export default async function HomePage({ searchParams }: HomePageProps) {
           title={pageTitle}
           q={q}
           sort={sort}
+          adsEnabled={adsEnabled}
         />
       </Suspense>
 
       {/* Warm Editorial Bento Split Bottom Card */}
       {viewer.isAuthenticated ? (
+        adsEnabled ? (
         <section
           aria-label="Grow your storefront"
           className="mt-8 bg-surface border border-line rounded-[30px] shadow-card overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-w-0"
@@ -332,6 +342,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
             </div>
           </div>
         </section>
+        ) : null
       ) : (
         <section
           aria-label="Start selling on UG Campus"
@@ -382,13 +393,15 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                 <span>Open Your Storefront</span>
                 <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
               </Link>
-              <Link
-                href="/seller/promote"
-                className="btn-secondary inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-medium text-ink transition-all duration-200"
-              >
-                <Megaphone className="w-3.5 h-3.5 text-accent" />
-                <span>Ad Pricing</span>
-              </Link>
+              {adsEnabled && (
+                <Link
+                  href="/seller/promote"
+                  className="btn-secondary inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-xs sm:text-sm font-medium text-ink transition-all duration-200"
+                >
+                  <Megaphone className="w-3.5 h-3.5 text-accent" />
+                  <span>Ad Pricing</span>
+                </Link>
+              )}
             </div>
           </div>
 

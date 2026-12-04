@@ -17,6 +17,7 @@ import {
   Store,
 } from 'lucide-react';
 import { isFeaturedActive } from '@/lib/constants';
+import { isAdsEnabled } from '@/lib/platform-settings';
 import { buildDirectStoreWhatsAppUrl } from '@/lib/whatsapp';
 import { getActiveHalls } from '@/repositories/hall.repository';
 import { getStorefrontDirectory } from '@/repositories/seller.repository';
@@ -49,7 +50,12 @@ export default async function StoresDirectoryPage({ searchParams }: StoresPagePr
   const resolved = await searchParams;
   const q = resolved.q?.trim() ?? '';
   const hall = resolved.hall?.trim() || 'all';
-  const status = resolved.status?.trim() || 'all';
+  const adsEnabled = await isAdsEnabled();
+  const rawStatus = resolved.status?.trim() || 'all';
+  const status = !adsEnabled && rawStatus === 'featured' ? 'all' : rawStatus;
+  const visibleStatusTabs = adsEnabled
+    ? STATUS_TABS
+    : STATUS_TABS.filter((tab) => tab.key !== 'featured');
 
   const [storefronts, halls] = await Promise.all([
     getStorefrontDirectory({ q, hall, status }),
@@ -146,7 +152,7 @@ export default async function StoresDirectoryPage({ searchParams }: StoresPagePr
         {/* Status & Hall Filter Strips */}
         <div className="space-y-2.5 pt-2 border-t border-line">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar max-w-full">
-            {STATUS_TABS.map((tab) => {
+            {visibleStatusTabs.map((tab) => {
               const isActive = status === tab.key;
               return (
                 <Link
@@ -244,7 +250,8 @@ export default async function StoresDirectoryPage({ searchParams }: StoresPagePr
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"
         >
           {storefronts.map((store) => {
-            const featured = isFeaturedActive(store.is_featured, store.featured_until);
+            const featured =
+              adsEnabled && isFeaturedActive(store.is_featured, store.featured_until);
             const statusDotClass =
               store.store_status === 'CLOSED'
                 ? 'bg-neutral-400'

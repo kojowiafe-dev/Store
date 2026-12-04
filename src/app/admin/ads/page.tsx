@@ -4,9 +4,11 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { getAdminShellSummary, isLiveAdminBackend } from '@/lib/admin-data';
 import { getAdminDemoState, syncDemoAdCampaigns } from '@/lib/admin-demo-store';
 import { syncAdCampaignStatuses } from '@/lib/cron-expiry';
+import { isAdsEnabled } from '@/lib/platform-settings';
 import { computeAdProgress } from '@/lib/ad-lifecycle';
 import { AdminShell } from '@/components/admin/AdminShell';
 import { RunExpirySweepButton } from '@/components/admin/AdminActionControls';
+import { AdminAdsToggle } from '@/components/admin/AdminAdsToggle';
 import {
   AdminAdsManager,
   type AdminAdCampaignRow,
@@ -24,7 +26,10 @@ export default async function AdminAdsPage({
 }) {
   const resolved = await searchParams;
   await syncAdCampaignStatuses();
-  const shell = await getAdminShellSummary();
+  const [shell, adsEnabled] = await Promise.all([
+    getAdminShellSummary(),
+    isAdsEnabled(),
+  ]);
 
   let campaigns: AdminAdCampaignRow[] = [];
   let sellers: AdminAdSellerOption[] = [];
@@ -249,6 +254,9 @@ export default async function AdminAdsPage({
 
         <RunExpirySweepButton />
       </div>
+
+      {/* Global Enable / Disable Ads Switch */}
+      <AdminAdsToggle initialEnabled={adsEnabled} />
 
       {migrationPending && (
         <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-400/10 border border-amber-200/80 dark:border-amber-400/25 text-xs text-amber-900 dark:text-amber-300 leading-relaxed">

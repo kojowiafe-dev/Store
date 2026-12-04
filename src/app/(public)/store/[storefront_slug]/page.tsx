@@ -93,9 +93,7 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
 
       {/* Editorial Cover Storefront Hero */}
       <div className="surface-card overflow-hidden">
-        <div className="h-24 sm:h-32 hero-mesh relative overflow-hidden">
-          <div className="animate-float-slow absolute -right-10 -top-10 w-44 h-44 bg-emerald-400/15 rounded-full blur-2xl pointer-events-none" />
-        </div>
+        <div className="h-24 sm:h-32 hero-mesh relative overflow-hidden" />
         <div className="px-5 pb-6 sm:px-8 sm:pb-7 flex flex-col sm:flex-row sm:items-end justify-between gap-5">
           <div className="flex flex-col sm:flex-row sm:items-end gap-4">
             <div className="-mt-10 sm:-mt-12 relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-ink text-on-ink flex items-center justify-center shrink-0 overflow-hidden shadow-card ring-4 ring-surface">

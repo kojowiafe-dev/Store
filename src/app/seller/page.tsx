@@ -22,6 +22,7 @@ import {
   isUgStudentEmail,
 } from '@/lib/constants';
 import { buildAdminAdWhatsAppUrl } from '@/lib/whatsapp';
+import { isAdsEnabled } from '@/lib/platform-settings';
 import { CompleteStorefrontSetup } from '@/components/seller/CompleteStorefrontSetup';
 import { SellerListingItem } from '@/components/seller/SellerListingItem';
 import { SignOutButton } from '@/components/seller/SignOutButton';
@@ -198,6 +199,7 @@ export default async function SellerDashboardPage({
     return <CompleteStorefrontSetup userEmail={userEmail} halls={halls} />;
   }
 
+  const adsEnabled = await isAdsEnabled();
   const hallName = seller.halls?.name ?? PILOT_HALL.name;
   const activeCount = listings.filter(
     (l) => l.availability_status === 'AVAILABLE'
@@ -386,6 +388,7 @@ export default async function SellerDashboardPage({
       </div>
 
       {/* Promote & Advertise Banner */}
+      {adsEnabled && (
       <div className="hero-mesh text-white rounded-[28px] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-card">
         <div className="space-y-1">
           <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-300">
@@ -420,6 +423,7 @@ export default async function SellerDashboardPage({
           </a>
         </div>
       </div>
+      )}
 
       {/* Expiry Rule Reminder Banner */}
       <div className="p-3.5 bg-canvas/80 border border-line/80 rounded-xl text-xs text-ink-muted flex items-start gap-2.5 font-normal leading-relaxed">
@@ -476,6 +480,7 @@ export default async function SellerDashboardPage({
                 storefrontSlug={seller.storefront_slug}
                 hallName={hallName}
                 pickupSpot={seller.primary_pickup_spot}
+                adsEnabled={adsEnabled}
               />
             ))}
           </div>

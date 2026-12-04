@@ -8,9 +8,13 @@ import { cn } from '@/lib/utils';
 
 interface MobileBottomNavProps {
   isAuthenticated?: boolean;
+  adsEnabled?: boolean;
 }
 
-export function MobileBottomNav({ isAuthenticated = false }: MobileBottomNavProps) {
+export function MobileBottomNav({
+  isAuthenticated = false,
+  adsEnabled = false,
+}: MobileBottomNavProps) {
   const pathname = usePathname();
 
   // Hide mobile bottom bar on focused auth/checkout-like and admin flows
@@ -64,12 +68,16 @@ export function MobileBottomNav({ isAuthenticated = false }: MobileBottomNavProp
           icon: ShoppingBag,
           isActive: pathname === '/stores' || pathname.startsWith('/store/'),
         },
-        {
-          label: 'Advertise',
-          href: '/seller/promote',
-          icon: Megaphone,
-          isActive: pathname === '/seller/promote',
-        },
+        ...(adsEnabled
+          ? [
+              {
+                label: 'Advertise',
+                href: '/seller/promote',
+                icon: Megaphone,
+                isActive: pathname === '/seller/promote',
+              },
+            ]
+          : []),
         {
           label: 'Sell',
           href: '/seller',

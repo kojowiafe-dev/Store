@@ -23,6 +23,7 @@ interface ListingFeedProps {
   searchQuery?: string;
   emptyMessage?: string;
   currentSort?: SortOption;
+  adsEnabled?: boolean;
 }
 
 export function ListingFeed({
@@ -32,6 +33,7 @@ export function ListingFeed({
   searchQuery,
   emptyMessage = 'No items currently available matching your criteria.',
   currentSort = 'recent',
+  adsEnabled = false,
 }: ListingFeedProps) {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [savedOnly, setSavedOnly] = useState(false);
@@ -181,7 +183,7 @@ export function ListingFeed({
       ) : viewMode === 'grid' ? (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-7 sm:gap-x-5 sm:gap-y-8 stagger-children">
           {displayedListings.map((listing) => (
-            <ListingCard key={listing.id} listing={listing} />
+            <ListingCard key={listing.id} listing={listing} adsEnabled={adsEnabled} />
           ))}
         </div>
       ) : (
@@ -194,7 +196,8 @@ export function ListingFeed({
                   storeName: listing.seller_store_name,
                 })
               : null;
-            const featured = isFeaturedActive(listing.is_featured, listing.featured_until);
+            const featured =
+              adsEnabled && isFeaturedActive(listing.is_featured, listing.featured_until);
             const storeDotClass =
               listing.store_status === 'CLOSED'
                 ? 'bg-neutral-400'

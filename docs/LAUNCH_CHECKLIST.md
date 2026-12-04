@@ -52,7 +52,7 @@ Set these in **Vercel → Project → Settings → Environment Variables**, then
 | ✅ | Super admin chosen by the founder and promoted on 2026-12-03 (only one is allowed by a unique index). It signs in at `/admin/login` with its Supabase password |
 | ✅ | Password reset / change by **emailed one-time code**: "Forgot or change password?" on `/admin/login`, "Forgot password?" on `/seller/login` |
 | ✅ | Hosted auth **site URL** set to `https://store-src-dun.vercel.app` (was `http://localhost:3000`, so email links pointed at localhost) and reset/verify redirect URLs allowed (2026-12-03, via `[remotes.production]` in `supabase/config.toml` + `supabase config push`) |
-| ✅ | **Reset email template** pushed to production on 2026-12-04 (`npx supabase config push`): subject `Your Campus Store password reset code`, body = `supabase/templates/recovery.html` with the code. To change it later, edit those files, then `config diff` and `config push` |
+| ✅ | **Reset email template** pushed to production on 2026-12-04 (`npx supabase config push`) and tested end to end by the founder: subject `Your Campus Store password reset code`, body = `supabase/templates/recovery.html` with the code. To change it later, edit those files, then `config diff` and `config push` |
 | ✅ | **Custom SMTP** set (Gmail, `smtp.gmail.com:465`, sender "Campus Store"). Gmail allows about 500 emails a day, enough for the pilot; move to Resend/Brevo if sign-ups grow |
 | ✅ | Interim shared-password admin login is no longer wired into the app (admin sign-in uses Supabase only), so `DISABLE_INTERIM_ADMIN_LOGIN` / `ADMIN_PORTAL_PASSWORD` are not needed |
 

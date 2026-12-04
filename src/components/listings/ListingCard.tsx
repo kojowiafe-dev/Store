@@ -14,9 +14,14 @@ import { FadeImage } from '@/components/ui/FadeImage';
 interface ListingCardProps {
   listing: PublicListingCardDTO;
   whatsappNumber?: string;
+  adsEnabled?: boolean;
 }
 
-export function ListingCard({ listing, whatsappNumber }: ListingCardProps) {
+export function ListingCard({
+  listing,
+  whatsappNumber,
+  adsEnabled = false,
+}: ListingCardProps) {
   const resolvedWhatsapp = whatsappNumber ?? listing.whatsapp_number;
   const whatsappUrl = resolvedWhatsapp
     ? buildWhatsAppUrl({
@@ -29,7 +34,8 @@ export function ListingCard({ listing, whatsappNumber }: ListingCardProps) {
   const locationLabel = listing.primary_pickup_spot
     ? listing.primary_pickup_spot.replace(/^Jean Nelson\s+/i, '')
     : listing.hall_name.replace(/\s+Hall$/i, '');
-  const featured = isFeaturedActive(listing.is_featured, listing.featured_until);
+  const featured =
+    adsEnabled && isFeaturedActive(listing.is_featured, listing.featured_until);
   const storeDotClass =
     listing.store_status === 'CLOSED'
       ? 'bg-neutral-400'

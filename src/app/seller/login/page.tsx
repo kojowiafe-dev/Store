@@ -147,7 +147,7 @@ function LoginForm() {
       headline={
         <>
           Run your campus business,{' '}
-          <span className="font-serif italic font-normal text-emerald-300">
+          <span className="font-serif italic font-normal text-gradient-green">
             effortlessly.
           </span>
         </>

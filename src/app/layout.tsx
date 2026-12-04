@@ -7,6 +7,7 @@ import { SpeedInsights } from '@vercel/speed-insights/next';
 import { MobileBottomNav } from '@/components/navigation/MobileBottomNav';
 import { ToastProvider } from '@/components/ui/Toast';
 import { getCurrentViewer } from '@/lib/viewer';
+import { isAdsEnabled } from '@/lib/platform-settings';
 import { getSiteUrl, PLATFORM_NAME } from '@/lib/constants';
 import { buildAdminAdWhatsAppUrl } from '@/lib/whatsapp';
 import './globals.css';
@@ -78,7 +79,10 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const viewer = await getCurrentViewer();
+  const [viewer, adsEnabled] = await Promise.all([
+    getCurrentViewer(),
+    isAdsEnabled(),
+  ]);
   const adminAdWhatsAppUrl = buildAdminAdWhatsAppUrl({
     storeName: viewer.seller?.store_name,
     storefrontSlug: viewer.seller?.storefront_slug,
@@ -125,13 +129,15 @@ export default async function RootLayout({
 
                 {viewer.isAuthenticated ? (
                   <>
-                    <Link
-                      href="/seller/promote"
-                      className="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-400/10 hover:bg-emerald-100/80 dark:hover:bg-emerald-400/15 border border-emerald-200/80 dark:border-emerald-400/25 px-3 py-1.5 rounded-full transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97]"
-                    >
-                      <Megaphone className="w-3.5 h-3.5" />
-                      <span>Promote</span>
-                    </Link>
+                    {adsEnabled && (
+                      <Link
+                        href="/seller/promote"
+                        className="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-400/10 hover:bg-emerald-100/80 dark:hover:bg-emerald-400/15 border border-emerald-200/80 dark:border-emerald-400/25 px-3 py-1.5 rounded-full transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97]"
+                      >
+                        <Megaphone className="w-3.5 h-3.5" />
+                        <span>Promote</span>
+                      </Link>
+                    )}
                     <Link
                       href="/seller"
                       className="btn-secondary inline-flex items-center gap-1.5 text-xs font-medium text-ink px-2.5 sm:px-3.5 py-1.5 rounded-full transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97] max-w-[105px] sm:max-w-[190px] shadow-2xs"
@@ -152,13 +158,15 @@ export default async function RootLayout({
                   </>
                 ) : (
                   <>
-                    <Link
-                      href="/seller/promote"
-                      className="hidden md:inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-ink px-3 py-1.5 rounded-full hover:bg-surface/70 transition-all duration-200"
-                    >
-                      <Megaphone className="w-3.5 h-3.5" />
-                      <span>Advertise</span>
-                    </Link>
+                    {adsEnabled && (
+                      <Link
+                        href="/seller/promote"
+                        className="hidden md:inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-ink px-3 py-1.5 rounded-full hover:bg-surface/70 transition-all duration-200"
+                      >
+                        <Megaphone className="w-3.5 h-3.5" />
+                        <span>Advertise</span>
+                      </Link>
+                    )}
                     <Link
                       href="/seller/login"
                       className="btn-secondary text-xs font-medium text-ink px-3 sm:px-3.5 py-1.5 rounded-full transition-all duration-200 active:scale-[0.97] shadow-2xs whitespace-nowrap shrink-0"
@@ -202,22 +210,26 @@ export default async function RootLayout({
                 >
                   All Storefronts
                 </Link>
-                <span>&bull;</span>
-                <Link
-                  href="/seller/promote"
-                  className="text-ink font-medium hover:underline transition-colors"
-                >
-                  Advertise &amp; Boost Sales
-                </Link>
-                <span>&bull;</span>
-                <a
-                  href={adminAdWhatsAppUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-accent font-medium hover:underline transition-colors"
-                >
-                  Contact Admin for Ads
-                </a>
+                {adsEnabled && (
+                  <>
+                    <span>&bull;</span>
+                    <Link
+                      href="/seller/promote"
+                      className="text-ink font-medium hover:underline transition-colors"
+                    >
+                      Advertise &amp; Boost Sales
+                    </Link>
+                    <span>&bull;</span>
+                    <a
+                      href={adminAdWhatsAppUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-accent font-medium hover:underline transition-colors"
+                    >
+                      Contact Admin for Ads
+                    </a>
+                  </>
+                )}
                 {viewer.isAdmin && (
                   <>
                     <span>&bull;</span>
@@ -234,7 +246,7 @@ export default async function RootLayout({
           </footer>
 
           {/* Dedicated Mobile Bottom Bar */}
-          <MobileBottomNav isAuthenticated={viewer.isAuthenticated} />
+          <MobileBottomNav isAuthenticated={viewer.isAuthenticated} adsEnabled={adsEnabled} />
         </ToastProvider>
 
         {/* Visits and real-user page speed. Both only report on Vercel, once enabled in its dashboard. */}

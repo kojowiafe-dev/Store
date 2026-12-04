@@ -102,9 +102,8 @@ function AdminLoginForm() {
       </div>
 
       <div className="rounded-[32px] bg-surface border border-line shadow-float overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-w-0">
-        {/* Left Obsidian Operations Panel */}
-        <div className="lg:col-span-5 min-w-0 bg-night text-white p-6 sm:p-8 flex flex-col justify-between gap-6 relative overflow-hidden">
-          <div className="absolute -right-12 -top-12 w-44 h-44 bg-emerald-400/15 rounded-full blur-2xl pointer-events-none" />
+        {/* Left Matte Forest Operations Panel */}
+        <div className="lg:col-span-5 min-w-0 hero-mesh text-white p-6 sm:p-8 flex flex-col justify-between gap-6 relative overflow-hidden">
 
           <div className="relative z-10 space-y-3">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-medium bg-white/10 text-white border border-white/15">
@@ -114,7 +113,7 @@ function AdminLoginForm() {
 
             <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight leading-[1.12]">
               Campus Store{' '}
-              <span className="font-serif italic font-normal text-emerald-300">
+              <span className="font-serif italic font-normal text-gradient-green">
                 Admin Console
               </span>
             </h2>

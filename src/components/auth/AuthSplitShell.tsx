@@ -90,11 +90,8 @@ export function AuthSplitShell({
               className="object-cover opacity-20 mix-blend-luminosity"
               priority
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-[#031914]/55 via-[#063529]/50 to-[#031f18]/85" />
+            <div className="absolute inset-0 bg-[#0f2922]/85" />
           </div>
-
-          {/* Ambient Glow */}
-          <div className="animate-float-slow absolute -right-12 -top-12 w-44 h-44 bg-emerald-400/20 rounded-full blur-2xl pointer-events-none" />
 
           {/* Header Copy */}
           <div className="relative z-10 space-y-3">
