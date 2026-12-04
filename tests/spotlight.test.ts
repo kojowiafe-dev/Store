@@ -1,31 +1,27 @@
 import test from 'node:test';
+import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import {
   SPOTLIGHT_COLLECTIONS,
   pickSpotlightCollection,
 } from '../src/lib/spotlight-collections.ts';
 
-// Category slugs that exist in production (`categories` table).
-const KNOWN_CATEGORIES = new Set([
-  'food-snacks',
-  'groceries',
-  'clothing',
-  'personal-care',
-  'electronics',
-  'services',
-]);
-
-test('spotlight collections link to real categories and allowed image hosts', () => {
+test('spotlight photos are saved locally and link to internal pages', () => {
   const ids = new Set<string>();
+  const photos = new Set<string>();
   for (const c of SPOTLIGHT_COLLECTIONS) {
     assert.ok(!ids.has(c.id), `duplicate id ${c.id}`);
     ids.add(c.id);
+    assert.ok(!photos.has(c.imageUrl), `duplicate photo in ${c.id}`);
+    photos.add(c.imageUrl);
     assert.ok(
-      KNOWN_CATEGORIES.has(c.category),
-      `unknown category ${c.category}`
+      c.imageUrl.startsWith('/images/spotlight/'),
+      `${c.id} must be a local file`
     );
-    assert.ok(c.imageUrl.startsWith('https://images.unsplash.com/'));
-    assert.ok(c.alt.length > 0 && c.caption.length > 0);
+    assert.ok(existsSync(`public${c.imageUrl}`), `missing public${c.imageUrl}`);
+    assert.ok(c.source.startsWith('https://images.unsplash.com/photo-'));
+    assert.ok(c.href.startsWith('/') && !c.href.startsWith('//'));
+    assert.ok(c.alt && c.caption && c.cta && c.credit);
   }
 });
 

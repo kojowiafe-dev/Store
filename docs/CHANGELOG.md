@@ -9,11 +9,22 @@
 
 ## December 2026 — Pilot launch readiness
 
-- **Home "Spotlight" tile is honest (2026-12-04):** the tall hero tile shows a
-  paid Spotlight only for an active featured listing while ads are on.
-  Otherwise it shows a random curated photo (`src/lib/spotlight-collections.ts`)
-  that links to its category. Photos must be brand-free Unsplash images with a
-  real category slug (checked by `tests/spotlight.test.ts`).
+- **Home hero tiles reworked (2026-12-04):**
+  - *Tall tile* is always a lifestyle slideshow (`SpotlightCarousel`): photos
+    of students and Accra, never products, from
+    `src/lib/spotlight-collections.ts`. Free Unsplash images saved in
+    `public/images/spotlight/` (hotlinking made next/image time out on first
+    fetch), credited in that file, checked by `tests/spotlight.test.ts`. A new photo every 4 s with a
+    crossfade, starting on a random one.
+  - *Square tile* (`ProductTileCarousel`) shows real products: paid "Featured
+    Product Boost" listings labelled "Featured" while ads are on, otherwise
+    the 5 newest listings that have a photo, labelled "Just listed". With
+    none, it invites sellers to list an item. It rotates 2 s out of step with
+    the tall tile, so the two never change together.
+  - Both share `useSlideshow`: pause on hover/focus and in hidden tabs, no
+    rotation under reduced motion, each photo loaded one slide ahead.
+  - A free listing no longer takes the "Spotlight" label, and a boosted
+    listing no longer shows in two tiles at once.
 - **Sponsored popup for the "Hall Hero Banner Ad" package (2026-12-04):** a
   live `ad_campaigns` row with `target_type = 'hall_banner'` shows a small
   corner card on the home page (`SponsoredPopup`). It appears 3.5 s after load,
