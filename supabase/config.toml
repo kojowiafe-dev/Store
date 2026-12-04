@@ -4,26 +4,26 @@ project_id = "campus-store"
 [api]
 enabled = true
 port = 54321
-schemas = ["public", "storage", "graphql_public"]
+schemas = ["public", "graphql_public"]
 extra_search_path = ["public", "extensions"]
 max_rows = 1000
 
 [db]
 port = 54322
 shadow_port = 54320
-major_version = 15
+major_version = 17
 
 [db.pooler]
 enabled = false
 port = 54329
 pool_mode = "transaction"
-default_pool_size = 20
-max_client_conn = 100
+default_pool_size = 15
+max_client_conn = 200
 
 [auth]
 enabled = true
 site_url = "http://localhost:3000"
-additional_redirect_urls = ["https://localhost:3000"]
+additional_redirect_urls = ["http://localhost:3000/seller/reset-password", "http://localhost:3000/seller/verify-student/callback"]
 jwt_expiry = 3600
 enable_signup = true
 
@@ -31,6 +31,15 @@ enable_signup = true
 enabled = true
 double_confirm_changes = true
 enable_confirmations = true
+otp_length = 8
+otp_expiry = 3600
+
+# Password reset email carries a one-time code ({{ .Token }}) as well as the link.
+# Local only: on the hosted project, paste the same template in the dashboard
+# (Authentication → Emails → Reset Password). See docs/LAUNCH_CHECKLIST.md §3.
+[auth.email.template.recovery]
+subject = "Your Campus Store password reset code"
+content_path = "./supabase/templates/recovery.html"
 
 [storage]
 enabled = true
@@ -41,3 +50,18 @@ public = true
 file_size_limit = "2MiB"
 allowed_mime_types = ["image/jpeg", "image/png", "image/webp"]
 
+# Production overrides (hosted project). Everything above is the local dev
+# config; these keys replace it when running `supabase config push`.
+# Always run `npx supabase config diff` first and check that only intended
+# keys change.
+[remotes.production]
+project_id = "rayaazhrgewxqbtsudsk"
+
+[remotes.production.auth]
+site_url = "https://store-src-dun.vercel.app"
+additional_redirect_urls = [
+  "https://store-src-dun.vercel.app/seller/reset-password",
+  "https://store-src-dun.vercel.app/seller/verify-student/callback",
+  "http://localhost:3000/seller/reset-password",
+  "http://localhost:3000/seller/verify-student/callback",
+]

@@ -7,6 +7,25 @@
 
 ---
 
+## December 2026 — Pilot launch readiness
+
+- **Migration history repaired:** local migration versions now match
+  production; apply changes only with `supabase db push --remote` (lesson 19
+  in [ENGINEERING_LESSONS.md](./ENGINEERING_LESSONS.md)).
+- **Buyer disclaimer (OD-04)** on listing pages and storefronts
+  (`MarketplaceDisclaimer`).
+- **`.env.example`** lists the pilot hall and campus variables, and no longer
+  contains a real phone number.
+- **New [LAUNCH_CHECKLIST.md](./LAUNCH_CHECKLIST.md)** records the production
+  audit: demo seed data still live, Vercel variables and SMTP to set.
+- **Super admin provisioned (OD-07)** in production; their old seller store was
+  removed, and admins no longer get a store auto-created on `/seller`.
+- **Password reset by emailed code** (`resetPasswordWithCode`): enter the code
+  and a new password; all sessions are signed out afterwards. The reset link
+  still works. Template: `supabase/templates/recovery.html`.
+- **No hard-coded WhatsApp fallback** when auto-creating a store; sellers
+  without a valid number finish storefront setup themselves.
+
 ## December 2026 — Monitoring and test coverage
 
 - **Server error alerts:** `src/instrumentation.ts` sends unhandled server

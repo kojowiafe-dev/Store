@@ -189,6 +189,14 @@ function AdminLoginForm() {
                   onChange={setPassword}
                   autoComplete="current-password"
                 />
+                <div className="mt-1.5 text-right">
+                  <Link
+                    href={`/seller/reset-password?from=admin${email ? `&email=${encodeURIComponent(email.trim().toLowerCase())}` : ''}`}
+                    className="text-xs font-medium text-ink-muted hover:text-ink hover:underline"
+                  >
+                    Forgot or change password?
+                  </Link>
+                </div>
               </div>
 
               <button

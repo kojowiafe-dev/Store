@@ -60,7 +60,7 @@ function LoginForm() {
         return;
       }
       setResetSent(true);
-      toast.success('If an account exists, a password reset link has been emailed.');
+      toast.success('If an account exists, a reset code has been emailed.');
       setLoading(false);
     } catch (err: unknown) {
       const msg = getErrorMessage(err, 'Failed to send reset link.');
@@ -82,7 +82,7 @@ function LoginForm() {
         setResending(false);
         return;
       }
-      toast.success('Fresh password reset link sent.');
+      toast.success('Fresh reset code sent.');
     } catch (err: unknown) {
       const msg = getErrorMessage(err, 'Failed to resend reset link.');
       setErrorMessage(msg);
@@ -178,7 +178,7 @@ function LoginForm() {
           </h1>
           <p className="text-xs sm:text-sm text-ink-muted font-normal">
             {resetMode
-              ? 'Enter your seller account email and we will send you a password reset link.'
+              ? 'Enter your seller account email and we will send you a one-time code to reset your password.'
               : 'Sign in to your storefront dashboard to confirm stock and publish items.'}
           </p>
         </div>
@@ -198,13 +198,21 @@ function LoginForm() {
                 <div className="space-y-1.5 leading-relaxed">
                   <p className="font-semibold">Check your email inbox</p>
                   <p>
-                    If <span className="font-mono font-semibold">{email.trim().toLowerCase()}</span> is registered, tap the <strong>Reset Password</strong> link in that email to set a new password.
+                    If <span className="font-mono font-semibold">{email.trim().toLowerCase()}</span> is registered, we&apos;ve emailed a reset code. Enter it on the next screen, or tap the link in the email.
                   </p>
                   <p className="text-[11px] text-emerald-900/80 dark:text-emerald-300">
                     Can&apos;t find it? Check your Spam or Junk folder.
                   </p>
                 </div>
               </div>
+
+              <Link
+                href={`/seller/reset-password?sent=1&email=${encodeURIComponent(email.trim().toLowerCase())}`}
+                className="btn-primary w-full inline-flex items-center justify-center gap-2 py-3 px-5 rounded-full text-xs sm:text-sm font-semibold"
+              >
+                <span>Enter code</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
 
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
                 <button
@@ -214,7 +222,7 @@ function LoginForm() {
                   className="inline-flex items-center gap-1.5 font-semibold text-accent hover:underline disabled:opacity-50 cursor-pointer"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${resending ? 'animate-spin' : ''}`} />
-                  <span>{resending ? 'Sending...' : 'Resend link'}</span>
+                  <span>{resending ? 'Sending...' : 'Resend code'}</span>
                 </button>
                 <button
                   type="button"

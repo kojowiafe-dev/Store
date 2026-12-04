@@ -568,7 +568,9 @@ CREATE TRIGGER trg_prevent_is_admin_escalation
 - **Database Exposure:** Approved sellers' `whatsapp_number` is public by design (it powers every contact button) and is readable by `anon`. Anonymous users can read only a seller's public card columns (`id, display_name, whatsapp_number, avatar_url, bio, is_active`); admin flags are not granted to `anon`.
 - **Missing number:** if a seller's number cannot be read, the UI shows "Contact unavailable" rather than falling back to any other number.
 - **Disclaimer Copy:** Displayed on every listing detail page:
-  > *"Campus Store connects buyers and sellers. We do not handle payments, guarantee transactions, or facilitate delivery. Transactions and communication occur directly between buyer and seller."*
+  > *"Campus Store connects buyers and sellers across campus. We do not handle payments, guarantee transactions, or arrange delivery. All arrangements and payments are made directly between you and the seller."*
+
+  Shown on listing pages and storefronts by `MarketplaceDisclaimer`.
 
 ---
 
@@ -580,12 +582,17 @@ All limits live in `RATE_LIMITS` (`src/lib/rate-limit.ts`) and are counted in Po
 |---|---|
 | Seller / admin login | 20 per IP and 8 per email, per 15 min |
 | Registration | 5 per IP per hour |
-| Password reset | 10 per IP and 3 per email, per hour |
+| Password reset email | 10 per IP and 3 per email, per hour |
+| Password reset code attempts | 20 per IP and 5 per email, per 15 min |
 | Listing creation | 10 per seller per 24 h |
 | Image upload requests | 40 per user per hour |
 | Reports | 10 per IP per hour, 2 per listing per IP per day |
 | Contact-tap analytics | 3 per listing per IP per hour (extra taps are not recorded) |
 | UG verification emails | 3 per user per hour |
+
+**Password reset by email code.** `resetPasswordWithCode` verifies the one-time code from the Reset Password email (`verifyOtp`, type `recovery`), sets the new password, then signs the account out **everywhere** (`signOut({ scope: 'global' })`). A wrong, expired or unknown-email code all return the same message, so the form can't reveal which emails are registered. Five guesses per 15 minutes against an 8-digit code (`otp_length = 8`, 100,000,000 options) makes guessing impractical before the code expires.
+
+**Admins don't own stores.** `ensureSellerProfileForAuthUser` never auto-creates a store for an admin account, and `/seller` sends admins to `/admin`, because an admin-owned store would pass the privileged-column guards.
 
 Reports can **only** be submitted through `submitReport`: the open `reports_submit` policy was removed so the limits above cannot be skipped via the REST API.
 

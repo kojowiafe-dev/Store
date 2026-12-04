@@ -20,6 +20,9 @@ export const RATE_LIMITS = {
   registerPerIp: { limit: 5, windowSeconds: 60 * 60 },
   passwordResetPerIp: { limit: 10, windowSeconds: 60 * 60 },
   passwordResetPerEmail: { limit: 3, windowSeconds: 60 * 60 },
+  // Guessing a 6-digit code: cap wrong attempts well below what brute force needs.
+  passwordResetVerifyPerIp: { limit: 20, windowSeconds: 15 * 60 },
+  passwordResetVerifyPerEmail: { limit: 5, windowSeconds: 15 * 60 },
   reportPerIp: { limit: 10, windowSeconds: 60 * 60 },
   reportPerListingPerIp: { limit: 2, windowSeconds: 24 * 60 * 60 },
   ugVerificationPerUser: { limit: 3, windowSeconds: 60 * 60 },

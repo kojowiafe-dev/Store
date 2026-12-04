@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client';
 import { getErrorMessage } from '@/lib/constants';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { useToast } from '@/components/ui/Toast';
+import { ResetWithCodeForm } from '@/components/auth/ResetWithCodeForm';
 
 export default function ResetPasswordPage() {
   const toast = useToast();
@@ -17,6 +18,9 @@ export default function ResetPasswordPage() {
   const [hasSession, setHasSession] = useState(false);
   const [done, setDone] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // Query params for the code flow: ?email=…&sent=1&from=admin
+  const [codeFlow, setCodeFlow] = useState({ email: '', sent: false, fromAdmin: false });
+  const loginHref = codeFlow.fromAdmin ? '/admin/login' : '/seller/login';
 
   useEffect(() => {
     let active = true;
@@ -24,9 +28,12 @@ export default function ResetPasswordPage() {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
+    } = supabase.auth.onAuthStateChange((event) => {
       if (!active) return;
-      if (event === 'PASSWORD_RECOVERY' || event === 'SIGNED_IN' || Boolean(session)) {
+      // Only a recovery link opens the direct "new password" form. An ordinary
+      // signed-in session must not: changing a password then requires the
+      // emailed code (ResetWithCodeForm), so an unlocked laptop isn't enough.
+      if (event === 'PASSWORD_RECOVERY') {
         setHasSession(true);
       }
     });
@@ -35,6 +42,13 @@ export default function ResetPasswordPage() {
       try {
         const searchParams = new URLSearchParams(window.location.search);
         const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+        if (active) {
+          setCodeFlow({
+            email: searchParams.get('email') ?? '',
+            sent: searchParams.get('sent') === '1',
+            fromAdmin: searchParams.get('from') === 'admin',
+          });
+        }
 
         const linkError =
           searchParams.get('error_description') || hashParams.get('error_description');
@@ -49,19 +63,16 @@ export default function ResetPasswordPage() {
         const code = searchParams.get('code');
         if (code) {
           const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code);
-          if (exchangeError && active) {
+          if (!active) return;
+          if (exchangeError) {
             setErrorMessage(
               exchangeError.message ||
                 'This password reset link is invalid or has expired. Request a new one.'
             );
+          } else {
+            // The code in the URL came from the reset email, so this is a recovery session.
+            setHasSession(true);
           }
-        }
-
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-        if (active && session) {
-          setHasSession(true);
         }
       } catch (err: unknown) {
         if (active) {
@@ -130,7 +141,7 @@ export default function ResetPasswordPage() {
             Set a New Password
           </h1>
           <p className="text-xs text-white/80">
-            Campus Store &middot; University of Ghana Seller Portal
+            Campus Store &middot; {codeFlow.fromAdmin ? 'Admin Console' : 'University of Ghana Seller Portal'}
           </p>
         </div>
 
@@ -167,21 +178,14 @@ export default function ResetPasswordPage() {
             </div>
           ) : !ready ? (
             <div className="py-6 text-center text-xs text-ink-subtle">
-              Verifying your reset link...
+              Loading...
             </div>
           ) : !hasSession ? (
-            <div className="space-y-4 text-center">
-              <p className="text-sm sm:text-[15px] text-ink-muted leading-relaxed">
-                This password reset link is missing a valid session or has expired. Request a fresh link from the seller login page.
-              </p>
-              <Link
-                href="/seller/login"
-                className="btn-primary inline-flex w-full items-center justify-center gap-2 py-3 px-5 rounded-full text-xs sm:text-sm font-semibold transition-colors"
-              >
-                <span>Request a New Reset Link</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
+            <ResetWithCodeForm
+              initialEmail={codeFlow.email}
+              codeAlreadySent={codeFlow.sent}
+              loginHref={loginHref}
+            />
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>

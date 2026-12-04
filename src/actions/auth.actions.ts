@@ -370,6 +370,18 @@ async function confirmEmailAndRetrySignIn(
   return supabase.auth.signInWithPassword({ email, password });
 }
 
+/** True when the user holds an admin role. Admins run the platform, so they don't get a seller store. */
+export async function isAdminUser(userId: string): Promise<boolean> {
+  if (!isSupabaseConfigured()) return false;
+  const db = await createServerDbClient();
+  const { data } = await db
+    .from('profiles')
+    .select('is_admin, is_super_admin')
+    .eq('id', userId)
+    .maybeSingle();
+  return Boolean(data?.is_admin || data?.is_super_admin);
+}
+
 export async function ensureSellerProfileForAuthUser(authUser: {
   id: string;
   email?: string;
@@ -408,6 +420,12 @@ export async function ensureSellerProfileForAuthUser(authUser: {
     }
   }
 
+  // Never auto-create a store for an admin account: an admin-owned store would
+  // pass the privileged-column guards (it could feature or approve itself).
+  if (await isAdminUser(authUser.id)) {
+    return null;
+  }
+
   const meta = (authUser.user_metadata ?? {}) as {
     display_name?: unknown;
     whatsapp_number?: unknown;
@@ -423,9 +441,12 @@ export async function ensureSellerProfileForAuthUser(authUser: {
   const rawPhone =
     typeof meta.whatsapp_number === 'string' ? meta.whatsapp_number : '';
   const normalizedPhone = normalizeGhanaPhone(rawPhone);
-  const safeWhatsapp = /^\+233\d{9}$/.test(normalizedPhone)
-    ? normalizedPhone
-    : '+233547226840';
+  // No valid number on file: skip auto-provisioning and let the seller finish
+  // storefront setup themselves, rather than publishing someone else's number.
+  if (!/^\+233\d{9}$/.test(normalizedPhone)) {
+    return null;
+  }
+  const safeWhatsapp = normalizedPhone;
   const metaHallId =
     typeof meta.hall_id === 'string' && /^[0-9a-f-]{36}$/i.test(meta.hall_id.trim())
       ? meta.hall_id.trim()
@@ -924,6 +945,99 @@ export async function completeStorefrontSetup(
     return {
       success: false,
       error: getErrorMessage(err, 'Failed to save storefront details.'),
+    };
+  }
+}
+
+/**
+ * Finish a password reset with the one-time code from the "Reset Password"
+ * email (Supabase `{{ .Token }}`). Works for sellers and admins alike.
+ *
+ * 1. verifyOtp(type 'recovery') proves the person controls the inbox and
+ *    opens a short-lived recovery session.
+ * 2. updateUser sets the new password inside that session.
+ * 3. signOut('global') ends every other session, so anyone holding the old
+ *    password (or an old cookie) is logged out too.
+ */
+export async function resetPasswordWithCode(input: {
+  email: string;
+  code: string;
+  newPassword: string;
+}): Promise<ActionResult<{ redirectTo: string }>> {
+  try {
+    const email = input.email.trim().toLowerCase();
+    const code = input.code.replace(/\s+/g, '');
+    const newPassword = input.newPassword;
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return { success: false, error: 'Enter a valid email address.' };
+    }
+    if (!/^\d{6,10}$/.test(code)) {
+      return { success: false, error: 'Enter the code from your email (numbers only).' };
+    }
+    if (newPassword.length < 8) {
+      return { success: false, error: 'New password must be at least 8 characters long.' };
+    }
+
+    if (!isSupabaseConfigured()) {
+      return {
+        success: false,
+        error: 'Password reset requires a configured Supabase connection.',
+      };
+    }
+
+    const allowed = await consumeRateLimits([
+      {
+        action: 'password-reset-verify-ip',
+        identifier: await getClientIp(),
+        rule: RATE_LIMITS.passwordResetVerifyPerIp,
+      },
+      {
+        action: 'password-reset-verify-email',
+        identifier: email,
+        rule: RATE_LIMITS.passwordResetVerifyPerEmail,
+      },
+    ]);
+    if (!allowed) {
+      return { success: false, error: RATE_LIMIT_MESSAGE };
+    }
+
+    const supabase = await createClient();
+    const { data: verified, error: verifyError } = await supabase.auth.verifyOtp({
+      email,
+      token: code,
+      type: 'recovery',
+    });
+
+    if (verifyError || !verified.user) {
+      // One message for wrong, expired and unknown-email cases, so the form
+      // can't be used to discover which emails are registered.
+      return {
+        success: false,
+        error: 'That code is invalid or has expired. Request a new code and try again.',
+      };
+    }
+
+    const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
+    if (updateError) {
+      await supabase.auth.signOut();
+      return {
+        success: false,
+        error: getErrorMessage(updateError, 'Unable to update your password. Request a new code.'),
+      };
+    }
+
+    const isAdmin = await isAdminUser(verified.user.id);
+    await supabase.auth.signOut({ scope: 'global' });
+
+    return {
+      success: true,
+      data: { redirectTo: isAdmin ? '/admin/login' : '/seller/login' },
+    };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: getErrorMessage(err, 'Failed to reset password.'),
     };
   }
 }

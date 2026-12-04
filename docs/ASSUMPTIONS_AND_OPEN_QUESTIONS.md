@@ -45,8 +45,8 @@ The following decisions are documented with recommended defaults:
 ### OD-02 — Pilot Hall Selection
 - **Question:** Which specific UG residence hall serves as the initial pilot community?
 - **Options:** Commonwealth Hall · Volta Hall · Legon Hall · Akuafo Hall · Mensah Sarbah Hall.
-- **Recommended Default:** Configure the pilot via `NEXT_PUBLIC_DEFAULT_HALL_SLUG="commonwealth"`. The data model already supports all halls; switching halls requires updating an environment variable.
-- **Status:** Open.
+- **Recommended Default:** Configure the pilot via `NEXT_PUBLIC_DEFAULT_HALL_SLUG`. The data model already supports all halls; switching halls requires updating an environment variable.
+- **Status:** Resolved — the code and env templates use **Jean Nelson AKA Hall** (`jean-nelson-aka-hall`), the default in `src/lib/constants.ts`.
 
 ### OD-03 — Seller Identity Verification Depth
 - **Question:** What proof of student status or identity is required before seller approval?
@@ -58,7 +58,7 @@ The following decisions are documented with recommended defaults:
 - **Question:** What exact disclaimer wording should be displayed on listing pages?
 - **Recommended Default:**  
   > *"Campus Store connects buyers and sellers across campus. We do not handle payments, guarantee transactions, or arrange delivery. All arrangements and payments are made directly between you and the seller."*
-- **Status:** Open.
+- **Status:** Resolved (2026-12-03) — adopted as written. Shown on listing pages and storefronts by `src/components/ui/MarketplaceDisclaimer.tsx`.
 
 ### OD-05 — Sold-Out Product Display on Seller Storefronts
 - **Question:** Should sold-out items remain visible on the seller's dedicated public storefront (`/store/[slug]`)?
@@ -73,7 +73,7 @@ The following decisions are documented with recommended defaults:
 ### OD-07 — Primary Administrator Account Creation
 - **Question:** How is the initial administrator account provisioned?
 - **Recommended Default:** The founder signs up normally via `/seller/register` using their email and password, verifies their email, and sets `profiles.is_admin = TRUE` directly in Supabase Studio SQL editor.
-- **Status:** Open.
+- **Status:** Resolved (2026-12-03) — the founder's chosen account was promoted to super admin with a privileged SQL session and signs in with its password; password changes go through an emailed one-time code. See [LAUNCH_CHECKLIST.md](./LAUNCH_CHECKLIST.md) §3.
 
 ---
 

@@ -14,7 +14,7 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import { createClient, createServerDbClient } from '@/lib/supabase/server';
-import { ensureSellerProfileForAuthUser } from '@/actions/auth.actions';
+import { ensureSellerProfileForAuthUser, isAdminUser } from '@/actions/auth.actions';
 import { getActiveHalls } from '@/repositories/hall.repository';
 import {
   PILOT_HALL,
@@ -122,6 +122,10 @@ export default async function SellerDashboardPage({
 
     userEmail = authUser.email;
     seller = await ensureSellerProfileForAuthUser(authUser);
+
+    if (!seller && (await isAdminUser(authUser.id))) {
+      redirect('/admin');
+    }
 
     if (seller) {
       const db = await createServerDbClient();

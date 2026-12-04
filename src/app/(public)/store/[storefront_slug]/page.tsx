@@ -20,6 +20,7 @@ import {
   PickupSpotBadge,
 } from '@/components/ui/StoreTrustBadges';
 import { ShareButton } from '@/components/ui/ShareButton';
+import { MarketplaceDisclaimer } from '@/components/ui/MarketplaceDisclaimer';
 
 interface StorefrontPageProps {
   params: Promise<{ storefront_slug: string }>;
@@ -202,6 +203,8 @@ export default async function StorefrontPage({ params }: StorefrontPageProps) {
           emptyMessage={`This storefront does not have active items right now. Message ${storefront.store_name} on WhatsApp for restock updates.`}
         />
       </div>
+
+      <MarketplaceDisclaimer className="border-t border-line pt-4" />
     </div>
   );
 }

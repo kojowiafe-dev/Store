@@ -24,6 +24,7 @@ import { ListingImageGallery } from '@/components/listings/ListingImageGallery';
 import { WhatsAppContactButton } from '@/components/listings/WhatsAppContactButton';
 import { ReportModal } from '@/components/listings/ReportModal';
 import { ShareButton } from '@/components/ui/ShareButton';
+import { MarketplaceDisclaimer } from '@/components/ui/MarketplaceDisclaimer';
 
 interface ListingPageProps {
   params: Promise<{ slug: string }>;
@@ -242,6 +243,8 @@ export default async function ListingDetailPage({ params }: ListingPageProps) {
 
             <ReportModal listingId={listing.id} listingTitle={listing.title} />
           </div>
+
+          <MarketplaceDisclaimer />
         </div>
       </div>
 

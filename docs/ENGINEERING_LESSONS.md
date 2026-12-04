@@ -689,6 +689,38 @@ and failed on statements that aren't idempotent, like `CREATE TRIGGER`.
 itself: when tools disagree about what happened, the tool that keeps the
 ledger loses track and fixing it becomes manual.
 
+## 20. Password reset codes: proving inbox ownership safely
+
+**Concept.** A password reset says "whoever controls this email inbox may
+choose a new password". A **one-time code** (OTP) proves that just as a link
+does, and it also works when the email is opened on a different device from
+the reset page.
+
+**How it works here** (`resetPasswordWithCode` in `src/actions/auth.actions.ts`):
+
+1. `requestPasswordReset` asks Supabase to send the *Reset Password* email.
+   Our template (`supabase/templates/recovery.html`) includes `{{ .Token }}`
+   (the code) and `{{ .ConfirmationURL }}` (the old link).
+2. `verifyOtp({ email, token, type: 'recovery' })` checks the code and opens a
+   short-lived session. The code is single-use and expires in an hour.
+3. `updateUser({ password })` changes the password inside that session.
+4. `signOut({ scope: 'global' })` revokes **every** session for the account.
+   If the reset happened because the password leaked, an attacker who's already
+   logged in gets kicked out too.
+
+**Design rules we followed:**
+
+- **Limit guesses.** Our 8-digit code (`otp_length = 8`) has 100,000,000
+  possibilities. Five tries per email per 15 minutes allows at most 20
+  guesses during the code's one-hour life: a 0.00002% chance (20 in 100,000,000).
+- **Same error for every failure.** "Wrong code", "expired code" and "no such
+  account" all return one message, so the form can't reveal who is registered.
+- **Check the email path end to end.** Supabase's built-in sender only
+  reaches team members, so a reset flow that works in testing can fail for
+  every real user until custom SMTP is configured. Check the hosted **site
+  URL** too: ours was still `http://localhost:3000`, so every email link sent
+  users to localhost.
+
 ---
 
 *Written December 2026 alongside the backend hardening work. See
