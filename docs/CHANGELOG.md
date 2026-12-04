@@ -9,10 +9,18 @@
 
 ## December 2026 — Pilot launch readiness
 
-- **Home "Spotlight" tile is honest (2026-12-04):** the hero tile only says
-  "Spotlight" for an active featured (paid) listing while ads are on; otherwise
-  it shows the newest listing labelled "Just listed"
-  (`HomeAsyncSections.tsx`).
+- **Home "Spotlight" tile is honest (2026-12-04):** the tall hero tile shows a
+  paid Spotlight only for an active featured listing while ads are on.
+  Otherwise it shows a random curated photo (`src/lib/spotlight-collections.ts`)
+  that links to its category. Photos must be brand-free Unsplash images with a
+  real category slug (checked by `tests/spotlight.test.ts`).
+- **Sponsored popup for the "Hall Hero Banner Ad" package (2026-12-04):** a
+  live `ad_campaigns` row with `target_type = 'hall_banner'` shows a small
+  corner card on the home page (`SponsoredPopup`). It appears 3.5 s after load,
+  closes with ✕ or Escape, and stays closed for the session. It never blocks
+  the page or takes focus (no full-screen interstitial). The lookup
+  (`ad.repository.ts`) uses the service-role client because `ad_campaigns` is
+  admin-only under RLS, and returns only public store/listing fields.
 - **Seller dashboard shows product photos (2026-12-04):** each listing row has
   a thumbnail. The dashboard now converts `listing_images.storage_path` to a
   public URL with `resolveStorageImageUrl`, as the public repository does.

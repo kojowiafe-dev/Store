@@ -8,7 +8,9 @@ import {
   Megaphone,
   Sparkles,
 } from 'lucide-react';
+import { connection } from 'next/server';
 import { isFeaturedActive } from '@/lib/constants';
+import { pickSpotlightCollection } from '@/lib/spotlight-collections';
 import { getStoreStatusMeta } from '@/lib/store-status';
 import { formatPrice } from '@/lib/utils';
 import { ListingFeed } from '@/components/listings/ListingFeed';
@@ -50,38 +52,35 @@ export async function HeroTiles({
     listingsPromise,
     storefrontsPromise,
   ]);
-  // Prefer a paid/featured listing for the Spotlight tile when ads are enabled; fall back to the newest.
-  const featuredFirst = adsEnabled
-    ? [
-        ...listingsResult.data.filter((l) =>
-          isFeaturedActive(l.is_featured, l.featured_until)
-        ),
-        ...listingsResult.data.filter(
-          (l) => !isFeaturedActive(l.is_featured, l.featured_until)
-        ),
-      ]
-    : listingsResult.data;
-  const spotlightItem = featuredFirst[0];
-  const secondaryItem = featuredFirst[1];
-  // "Spotlight" is a paid placement: only claim it for an active featured
-  // listing while ads are on. Otherwise the tile is just the newest item.
-  const isPaidSpotlight =
-    !!spotlightItem &&
-    adsEnabled &&
-    isFeaturedActive(spotlightItem.is_featured, spotlightItem.featured_until);
+  // The tall tile is either a paid Spotlight (an active featured listing while
+  // ads are on) or a curated photo that links into a category. A free listing
+  // never takes the Spotlight label.
+  const paidSpotlight = adsEnabled
+    ? listingsResult.data.find((l) =>
+        isFeaturedActive(l.is_featured, l.featured_until)
+      )
+    : undefined;
+  const secondaryItem = listingsResult.data.find(
+    (l) => l.id !== paidSpotlight?.id
+  );
+
+  // connection() marks the rest as request-time work, so Math.random() picks a
+  // new photo per visit instead of being frozen into a prerendered page.
+  await connection();
+  const collection = paidSpotlight ? null : pickSpotlightCollection();
 
   return (
     <div className="lg:col-span-5 min-w-0 grid grid-cols-2 gap-3.5">
-      {/* Tall Spotlight Photo Tile */}
-      {spotlightItem ? (
+      {/* Tall tile: paid Spotlight or curated collection */}
+      {paidSpotlight ? (
         <Link
-          href={`/listings/${spotlightItem.slug}`}
+          href={`/listings/${paidSpotlight.slug}`}
           className="relative col-span-1 row-span-2 rounded-[28px] overflow-hidden min-h-[260px] sm:min-h-[340px] bg-surface-sunken border border-line shadow-card hover:shadow-card-hover transition-all duration-300 group"
         >
-          {spotlightItem.primary_image_path ? (
+          {paidSpotlight.primary_image_path ? (
             <FadeImage
-              src={spotlightItem.primary_image_path}
-              alt={spotlightItem.title}
+              src={paidSpotlight.primary_image_path}
+              alt={paidSpotlight.title}
               fill
               sizes="(max-width: 1024px) 50vw, 22vw"
               className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
@@ -92,42 +91,49 @@ export async function HeroTiles({
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
           <div className="absolute top-3 left-3 z-10 inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-surface/90 backdrop-blur-md text-ink shadow-sm">
-            {isPaidSpotlight ? (
-              <>
-                <Sparkles className="w-3 h-3 text-amber-600 dark:text-amber-400" />
-                <span>Spotlight</span>
-              </>
-            ) : (
-              <span>Just listed</span>
-            )}
+            <Sparkles className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+            <span>Spotlight</span>
           </div>
           <div className="absolute bottom-3 left-3 right-3 z-10 rounded-2xl bg-surface/90 backdrop-blur-md p-3 border border-surface/60 shadow-sm">
             <p className="text-[11px] font-medium text-ink-muted truncate">
-              {spotlightItem.seller_store_name}
+              {paidSpotlight.seller_store_name}
             </p>
             <p className="text-xs font-semibold text-ink line-clamp-1 mt-0.5">
-              {spotlightItem.title}
+              {paidSpotlight.title}
             </p>
             <p className="font-display text-sm font-bold text-accent mt-0.5 tabular-nums">
-              {formatPrice(spotlightItem.price, spotlightItem.currency, false)}
+              {formatPrice(paidSpotlight.price, paidSpotlight.currency, false)}
             </p>
           </div>
         </Link>
-      ) : (
-        <div className="col-span-1 row-span-2 rounded-[28px] hero-mesh text-white p-5 flex flex-col justify-between min-h-[260px] shadow-card">
-          <span className="inline-flex self-start px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/15 backdrop-blur-md">
-            Campus Pick
+      ) : collection ? (
+        <Link
+          href={`/?category=${collection.category}`}
+          className="relative col-span-1 row-span-2 rounded-[28px] overflow-hidden min-h-[260px] sm:min-h-[340px] bg-surface-sunken border border-line shadow-card hover:shadow-card-hover transition-shadow duration-300 group"
+        >
+          <FadeImage
+            src={collection.imageUrl}
+            alt={collection.alt}
+            fill
+            sizes="(max-width: 1024px) 50vw, 22vw"
+            className="object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+            priority
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+          <span className="absolute top-3 left-3 z-10 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-surface/90 backdrop-blur-md text-ink shadow-sm">
+            {collection.categoryLabel}
           </span>
-          <div>
-            <p className="font-display text-lg font-bold leading-snug">
-              Hall Discovery Made Simple
+          <div className="absolute bottom-4 left-4 right-4 z-10 text-white">
+            <p className="font-display text-lg sm:text-xl font-bold leading-[1.15] tracking-tight text-balance">
+              {collection.caption}
             </p>
-            <p className="text-xs text-white/75 mt-1">
-              Verified student sellers at your doorstep.
+            <p className="mt-2 text-xs text-white/80 inline-flex items-center gap-1 group-hover:text-white transition-colors">
+              <span>Browse {collection.categoryLabel.toLowerCase()}</span>
+              <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
             </p>
           </div>
-        </div>
-      )}
+        </Link>
+      ) : null}
 
       {/* Top-Right Photo Tile */}
       {secondaryItem ? (
