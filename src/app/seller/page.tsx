@@ -26,6 +26,7 @@ import {
 } from '@/lib/constants';
 import { buildAdminAdWhatsAppUrl } from '@/lib/whatsapp';
 import { isAdsEnabled } from '@/lib/platform-settings';
+import { getEffectiveAvailabilityStatus } from '@/lib/listing-availability';
 import { CompleteStorefrontSetup } from '@/components/seller/CompleteStorefrontSetup';
 import { resolveStorageImageUrl } from '@/lib/storage-url';
 import { SellerListingItem } from '@/components/seller/SellerListingItem';
@@ -158,7 +159,13 @@ export default async function SellerDashboardPage({
           price: row.price,
           currency: row.currency,
           price_negotiable: row.price_negotiable,
-          availability_status: row.availability_status,
+          // The seller sees "Still available?" as soon as the window opens,
+          // not after the nightly sweep catches up.
+          availability_status: getEffectiveAvailabilityStatus(
+            row.availability_status,
+            row.confirm_before,
+            row.expires_at
+          ),
           confirm_before: row.confirm_before,
           expires_at: row.expires_at,
           created_at: row.created_at,

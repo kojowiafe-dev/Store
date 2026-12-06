@@ -8,6 +8,7 @@ import {
 import { resolveStorageImageUrl } from '@/lib/storage-url';
 import { logRepositoryError } from '@/lib/db-errors';
 import { sanitizeSearchTerm } from '@/lib/utils';
+import { getEffectiveAvailabilityStatus } from '@/lib/listing-availability';
 import type {
   PublicListingCardDTO,
   MarketplaceSearchParams,
@@ -39,6 +40,8 @@ interface ListingCardJoinRow {
   price_negotiable: boolean;
   currency: string;
   availability_status: ListingAvailabilityStatus;
+  confirm_before: string | null;
+  expires_at: string | null;
   created_at: string;
   is_featured?: boolean;
   featured_until?: string | null;
@@ -71,8 +74,6 @@ interface ListingCardJoinRow {
 interface ListingDetailJoinRow extends ListingCardJoinRow {
   seller_id: string;
   category_id: string;
-  confirm_before: string | null;
-  expires_at: string | null;
   listing_images: ListingImageDTO[] | null;
 }
 
@@ -85,6 +86,8 @@ const LISTING_CARD_SELECT = `
   price_negotiable,
   currency,
   availability_status,
+  confirm_before,
+  expires_at,
   created_at,
   is_featured,
   featured_until,
@@ -124,6 +127,8 @@ const LISTING_CARD_SELECT_LEGACY = `
   price_negotiable,
   currency,
   availability_status,
+  confirm_before,
+  expires_at,
   created_at,
   categories!inner (
     name,
@@ -163,7 +168,12 @@ function mapRowToCardDTO(item: ListingCardJoinRow): PublicListingCardDTO {
     price: item.price,
     price_negotiable: item.price_negotiable,
     currency: item.currency ?? DEFAULT_CURRENCY,
-    availability_status: item.availability_status,
+    // Derived from the timestamps, not just the stored column: see listing-availability.ts.
+    availability_status: getEffectiveAvailabilityStatus(
+      item.availability_status,
+      item.confirm_before,
+      item.expires_at
+    ),
     category_name: item.categories?.name ?? 'General',
     category_slug: item.categories?.slug ?? 'general',
     category_icon: item.categories?.icon ?? null,
@@ -657,7 +667,11 @@ export async function getListingsByStorefrontSlug(
         .order('created_at', { ascending: false });
 
       if (!includeUnavailable) {
-        query = query.in('availability_status', ['AVAILABLE', 'NEEDS_CONFIRMATION']);
+        // Same rule as the marketplace feed: hide listings whose expiry has
+        // passed even if the nightly sweep hasn't marked them EXPIRED yet.
+        query = query
+          .in('availability_status', ['AVAILABLE', 'NEEDS_CONFIRMATION'])
+          .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`);
       }
       return query;
     };
