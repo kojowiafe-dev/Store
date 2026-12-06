@@ -24,8 +24,8 @@ import {
   restoreSellerStorefront,
   runAdminExpirySweep,
   setSellerApprovalStatus,
-  toggleFeaturedListing,
-  toggleFeaturedStorefront,
+  removeFeaturedListing,
+  removeFeaturedStorefront,
   toggleSellerUgVerified,
 } from '@/actions/admin.actions';
 import { logoutAdminAccount } from '@/actions/auth.actions';
@@ -100,41 +100,34 @@ export function RunExpirySweepButton() {
   );
 }
 
-interface FeatureToggleButtonProps {
+interface RemoveFeatureButtonProps {
   targetType: 'listing' | 'storefront';
   targetId: string;
-  isFeatured: boolean;
-  durationDays?: number;
 }
 
-export function FeatureToggleButton({
-  targetType,
-  targetId,
-  isFeatured,
-  durationDays,
-}: FeatureToggleButtonProps) {
+/**
+ * Ends a featured boost early. Boosts are only *started* from the Ads &
+ * revenue page, so every one has a payment record behind it.
+ */
+export function RemoveFeatureButton({ targetType, targetId }: RemoveFeatureButtonProps) {
   const toast = useToast();
   const [isPending, startTransition] = useTransition();
-  const days = durationDays ?? (targetType === 'listing' ? 3 : 7);
 
-  const handleToggle = () => {
+  const handleRemove = () => {
+    if (!window.confirm('Remove the featured boost now? It stops showing as featured right away.')) {
+      return;
+    }
     startTransition(async () => {
-      const nextFeatured = !isFeatured;
       const res =
         targetType === 'listing'
-          ? await toggleFeaturedListing(targetId, nextFeatured, days)
-          : await toggleFeaturedStorefront(targetId, nextFeatured, days);
+          ? await removeFeaturedListing(targetId)
+          : await removeFeaturedStorefront(targetId);
 
       if (!res.success) {
         toast.error(res.error);
         return;
       }
-
-      toast.success(
-        nextFeatured
-          ? `Featured boost activated for ${days} days.`
-          : 'Featured boost removed.'
-      );
+      toast.success('Featured boost removed.');
     });
   };
 
@@ -142,21 +135,12 @@ export function FeatureToggleButton({
     <button
       type="button"
       disabled={isPending}
-      onClick={handleToggle}
-      className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors disabled:opacity-50 cursor-pointer shrink-0 ${
-        isFeatured
-          ? 'bg-amber-50 dark:bg-amber-400/10 text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-400/40 hover:bg-amber-100/80 dark:hover:bg-amber-400/15'
-          : 'bg-canvas text-ink border-line hover:bg-surface-muted'
-      }`}
+      onClick={handleRemove}
+      title="This item is featured. Click to end the boost early."
+      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors disabled:opacity-50 cursor-pointer shrink-0 bg-amber-50 dark:bg-amber-400/10 text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-400/40 hover:bg-amber-100/80 dark:hover:bg-amber-400/15"
     >
-      <Sparkles className={`w-3 h-3 ${isFeatured ? 'text-amber-600 dark:text-amber-400' : 'text-ink-subtle'}`} />
-      <span>
-        {isPending
-          ? 'Saving...'
-          : isFeatured
-            ? 'Featured (Remove)'
-            : `Boost (${days}d)`}
-      </span>
+      <Sparkles className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+      <span>{isPending ? 'Removing...' : 'Featured · Remove'}</span>
     </button>
   );
 }

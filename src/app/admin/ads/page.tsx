@@ -21,7 +21,7 @@ export const dynamic = 'force-dynamic';
 export default async function AdminAdsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ seller?: string }>;
+  searchParams: Promise<{ seller?: string; listing?: string }>;
 }) {
   const resolved = await searchParams;
   await syncAdCampaignStatuses();
@@ -265,6 +265,7 @@ export default async function AdminAdsPage({
         sellers={sellers}
         listings={listings}
         initialSellerId={resolved.seller}
+        initialListingId={resolved.listing}
       />
     </AdminShell>
   );

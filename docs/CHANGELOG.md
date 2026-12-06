@@ -16,6 +16,12 @@
     titles are `<h2>`, not a second `<h1>`. Listings is a real table with
     status tabs and counts (status derived from timestamps); boost buttons
     and "Record Ad" only show when ads are on.
+  - *Boosts always have a payment record:* the one-click "Boost (3d/7d)"
+    buttons are gone (they featured items for free, with no record in ad
+    revenue). "Record ad" on Sellers and Listings opens the Ads & revenue
+    form pre-filled (`?seller=` / `?listing=`); featured items get
+    "Featured · Remove" to end a boost early. The server actions are now
+    remove-only (`removeFeaturedListing`, `removeFeaturedStorefront`).
   - *Admin action queue (overview):* one "Needs your attention" list of
     stores waiting for approval, open reports, and sellers with listings
     waiting for confirmation or expired in the last 7 days, each with a
