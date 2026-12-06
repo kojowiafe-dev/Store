@@ -115,3 +115,41 @@ export function buildAdminAdWhatsAppUrl(params?: {
 
   return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
 }
+
+/**
+ * Admin → seller reminder (PRD §3.3 "Operational Reminders"): a prefilled
+ * message listing the seller's items that need confirming or have expired.
+ * `siteUrl` is passed in so this stays a pure function.
+ */
+export function buildSellerNudgeWhatsAppUrl(params: {
+  whatsappNumber: string;
+  storeName: string;
+  needsConfirmation: string[];
+  expired: string[];
+  siteUrl: string;
+}): string {
+  const cleanPhone = params.whatsappNumber.replace(/[^0-9]/g, '').trim();
+  const MAX_ITEMS = 5;
+  const list = (titles: string[]) => {
+    const shown = titles.slice(0, MAX_ITEMS).map((t) => `• ${t}`);
+    const more = titles.length - shown.length;
+    return more > 0 ? [...shown, `• …and ${more} more`] : shown;
+  };
+
+  const sections: string[] = [];
+  if (params.needsConfirmation.length > 0) {
+    sections.push('Waiting for your confirmation (still visible, marked "needs confirmation"):', ...list(params.needsConfirmation), '');
+  }
+  if (params.expired.length > 0) {
+    sections.push('Expired (hidden from buyers until you relist):', ...list(params.expired), '');
+  }
+
+  const message = [
+    `Hello ${params.storeName}! A quick reminder from ${PLATFORM_NAME}.`,
+    '',
+    ...sections,
+    `Open your dashboard and tap "Confirm all" if they're still available: ${params.siteUrl.replace(/\/$/, '')}/seller`,
+  ].join('\n');
+
+  return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
+}

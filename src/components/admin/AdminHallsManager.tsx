@@ -2,12 +2,12 @@
 
 import React, { useState, useTransition } from 'react';
 import {
-  Building2,
+  
   CheckCircle2,
   PauseCircle,
   PlayCircle,
   Plus,
-  Trash2,
+  Trash2
 } from 'lucide-react';
 import {
   createHall,
@@ -114,13 +114,10 @@ export function AdminHallsManager({ halls }: { halls: AdminHallRow[] }) {
       {/* Add Hall Form */}
       <section className="surface-card p-5 sm:p-7 space-y-5">
         <div className="flex items-center gap-3 pb-3.5 border-b border-line">
-          <div className="w-10 h-10 rounded-2xl bg-ink text-on-ink flex items-center justify-center shrink-0">
-            <Building2 className="w-5 h-5" />
-          </div>
           <div>
-            <h1 className="font-display text-lg sm:text-xl font-bold text-ink">
+            <h2 className="font-display text-base font-bold text-ink">
               Campus Halls &amp; Hostels
-            </h1>
+            </h2>
             <p className="text-xs text-ink-subtle">
               Expand Campus Store beyond {PILOT_HALL.name} as new University of Ghana halls launch.
             </p>

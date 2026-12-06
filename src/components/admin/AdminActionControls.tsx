@@ -81,7 +81,7 @@ export function RunExpirySweepButton() {
           ? `, ${res.data.purgedStorefrontsCount} trash stores purged`
           : '';
       toast.success(
-        `Automation sweep done: ${res.data.adsActivatedCount} ads started, ${res.data.adsExpiredCount} ads ended, ${res.data.needsConfirmationCount} items flagged, ${res.data.expiredCount} expired${purgeMsg}.`
+        `Sweep done: ${res.data.adsActivatedCount} ads started, ${res.data.adsExpiredCount} ads ended, ${res.data.needsConfirmationCount} items flagged, ${res.data.expiredCount} expired${purgeMsg}.`
       );
     });
   };
@@ -91,10 +91,11 @@ export function RunExpirySweepButton() {
       type="button"
       disabled={isPending}
       onClick={handleRun}
-      className="btn-primary inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] shadow-xs disabled:opacity-50 cursor-pointer shrink-0"
+      title="Updates listing statuses, starts and ends ads, and purges deleted stores now instead of waiting for the nightly run"
+      className="btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium text-ink transition-colors disabled:opacity-50 cursor-pointer shrink-0"
     >
       <RefreshCw className={`w-3.5 h-3.5 ${isPending ? 'animate-spin' : ''}`} />
-      <span>{isPending ? 'Running Sweep...' : 'Run Automation Sweep'}</span>
+      <span>{isPending ? 'Running…' : 'Run nightly sweep now'}</span>
     </button>
   );
 }

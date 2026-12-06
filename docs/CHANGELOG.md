@@ -9,6 +9,32 @@
 
 ## December 2026 — Pilot launch readiness
 
+- **Dashboards made professional, plus two features (2026-12-06):**
+  - *Admin console:* full-height sidebar (Overview, then Marketplace and
+    Business groups) replacing the site header; `SiteFrame` drops the public
+    header/footer on `/admin/*`. Every page uses `AdminPageHeader`; card
+    titles are `<h2>`, not a second `<h1>`. Listings is a real table with
+    status tabs and counts (status derived from timestamps); boost buttons
+    and "Record Ad" only show when ads are on.
+  - *Admin action queue (overview):* one "Needs your attention" list of
+    stores waiting for approval, open reports, and sellers with listings
+    waiting for confirmation or expired in the last 7 days, each with a
+    prefilled **Nudge on WhatsApp** message
+    (`src/lib/admin-queue.ts`, `buildSellerNudgeWhatsAppUrl`).
+  - *Seller dashboard:* listings sorted by urgency, one primary action per
+    row with the rest in a "⋯" menu (`ActionMenu`), a timing line ("Hidden
+    in 2h unless confirmed") and four compact stats. A **Needs attention**
+    bar with **Confirm all** (`confirmAllNeedingConfirmation`) confirms
+    every waiting listing in one tap.
+  - *Fixes:* `formatRelativeDate` read every future date as "Just now"
+    (expiry times on the seller dashboard); now "in 23h", "in 3d". Listing
+    audit rows for confirm and delete were silently rejected by the
+    `listing_events` CHECK constraint (`confirmed_available` and `deleted`
+    are not allowed types); they now use `availability_confirmed` and
+    `removed` (`payload.by = 'seller'`). Lesson 23.
+  - *Local dev:* `seed.sql` sets a known password (`LocalOnly#2026`) and
+    empty token columns for `@campusstore.test` users so local login works.
+
 - **Codebase review fixes (2026-12-06):**
   - *Security:* removed the interim admin session cookie
     (`src/lib/admin-session.ts`). It was no longer issued but `proxy.ts`,

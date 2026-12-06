@@ -8,8 +8,8 @@ import {
   PlayCircle,
   Plus,
   Save,
-  Tags,
-  Trash2,
+  
+  Trash2
 } from 'lucide-react';
 import {
   createCategory,
@@ -249,13 +249,10 @@ export function AdminCategoriesManager({ categories }: { categories: AdminCatego
     <div className="space-y-6">
       <section className="surface-card p-5 sm:p-7 space-y-5">
         <div className="flex items-center gap-3 pb-3.5 border-b border-line">
-          <div className="w-10 h-10 rounded-2xl bg-ink text-on-ink flex items-center justify-center shrink-0">
-            <Tags className="w-5 h-5 text-emerald-300" />
-          </div>
           <div>
-            <h1 className="font-display text-lg sm:text-xl font-bold text-ink">
+            <h2 className="font-display text-base font-bold text-ink">
               Categories &amp; Expiry Timers
-            </h1>
+            </h2>
             <p className="text-xs text-ink-subtle">
               Control homepage category pills and configure how fast listings require stock confirmation or expire.
             </p>

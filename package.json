@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "type-check": "tsc --noEmit",
     "test:db": "bash supabase/tests/privilege-guards/run.sh",
-    "test": "node --experimental-strip-types --test tests/utils.test.ts tests/security.test.ts tests/whatsapp.test.ts tests/schemas.test.ts tests/admin.test.ts tests/rate-limit.test.ts tests/error-alerts.test.ts tests/spotlight.test.ts tests/listing-availability.test.ts",
+    "test": "node --experimental-strip-types --test tests/utils.test.ts tests/security.test.ts tests/whatsapp.test.ts tests/schemas.test.ts tests/admin.test.ts tests/rate-limit.test.ts tests/error-alerts.test.ts tests/spotlight.test.ts tests/listing-availability.test.ts tests/admin-queue.test.ts",
     "db:types": "supabase gen types typescript --local > src/types/database.types.ts"
   },
   "dependencies": {

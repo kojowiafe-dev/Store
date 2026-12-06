@@ -1,11 +1,11 @@
 import React from 'react';
-import { CalendarClock, Coins, Megaphone, ShieldAlert, Undo2 } from 'lucide-react';
+import { CalendarClock, Coins, ShieldAlert, Undo2 } from 'lucide-react';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getAdminShellSummary } from '@/lib/admin-data';
 import { syncAdCampaignStatuses } from '@/lib/cron-expiry';
 import { isAdsEnabled } from '@/lib/platform-settings';
 import { computeAdProgress } from '@/lib/ad-lifecycle';
-import { AdminShell } from '@/components/admin/AdminShell';
+import { AdminPageHeader, AdminShell } from '@/components/admin/AdminShell';
 import { RunExpirySweepButton } from '@/components/admin/AdminActionControls';
 import { AdminAdsToggle } from '@/components/admin/AdminAdsToggle';
 import {
@@ -189,35 +189,19 @@ export default async function AdminAdsPage({
       isSuperAdmin={shell.isSuperAdmin}
       adminEmail={shell.adminEmail}
     >
-      {/* Header */}
-      <div className="surface-card p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-2xl bg-ink text-on-ink flex items-center justify-center shrink-0">
-            <Megaphone className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-ink">
-              Ad Payments, Automation &amp; Reverts
-            </h1>
-            <p className="text-xs text-ink-subtle font-normal">
-              Log seller MoMo payments, monitor exact start/end countdowns, and revert boosts anytime.
-            </p>
-          </div>
-        </div>
-
-        <RunExpirySweepButton />
-      </div>
+      <AdminPageHeader
+        title="Ads & revenue"
+        description="Record seller payments, then start, extend or revert their promotions."
+        actions={<RunExpirySweepButton />}
+      />
 
       {/* Global Enable / Disable Ads Switch */}
       <AdminAdsToggle initialEnabled={adsEnabled} />
 
       {migrationPending && (
-        <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-400/10 border border-amber-200/80 dark:border-amber-400/25 text-xs text-amber-900 dark:text-amber-300 leading-relaxed">
-          <strong className="font-semibold">Phase 4 Migration Needed:</strong> Run{' '}
-          <code className="font-mono bg-amber-100/80 dark:bg-amber-400/15 px-1 py-0.5 rounded">
-            supabase/migrations/20261126000001_phase4_admin_ads_halls.sql
-          </code>{' '}
-          in Supabase SQL Editor to store ad payments, automated schedules, and revert reasons.
+        <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-400/10 border border-rose-200 dark:border-rose-400/25 text-sm text-rose-800 dark:text-rose-300">
+          Ad campaigns could not be loaded. Check the server logs; if the ad tables are
+          missing, apply pending migrations with <code className="font-mono">supabase db push</code>.
         </div>
       )}
 

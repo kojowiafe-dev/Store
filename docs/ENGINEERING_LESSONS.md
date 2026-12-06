@@ -41,6 +41,7 @@
 20. [Password reset codes: proving inbox ownership safely](#20-password-reset-codes-proving-inbox-ownership-safely)
 21. [Dead code that still opens a door: shrinking attack surface](#21-dead-code-that-still-opens-a-door-shrinking-attack-surface)
 22. [Store facts, derive state: the timestamp is the truth](#22-store-facts-derive-state-the-timestamp-is-the-truth)
+23. [The insert nobody checked: silent failures and CHECK constraints](#23-the-insert-nobody-checked-silent-failures-and-check-constraints)
 
 ---
 
@@ -796,6 +797,33 @@ longer decides what anyone sees.
   badge for whatever comes back.
 - **Faster cron is the tempting fix, and the weaker one.** Hourly still
   drifts by up to an hour and costs a paid plan or a second scheduler.
+
+---
+
+## 23. The insert nobody checked: silent failures and CHECK constraints
+
+**What happened.** Confirming or deleting a listing writes a row to
+`listing_events`, the audit trail. The code used the event types
+`'confirmed_available'` and `'deleted'`, but the table's CHECK constraint
+only allows `'availability_confirmed'` and `'removed'`. Postgres rejected
+every one of those inserts, and nobody noticed for weeks.
+
+**Why it stayed hidden.** supabase-js does not throw on a database error;
+it returns `{ error }`. The code did `await db.from(...).insert(...)` and
+never looked at the result. The listing update itself worked, so the
+feature *looked* fine. Only querying the table during an end-to-end test
+showed it was empty.
+
+**Lessons:**
+
+- **The database is your last validator, but only if you listen.** The
+  constraint did its job; the app ignored the answer. For "best effort"
+  writes, at least log `error` so a mistake shows up in the logs.
+- **Make the type system know the allowed values.** A string-literal union
+  (`type ListingEventType = 'created' | 'availability_confirmed' | ...`)
+  for `event_type` would have turned this into a compile error.
+- **Test the side effects, not just the screen.** The UI test passed both
+  times; checking the rows the action should have written caught the bug.
 
 ---
 

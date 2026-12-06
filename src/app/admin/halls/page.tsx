@@ -1,7 +1,7 @@
 import React from 'react';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getAdminShellSummary } from '@/lib/admin-data';
-import { AdminShell } from '@/components/admin/AdminShell';
+import { AdminPageHeader, AdminShell } from '@/components/admin/AdminShell';
 import { AdminHallsManager, type AdminHallRow } from '@/components/admin/AdminHallsManager';
 
 export const dynamic = 'force-dynamic';
@@ -78,6 +78,11 @@ export default async function AdminHallsPage() {
       isSuperAdmin={shell.isSuperAdmin}
       adminEmail={shell.adminEmail}
     >
+      <AdminPageHeader
+        title="Halls"
+        description="Halls where students can open a store."
+      />
+
       <AdminHallsManager halls={halls} />
     </AdminShell>
   );

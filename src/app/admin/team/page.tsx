@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ShieldAlert } from 'lucide-react';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getAdminShellSummary } from '@/lib/admin-data';
-import { AdminShell } from '@/components/admin/AdminShell';
+import { AdminPageHeader, AdminShell } from '@/components/admin/AdminShell';
 import {
   AdminTeamManager,
   type AdminTeamMemberRow,
@@ -126,6 +126,11 @@ export default async function AdminTeamPage() {
       isSuperAdmin={shell.isSuperAdmin}
       adminEmail={shell.adminEmail}
     >
+      <AdminPageHeader
+        title="Admin team"
+        description="Who can sign in to this console."
+      />
+
       {migrationPending && (
         <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-400/10 border border-amber-200/80 dark:border-amber-400/25 text-xs text-amber-900 dark:text-amber-300 leading-relaxed">
           <strong className="font-semibold">Phase 5 Migration Pending:</strong> Run{' '}
