@@ -1,8 +1,6 @@
 import { cache } from 'react';
-import { cookies } from 'next/headers';
 import { createClient, createServerDbClient } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/constants';
-import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from '@/lib/admin-session';
 import { getProfileAdminFlags } from '@/lib/admin-role';
 
 export interface ViewerContext {
@@ -32,22 +30,8 @@ const GUEST_VIEWER: ViewerContext = {
 // without cache() each call repeats the Auth check and two profile queries.
 export const getCurrentViewer = cache(async (): Promise<ViewerContext> => {
   try {
-    const cookieStore = await cookies();
-    const adminSession = await verifyAdminSessionToken(
-      cookieStore.get(ADMIN_SESSION_COOKIE)?.value
-    );
-
     if (!isSupabaseConfigured()) {
-      return adminSession
-        ? {
-            isAuthenticated: false,
-            userId: null,
-            email: adminSession.email,
-            isAdmin: true,
-            isSuperAdmin: adminSession.role === 'super_admin',
-            seller: null,
-          }
-        : GUEST_VIEWER;
+      return GUEST_VIEWER;
     }
 
     const supabase = await createClient();
@@ -57,16 +41,7 @@ export const getCurrentViewer = cache(async (): Promise<ViewerContext> => {
     } = await supabase.auth.getUser();
 
     if (error || !user) {
-      return adminSession
-        ? {
-            isAuthenticated: false,
-            userId: null,
-            email: adminSession.email,
-            isAdmin: true,
-            isSuperAdmin: adminSession.role === 'super_admin',
-            seller: null,
-          }
-        : GUEST_VIEWER;
+      return GUEST_VIEWER;
     }
 
     const db = await createServerDbClient();
@@ -80,13 +55,13 @@ export const getCurrentViewer = cache(async (): Promise<ViewerContext> => {
         .maybeSingle(),
     ]);
 
-    const isSuperAdmin = adminFlags.isSuperAdmin || adminSession?.role === 'super_admin';
-    const isAdmin = adminFlags.isAdmin || isSuperAdmin || Boolean(adminSession);
+    const isSuperAdmin = adminFlags.isSuperAdmin;
+    const isAdmin = adminFlags.isAdmin || isSuperAdmin;
 
     return {
       isAuthenticated: true,
       userId: user.id,
-      email: user.email ?? adminSession?.email ?? null,
+      email: user.email ?? null,
       isAdmin,
       isSuperAdmin,
       seller: sellerRes.data

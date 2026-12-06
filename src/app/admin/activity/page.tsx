@@ -2,8 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { Activity, Clock } from 'lucide-react';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { getAdminShellSummary, isLiveAdminBackend } from '@/lib/admin-data';
-import { getAdminDemoState } from '@/lib/admin-demo-store';
+import { getAdminShellSummary } from '@/lib/admin-data';
 import { formatAdminDateTime } from '@/lib/ad-lifecycle';
 import { AdminShell } from '@/components/admin/AdminShell';
 
@@ -50,100 +49,88 @@ export default async function AdminActivityPage({
   const shell = await getAdminShellSummary();
   let entries: TimelineEntry[] = [];
 
-  if (isLiveAdminBackend()) {
-    try {
-      const admin = createAdminClient();
-      const [eventsRes, sellersRes, adsRes] = await Promise.all([
-        admin
-          .from('listing_events')
-          .select('id, event_type, created_at, listings(title, slug)')
-          .order('created_at', { ascending: false })
-          .limit(30),
-        admin
-          .from('seller_profiles')
-          .select('id, store_name, storefront_slug, is_approved, created_at')
-          .order('created_at', { ascending: false })
-          .limit(15),
-        admin
-          .from('ad_campaigns')
-          .select(
-            'id, package_name, amount_ghs, status, created_at, seller_profiles(store_name, storefront_slug)'
-          )
-          .order('created_at', { ascending: false })
-          .limit(15),
-      ]);
+  try {
+    const admin = createAdminClient();
+    const [eventsRes, sellersRes, adsRes] = await Promise.all([
+      admin
+        .from('listing_events')
+        .select('id, event_type, created_at, listings(title, slug)')
+        .order('created_at', { ascending: false })
+        .limit(30),
+      admin
+        .from('seller_profiles')
+        .select('id, store_name, storefront_slug, is_approved, created_at')
+        .order('created_at', { ascending: false })
+        .limit(15),
+      admin
+        .from('ad_campaigns')
+        .select(
+          'id, package_name, amount_ghs, status, created_at, seller_profiles(store_name, storefront_slug)'
+        )
+        .order('created_at', { ascending: false })
+        .limit(15),
+    ]);
 
-      const rawEvents = (eventsRes.data ?? []) as unknown as Array<{
+    const rawEvents = (eventsRes.data ?? []) as unknown as Array<{
+      id: string;
+      event_type: string;
+      created_at: string;
+      listings: { title: string; slug: string } | null;
+    }>;
+
+    for (const ev of rawEvents) {
+      entries.push({
+        id: `ev-${ev.id}`,
+        category: classifyListingEvent(ev.event_type),
+        eventType: ev.event_type.replaceAll('_', ' '),
+        summary: `${ev.event_type.replaceAll('_', ' ')}: ${ev.listings?.title ?? 'Listing'}`,
+        actor: 'Marketplace',
+        href: ev.listings?.slug ? `/listings/${ev.listings.slug}` : undefined,
+        createdAt: ev.created_at,
+      });
+    }
+
+    for (const s of sellersRes.data ?? []) {
+      entries.push({
+        id: `store-${s.id}`,
+        category: 'stores',
+        eventType: s.is_approved ? 'storefront approved' : 'storefront pending',
+        summary: `Storefront "${s.store_name}" (${s.is_approved ? 'approved' : 'pending approval'})`,
+        actor: s.store_name,
+        href: `/store/${s.storefront_slug}`,
+        createdAt: s.created_at,
+      });
+    }
+
+    if (!adsRes.error && adsRes.data) {
+      const rawAds = adsRes.data as unknown as Array<{
         id: string;
-        event_type: string;
+        package_name: string;
+        amount_ghs: number;
+        status: string;
         created_at: string;
-        listings: { title: string; slug: string } | null;
+        seller_profiles: { store_name: string; storefront_slug: string } | null;
       }>;
 
-      for (const ev of rawEvents) {
+      for (const ad of rawAds) {
         entries.push({
-          id: `ev-${ev.id}`,
-          category: classifyListingEvent(ev.event_type),
-          eventType: ev.event_type.replaceAll('_', ' '),
-          summary: `${ev.event_type.replaceAll('_', ' ')}: ${ev.listings?.title ?? 'Listing'}`,
-          actor: 'Marketplace',
-          href: ev.listings?.slug ? `/listings/${ev.listings.slug}` : undefined,
-          createdAt: ev.created_at,
+          id: `ad-${ad.id}`,
+          category: 'ads',
+          eventType: `ad ${ad.status}`,
+          summary: `${ad.package_name} (GH₵${Number(ad.amount_ghs || 0).toFixed(0)}) for ${
+            ad.seller_profiles?.store_name ?? 'Storefront'
+          }`,
+          actor: 'Admin Billing',
+          href: '/admin/ads',
+          createdAt: ad.created_at,
         });
       }
-
-      for (const s of sellersRes.data ?? []) {
-        entries.push({
-          id: `store-${s.id}`,
-          category: 'stores',
-          eventType: s.is_approved ? 'storefront approved' : 'storefront pending',
-          summary: `Storefront "${s.store_name}" (${s.is_approved ? 'approved' : 'pending approval'})`,
-          actor: s.store_name,
-          href: `/store/${s.storefront_slug}`,
-          createdAt: s.created_at,
-        });
-      }
-
-      if (!adsRes.error && adsRes.data) {
-        const rawAds = adsRes.data as unknown as Array<{
-          id: string;
-          package_name: string;
-          amount_ghs: number;
-          status: string;
-          created_at: string;
-          seller_profiles: { store_name: string; storefront_slug: string } | null;
-        }>;
-
-        for (const ad of rawAds) {
-          entries.push({
-            id: `ad-${ad.id}`,
-            category: 'ads',
-            eventType: `ad ${ad.status}`,
-            summary: `${ad.package_name} (GH₵${Number(ad.amount_ghs || 0).toFixed(0)}) for ${
-              ad.seller_profiles?.store_name ?? 'Storefront'
-            }`,
-            actor: 'Admin Billing',
-            href: '/admin/ads',
-            createdAt: ad.created_at,
-          });
-        }
-      }
-
-      entries.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
-      entries = entries.slice(0, 60);
-    } catch {
-      entries = [];
     }
-  } else {
-    const state = getAdminDemoState();
-    entries = state.activities.map((a) => ({
-      id: a.id,
-      category: a.category,
-      eventType: a.event_type.replaceAll('_', ' '),
-      summary: a.summary,
-      actor: a.actor,
-      createdAt: a.created_at,
-    }));
+
+    entries.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+    entries = entries.slice(0, 60);
+  } catch {
+    entries = [];
   }
 
   const filtered =
@@ -178,7 +165,6 @@ export default async function AdminActivityPage({
       activeAdsCount={shell.activeAdsCount}
       pendingReportsCount={shell.pendingReportsCount}
       adminTeamCount={shell.adminTeamCount}
-      isLiveBackend={shell.isLiveBackend}
       isSuperAdmin={shell.isSuperAdmin}
       adminEmail={shell.adminEmail}
     >

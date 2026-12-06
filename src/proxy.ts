@@ -1,6 +1,5 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
-import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from '@/lib/admin-session';
 import { getProfileAdminFlags } from '@/lib/admin-role';
 import type { Database } from '@/types/database.types';
 
@@ -14,31 +13,6 @@ export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  // Verify special interim admin cookie first (works in both offline preview & live Supabase)
-  const adminSession = await verifyAdminSessionToken(
-    request.cookies.get(ADMIN_SESSION_COOKIE)?.value
-  );
-
-  if (pathname.startsWith('/admin') && adminSession) {
-    if (pathname.startsWith('/admin/login')) {
-      const url = request.nextUrl.clone();
-      url.pathname = '/admin';
-      url.search = '';
-      return NextResponse.redirect(url);
-    }
-    if (
-      (pathname.startsWith('/admin/team') || pathname.startsWith('/admin/categories')) &&
-      adminSession.role !== 'super_admin'
-    ) {
-      const url = request.nextUrl.clone();
-      url.pathname = '/admin';
-      url.search = '';
-      url.searchParams.set('error', 'super_admin_required');
-      return NextResponse.redirect(url);
-    }
-    return response;
-  }
 
   // If Supabase environment is not yet configured, still guard /admin/* while allowing public browsing
   if (!supabaseUrl || !supabaseAnonKey) {
@@ -102,7 +76,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // Protect admin routes: must have special admin session or Supabase user with is_admin / is_super_admin
+  // Protect admin routes: must be a Supabase user with is_admin / is_super_admin
   if (pathname.startsWith('/admin')) {
     if (pathname.startsWith('/admin/login')) {
       if (user) {

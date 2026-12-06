@@ -2,8 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { Flag, CheckCircle2, History } from 'lucide-react';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { getAdminShellSummary, isLiveAdminBackend } from '@/lib/admin-data';
-import { getAdminDemoState } from '@/lib/admin-demo-store';
+import { getAdminShellSummary } from '@/lib/admin-data';
 import { AdminShell } from '@/components/admin/AdminShell';
 import { DismissReportButton } from '@/components/admin/AdminActionControls';
 import { TakedownButton } from '@/components/admin/TakedownButton';
@@ -30,89 +29,53 @@ export default async function AdminReportsPage() {
   let pendingReports: ReportRow[] = [];
   let resolvedReports: ReportRow[] = [];
 
-  if (isLiveAdminBackend()) {
-    try {
-      const adminClient = createAdminClient();
-      const [pendingRes, resolvedRes] = await Promise.all([
-        adminClient
-          .from('reports')
-          .select(`
+  try {
+    const adminClient = createAdminClient();
+    const [pendingRes, resolvedRes] = await Promise.all([
+      adminClient
+        .from('reports')
+        .select(`
+          id,
+          reason,
+          details,
+          status,
+          created_at,
+          reviewed_at,
+          listings (
             id,
-            reason,
-            details,
-            status,
-            created_at,
-            reviewed_at,
-            listings (
-              id,
-              title,
-              slug,
-              availability_status
-            )
-          `)
-          .eq('status', 'pending')
-          .order('created_at', { ascending: false }),
-        adminClient
-          .from('reports')
-          .select(`
+            title,
+            slug,
+            availability_status
+          )
+        `)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false }),
+      adminClient
+        .from('reports')
+        .select(`
+          id,
+          reason,
+          details,
+          status,
+          created_at,
+          reviewed_at,
+          listings (
             id,
-            reason,
-            details,
-            status,
-            created_at,
-            reviewed_at,
-            listings (
-              id,
-              title,
-              slug,
-              availability_status
-            )
-          `)
-          .in('status', ['actioned', 'dismissed', 'reviewed'])
-          .order('reviewed_at', { ascending: false })
-          .limit(10),
-      ]);
+            title,
+            slug,
+            availability_status
+          )
+        `)
+        .in('status', ['actioned', 'dismissed', 'reviewed'])
+        .order('reviewed_at', { ascending: false })
+        .limit(10),
+    ]);
 
-      pendingReports = (pendingRes.data ?? []) as unknown as ReportRow[];
-      resolvedReports = (resolvedRes.data ?? []) as unknown as ReportRow[];
-    } catch {
-      pendingReports = [];
-      resolvedReports = [];
-    }
-  } else {
-    const state = getAdminDemoState();
-    pendingReports = state.reports
-      .filter((r) => r.status === 'pending')
-      .map((r) => ({
-        id: r.id,
-        reason: r.reason,
-        details: r.details,
-        status: r.status,
-        created_at: r.created_at,
-        reviewed_at: r.reviewed_at,
-        listings: {
-          id: r.listing_id,
-          title: r.listing_title,
-          slug: r.listing_slug,
-          availability_status: r.listing_status,
-        },
-      }));
-    resolvedReports = state.reports
-      .filter((r) => r.status !== 'pending')
-      .map((r) => ({
-        id: r.id,
-        reason: r.reason,
-        details: r.details,
-        status: r.status,
-        created_at: r.created_at,
-        reviewed_at: r.reviewed_at,
-        listings: {
-          id: r.listing_id,
-          title: r.listing_title,
-          slug: r.listing_slug,
-          availability_status: r.listing_status,
-        },
-      }));
+    pendingReports = (pendingRes.data ?? []) as unknown as ReportRow[];
+    resolvedReports = (resolvedRes.data ?? []) as unknown as ReportRow[];
+  } catch {
+    pendingReports = [];
+    resolvedReports = [];
   }
 
   return (
@@ -122,7 +85,6 @@ export default async function AdminReportsPage() {
       activeAdsCount={shell.activeAdsCount}
       pendingReportsCount={pendingReports.length}
       adminTeamCount={shell.adminTeamCount}
-      isLiveBackend={shell.isLiveBackend}
       isSuperAdmin={shell.isSuperAdmin}
       adminEmail={shell.adminEmail}
     >

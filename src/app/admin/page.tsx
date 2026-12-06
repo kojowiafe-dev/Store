@@ -14,8 +14,7 @@ import {
   UserCog,
 } from 'lucide-react';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { getAdminShellSummary, isLiveAdminBackend } from '@/lib/admin-data';
-import { getAdminDemoState, syncDemoAdCampaigns } from '@/lib/admin-demo-store';
+import { getAdminShellSummary } from '@/lib/admin-data';
 import {
   purgeExpiredDeletedStorefronts,
   syncAdCampaignStatuses,
@@ -85,7 +84,7 @@ export default async function AdminOverviewPage({
   let expiredCount = 0;
   let contactTapsCount = 0;
   let approvedSellersCount = 0;
-  let pendingSellersCount = shell.pendingSellersCount;
+  const pendingSellersCount = shell.pendingSellersCount;
   let ugVerifiedCount = 0;
   let activeHallsCount = 1;
   let totalHallsCount = 1;
@@ -96,209 +95,142 @@ export default async function AdminOverviewPage({
   let recentCampaigns: OverviewCampaignRow[] = [];
   let phase4MigrationPending = false;
 
-  if (isLiveAdminBackend()) {
-    try {
-      const admin = createAdminClient();
+  try {
+    const admin = createAdminClient();
 
-      const [
-        availableRes,
-        confirmRes,
-        expiredRes,
-        tapsRes,
-        approvedSellersRes,
-        activeHallsRes,
-        totalHallsRes,
-        campaignsRes,
-      ] = await Promise.all([
-        admin
-          .from('listings')
-          .select('id', { count: 'exact', head: true })
-          .eq('availability_status', 'AVAILABLE')
-          .is('deleted_at', null),
-        admin
-          .from('listings')
-          .select('id', { count: 'exact', head: true })
-          .eq('availability_status', 'NEEDS_CONFIRMATION')
-          .is('deleted_at', null),
-        admin
-          .from('listings')
-          .select('id', { count: 'exact', head: true })
-          .eq('availability_status', 'EXPIRED')
-          .is('deleted_at', null),
-        admin
-          .from('listing_events')
-          .select('id', { count: 'exact', head: true })
-          .eq('event_type', 'contact_tapped'),
-        admin
-          .from('seller_profiles')
-          .select('id', { count: 'exact', head: true })
-          .eq('is_approved', true)
-          .is('deleted_at', null),
-        admin
-          .from('halls')
-          .select('id', { count: 'exact', head: true })
-          .eq('is_active', true),
-        admin.from('halls').select('id', { count: 'exact', head: true }),
-        admin
-          .from('ad_campaigns')
-          .select(
-            'id, package_name, seller_id, amount_ghs, status, starts_at, ends_at, seller_profiles(store_name, storefront_slug)'
-          )
-          .order('created_at', { ascending: false })
-          .limit(12),
-      ]);
-
-      availableCount = availableRes.count ?? 0;
-      needsConfirmCount = confirmRes.count ?? 0;
-      expiredCount = expiredRes.count ?? 0;
-      contactTapsCount = tapsRes.count ?? 0;
-      approvedSellersCount = approvedSellersRes.count ?? 0;
-      activeHallsCount = activeHallsRes.count ?? 1;
-      totalHallsCount = totalHallsRes.count ?? 1;
-
-      if (campaignsRes.error) {
-        phase4MigrationPending = true;
-      } else {
-        const rows = (campaignsRes.data ?? []) as unknown as Array<{
-          id: string;
-          package_name: string;
-          amount_ghs: number;
-          status: AdCampaignStatus;
-          starts_at: string;
-          ends_at: string;
-          seller_profiles: { store_name: string; storefront_slug: string } | null;
-        }>;
-        adRevenueGhs = rows
-          .filter((r) => r.status !== 'reverted')
-          .reduce((sum, r) => sum + Number(r.amount_ghs || 0), 0);
-        scheduledAdsCount = rows.filter((r) => r.status === 'scheduled').length;
-        recentCampaigns = rows.slice(0, 5).map((r) => ({
-          id: r.id,
-          package_name: r.package_name,
-          seller_name: r.seller_profiles?.store_name ?? 'Storefront',
-          storefront_slug: r.seller_profiles?.storefront_slug ?? '',
-          amount_ghs: Number(r.amount_ghs || 0),
-          status: r.status,
-          starts_at: r.starts_at,
-          ends_at: r.ends_at,
-        }));
-      }
-
-      const storeQuery = await admin
+    const [
+      availableRes,
+      confirmRes,
+      expiredRes,
+      tapsRes,
+      approvedSellersRes,
+      activeHallsRes,
+      totalHallsRes,
+      campaignsRes,
+    ] = await Promise.all([
+      admin
+        .from('listings')
+        .select('id', { count: 'exact', head: true })
+        .eq('availability_status', 'AVAILABLE')
+        .is('deleted_at', null),
+      admin
+        .from('listings')
+        .select('id', { count: 'exact', head: true })
+        .eq('availability_status', 'NEEDS_CONFIRMATION')
+        .is('deleted_at', null),
+      admin
+        .from('listings')
+        .select('id', { count: 'exact', head: true })
+        .eq('availability_status', 'EXPIRED')
+        .is('deleted_at', null),
+      admin
+        .from('listing_events')
+        .select('id', { count: 'exact', head: true })
+        .eq('event_type', 'contact_tapped'),
+      admin
         .from('seller_profiles')
+        .select('id', { count: 'exact', head: true })
+        .eq('is_approved', true)
+        .is('deleted_at', null),
+      admin
+        .from('halls')
+        .select('id', { count: 'exact', head: true })
+        .eq('is_active', true),
+      admin.from('halls').select('id', { count: 'exact', head: true }),
+      admin
+        .from('ad_campaigns')
         .select(
-          'id, store_name, storefront_slug, is_approved, ug_student_verified, is_featured, featured_until'
+          'id, package_name, seller_id, amount_ghs, status, starts_at, ends_at, seller_profiles(store_name, storefront_slug)'
         )
+        .order('created_at', { ascending: false })
+        .limit(12),
+    ]);
+
+    availableCount = availableRes.count ?? 0;
+    needsConfirmCount = confirmRes.count ?? 0;
+    expiredCount = expiredRes.count ?? 0;
+    contactTapsCount = tapsRes.count ?? 0;
+    approvedSellersCount = approvedSellersRes.count ?? 0;
+    activeHallsCount = activeHallsRes.count ?? 1;
+    totalHallsCount = totalHallsRes.count ?? 1;
+
+    if (campaignsRes.error) {
+      phase4MigrationPending = true;
+    } else {
+      const rows = (campaignsRes.data ?? []) as unknown as Array<{
+        id: string;
+        package_name: string;
+        amount_ghs: number;
+        status: AdCampaignStatus;
+        starts_at: string;
+        ends_at: string;
+        seller_profiles: { store_name: string; storefront_slug: string } | null;
+      }>;
+      adRevenueGhs = rows
+        .filter((r) => r.status !== 'reverted')
+        .reduce((sum, r) => sum + Number(r.amount_ghs || 0), 0);
+      scheduledAdsCount = rows.filter((r) => r.status === 'scheduled').length;
+      recentCampaigns = rows.slice(0, 5).map((r) => ({
+        id: r.id,
+        package_name: r.package_name,
+        seller_name: r.seller_profiles?.store_name ?? 'Storefront',
+        storefront_slug: r.seller_profiles?.storefront_slug ?? '',
+        amount_ghs: Number(r.amount_ghs || 0),
+        status: r.status,
+        starts_at: r.starts_at,
+        ends_at: r.ends_at,
+      }));
+    }
+
+    const storeQuery = await admin
+      .from('seller_profiles')
+      .select(
+        'id, store_name, storefront_slug, is_approved, ug_student_verified, is_featured, featured_until'
+      )
+      .eq('is_approved', true)
+      .order('created_at', { ascending: false })
+      .limit(10);
+
+    if (storeQuery.error) {
+      const legacyStores = await admin
+        .from('seller_profiles')
+        .select('id, store_name, storefront_slug, is_approved')
         .eq('is_approved', true)
         .order('created_at', { ascending: false })
         .limit(10);
+      storefronts = (legacyStores.data ?? []) as unknown as AdminStoreRow[];
+    } else {
+      storefronts = (storeQuery.data ?? []) as unknown as AdminStoreRow[];
+    }
 
-      if (storeQuery.error) {
-        const legacyStores = await admin
-          .from('seller_profiles')
-          .select('id, store_name, storefront_slug, is_approved')
-          .eq('is_approved', true)
-          .order('created_at', { ascending: false })
-          .limit(10);
-        storefronts = (legacyStores.data ?? []) as unknown as AdminStoreRow[];
-      } else {
-        storefronts = (storeQuery.data ?? []) as unknown as AdminStoreRow[];
-      }
+    ugVerifiedCount = storefronts.filter((s) => Boolean(s.ug_student_verified)).length;
 
-      ugVerifiedCount = storefronts.filter((s) => Boolean(s.ug_student_verified)).length;
+    const listingQuery = await admin
+      .from('listings')
+      .select(
+        'id, slug, title, price, currency, availability_status, is_featured, featured_until, seller_profiles(store_name)'
+      )
+      .in('availability_status', ['AVAILABLE', 'NEEDS_CONFIRMATION'])
+      .is('deleted_at', null)
+      .order('created_at', { ascending: false })
+      .limit(10);
 
-      const listingQuery = await admin
+    if (listingQuery.error) {
+      const legacyListings = await admin
         .from('listings')
         .select(
-          'id, slug, title, price, currency, availability_status, is_featured, featured_until, seller_profiles(store_name)'
+          'id, slug, title, price, currency, availability_status, seller_profiles(store_name)'
         )
         .in('availability_status', ['AVAILABLE', 'NEEDS_CONFIRMATION'])
         .is('deleted_at', null)
         .order('created_at', { ascending: false })
         .limit(10);
-
-      if (listingQuery.error) {
-        const legacyListings = await admin
-          .from('listings')
-          .select(
-            'id, slug, title, price, currency, availability_status, seller_profiles(store_name)'
-          )
-          .in('availability_status', ['AVAILABLE', 'NEEDS_CONFIRMATION'])
-          .is('deleted_at', null)
-          .order('created_at', { ascending: false })
-          .limit(10);
-        recentListings = (legacyListings.data ?? []) as unknown as AdminListingRow[];
-      } else {
-        recentListings = (listingQuery.data ?? []) as unknown as AdminListingRow[];
-      }
-    } catch {
-      // Fallback safely to zeroed state
+      recentListings = (legacyListings.data ?? []) as unknown as AdminListingRow[];
+    } else {
+      recentListings = (listingQuery.data ?? []) as unknown as AdminListingRow[];
     }
-  } else {
-    syncDemoAdCampaigns();
-    const state = getAdminDemoState();
-    availableCount = state.listings.filter(
-      (l) => !l.deleted_at && l.availability_status === 'AVAILABLE'
-    ).length;
-    needsConfirmCount = state.listings.filter(
-      (l) => !l.deleted_at && l.availability_status === 'NEEDS_CONFIRMATION'
-    ).length;
-    expiredCount = state.listings.filter(
-      (l) => !l.deleted_at && l.availability_status === 'EXPIRED'
-    ).length;
-    contactTapsCount = state.whatsappTaps;
-    approvedSellersCount = state.sellers.filter((s) => !s.deleted_at && s.is_approved).length;
-    pendingSellersCount = state.sellers.filter((s) => !s.deleted_at && !s.is_approved).length;
-    ugVerifiedCount = state.sellers.filter((s) => !s.deleted_at && s.ug_student_verified).length;
-    activeHallsCount = state.halls.filter((h) => h.is_active).length;
-    totalHallsCount = state.halls.length;
-
-    adRevenueGhs = state.campaigns
-      .filter((c) => c.status !== 'reverted')
-      .reduce((sum, c) => sum + c.amount_ghs, 0);
-    scheduledAdsCount = state.campaigns.filter((c) => c.status === 'scheduled').length;
-
-    storefronts = state.sellers
-      .filter((s) => !s.deleted_at && s.is_approved)
-      .map((s) => ({
-        id: s.id,
-        store_name: s.store_name,
-        storefront_slug: s.storefront_slug,
-        is_approved: s.is_approved,
-        ug_student_verified: s.ug_student_verified,
-        is_featured: s.is_featured,
-        featured_until: s.featured_until,
-      }));
-
-    recentListings = state.listings
-      .filter(
-        (l) =>
-          !l.deleted_at &&
-          (l.availability_status === 'AVAILABLE' ||
-            l.availability_status === 'NEEDS_CONFIRMATION')
-      )
-      .map((l) => ({
-        id: l.id,
-        slug: l.slug,
-        title: l.title,
-        price: l.price,
-        currency: l.currency,
-        availability_status: l.availability_status,
-        is_featured: l.is_featured,
-        featured_until: l.featured_until,
-        seller_profiles: { store_name: l.store_name },
-      }));
-
-    recentCampaigns = state.campaigns.slice(0, 5).map((c) => ({
-      id: c.id,
-      package_name: c.package_name,
-      seller_name: c.seller_name,
-      storefront_slug: c.storefront_slug,
-      amount_ghs: c.amount_ghs,
-      status: c.status,
-      starts_at: c.starts_at,
-      ends_at: c.ends_at,
-    }));
+  } catch {
+    // Fallback safely to zeroed state
   }
 
   const totalMonitoredListings = availableCount + needsConfirmCount + expiredCount;
@@ -316,7 +248,6 @@ export default async function AdminOverviewPage({
       activeAdsCount={shell.activeAdsCount}
       pendingReportsCount={shell.pendingReportsCount}
       adminTeamCount={shell.adminTeamCount}
-      isLiveBackend={shell.isLiveBackend}
       isSuperAdmin={shell.isSuperAdmin}
       adminEmail={shell.adminEmail}
     >

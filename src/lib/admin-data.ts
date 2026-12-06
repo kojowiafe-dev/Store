@@ -2,21 +2,14 @@ import { redirect } from 'next/navigation';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { isSupabaseConfigured } from '@/lib/constants';
 import { getCurrentViewer } from '@/lib/viewer';
-import { getAdminDemoState, syncDemoAdCampaigns } from '@/lib/admin-demo-store';
-import { computeAdProgress } from '@/lib/ad-lifecycle';
 
 export interface AdminShellSummary {
   pendingSellersCount: number;
   activeAdsCount: number;
   pendingReportsCount: number;
   adminTeamCount: number;
-  isLiveBackend: boolean;
   isSuperAdmin: boolean;
   adminEmail: string | null;
-}
-
-export function isLiveAdminBackend(): boolean {
-  return isSupabaseConfigured() && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
 }
 
 export async function getAdminShellSummary(): Promise<AdminShellSummary> {
@@ -24,29 +17,11 @@ export async function getAdminShellSummary(): Promise<AdminShellSummary> {
   if (!viewer.isAdmin) {
     redirect('/admin/login?error=not_admin');
   }
-  const isLiveBackend = isLiveAdminBackend();
 
-  if (!isLiveBackend) {
-    syncDemoAdCampaigns();
-    const state = getAdminDemoState();
-    const pendingSellersCount = state.sellers.filter(
-      (s) => !s.is_approved && !s.deleted_at
-    ).length;
-    const pendingReportsCount = state.reports.filter((r) => r.status === 'pending').length;
-    const activeAdsCount = state.campaigns.filter((c) => {
-      const prog = computeAdProgress(c.starts_at, c.ends_at, c.status);
-      return prog.effectiveStatus === 'active';
-    }).length;
-
-    return {
-      pendingSellersCount,
-      activeAdsCount,
-      pendingReportsCount,
-      adminTeamCount: state.admins.length,
-      isLiveBackend: false,
-      isSuperAdmin: viewer.isSuperAdmin,
-      adminEmail: viewer.email,
-    };
+  // Admin pages read with the service role. Fail loudly (error page) rather
+  // than render an empty dashboard that looks like "no data".
+  if (!isSupabaseConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    throw new Error('Admin portal requires SUPABASE_SERVICE_ROLE_KEY to be configured.');
   }
 
   try {
@@ -80,7 +55,6 @@ export async function getAdminShellSummary(): Promise<AdminShellSummary> {
       activeAdsCount: activeAdsRes.error ? 0 : (activeAdsRes.count ?? 0),
       pendingReportsCount: pendingReportsRes.count ?? 0,
       adminTeamCount: adminCountRes.count ?? 0,
-      isLiveBackend: true,
       isSuperAdmin: viewer.isSuperAdmin,
       adminEmail: viewer.email,
     };
@@ -90,7 +64,6 @@ export async function getAdminShellSummary(): Promise<AdminShellSummary> {
       activeAdsCount: 0,
       pendingReportsCount: 0,
       adminTeamCount: 0,
-      isLiveBackend: true,
       isSuperAdmin: viewer.isSuperAdmin,
       adminEmail: viewer.email,
     };

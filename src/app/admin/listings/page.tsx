@@ -2,8 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import { ExternalLink, Package, Search, Store } from 'lucide-react';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { getAdminShellSummary, isLiveAdminBackend } from '@/lib/admin-data';
-import { getAdminDemoState, syncDemoAdCampaigns } from '@/lib/admin-demo-store';
+import { getAdminShellSummary } from '@/lib/admin-data';
 import { formatAdminDateTime } from '@/lib/ad-lifecycle';
 import { isFeaturedActive } from '@/lib/constants';
 import { resolveStorageImageUrl } from '@/lib/storage-url';
@@ -59,61 +58,42 @@ export default async function AdminListingsPage({
   const shell = await getAdminShellSummary();
   let listings: AdminListingItem[] = [];
 
-  if (isLiveAdminBackend()) {
-    try {
-      const admin = createAdminClient();
-      let query = admin
+  try {
+    const admin = createAdminClient();
+    let query = admin
+      .from('listings')
+      .select(
+        'id, slug, title, price, currency, availability_status, is_featured, featured_until, created_at, seller_profiles(store_name, storefront_slug), listing_images(storage_path, is_primary)'
+      )
+      .order('created_at', { ascending: false })
+      .limit(100);
+
+    if (activeFilter !== 'all') {
+      query = query.eq('availability_status', activeFilter);
+    }
+
+    const listingsRes = await query;
+
+    if (listingsRes.error) {
+      let legacyQuery = admin
         .from('listings')
         .select(
-          'id, slug, title, price, currency, availability_status, is_featured, featured_until, created_at, seller_profiles(store_name, storefront_slug), listing_images(storage_path, is_primary)'
+          'id, slug, title, price, currency, availability_status, created_at, seller_profiles(store_name, storefront_slug), listing_images(storage_path, is_primary)'
         )
         .order('created_at', { ascending: false })
         .limit(100);
 
       if (activeFilter !== 'all') {
-        query = query.eq('availability_status', activeFilter);
+        legacyQuery = legacyQuery.eq('availability_status', activeFilter);
       }
 
-      const listingsRes = await query;
-
-      if (listingsRes.error) {
-        let legacyQuery = admin
-          .from('listings')
-          .select(
-            'id, slug, title, price, currency, availability_status, created_at, seller_profiles(store_name, storefront_slug), listing_images(storage_path, is_primary)'
-          )
-          .order('created_at', { ascending: false })
-          .limit(100);
-
-        if (activeFilter !== 'all') {
-          legacyQuery = legacyQuery.eq('availability_status', activeFilter);
-        }
-
-        const legacyRes = await legacyQuery;
-        listings = (legacyRes.data ?? []) as unknown as AdminListingItem[];
-      } else {
-        listings = (listingsRes.data ?? []) as unknown as AdminListingItem[];
-      }
-    } catch {
-      listings = [];
+      const legacyRes = await legacyQuery;
+      listings = (legacyRes.data ?? []) as unknown as AdminListingItem[];
+    } else {
+      listings = (listingsRes.data ?? []) as unknown as AdminListingItem[];
     }
-  } else {
-    syncDemoAdCampaigns();
-    const state = getAdminDemoState();
-    listings = state.listings
-      .filter((l) => activeFilter === 'all' || l.availability_status === activeFilter)
-      .map((l) => ({
-        id: l.id,
-        slug: l.slug,
-        title: l.title,
-        price: l.price,
-        currency: l.currency,
-        availability_status: l.availability_status,
-        is_featured: l.is_featured,
-        featured_until: l.featured_until,
-        created_at: l.created_at,
-        seller_profiles: { store_name: l.store_name, storefront_slug: l.storefront_slug },
-      }));
+  } catch {
+    listings = [];
   }
 
   const filteredListings = searchQuery
@@ -140,7 +120,6 @@ export default async function AdminListingsPage({
       activeAdsCount={shell.activeAdsCount}
       pendingReportsCount={shell.pendingReportsCount}
       adminTeamCount={shell.adminTeamCount}
-      isLiveBackend={shell.isLiveBackend}
       isSuperAdmin={shell.isSuperAdmin}
       adminEmail={shell.adminEmail}
     >

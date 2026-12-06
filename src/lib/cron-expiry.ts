@@ -1,9 +1,5 @@
 import { createAdminClient } from '@/lib/supabase/admin';
 import { isSupabaseConfigured } from '@/lib/constants';
-import {
-  purgeExpiredDemoStorefronts,
-  syncDemoAdCampaigns,
-} from '@/lib/admin-demo-store';
 
 export interface AdSyncResult {
   activatedCount: number;
@@ -43,7 +39,7 @@ export async function purgeExpiredDeletedStorefronts(
   const nowIso = new Date(nowMs).toISOString();
 
   if (!isSupabaseConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    return { purgedStorefrontsCount: purgeExpiredDemoStorefronts(nowMs) };
+    return { purgedStorefrontsCount: 0 };
   }
 
   let purgedStorefrontsCount = 0;
@@ -99,7 +95,7 @@ export async function syncAdCampaignStatuses(
   const nowIso = new Date().toISOString();
 
   if (!isSupabaseConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    return syncDemoAdCampaigns(Date.now());
+    return { activatedCount: 0, expiredCount: 0, clearedTargetsCount: 0 };
   }
 
   let activatedCount = 0;
