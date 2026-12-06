@@ -6,7 +6,6 @@ import {
   Store,
   ExternalLink,
   MapPin,
-  Clock,
   CheckCircle2,
   AlertCircle,
   Settings,
@@ -36,6 +35,7 @@ import { StoreStatusQuickBar } from '@/components/seller/StoreStatusQuickBar';
 import { VerifyUgEmailCard } from '@/components/seller/VerifyUgEmailCard';
 import { UgVerifiedBadge } from '@/components/ui/StoreTrustBadges';
 import { ShareButton } from '@/components/ui/ShareButton';
+import { NeedsAttentionBar } from '@/components/seller/NeedsAttentionBar';
 import type {
   ListingAvailabilityStatus,
   StoreOperatingStatus,
@@ -214,11 +214,28 @@ export default async function SellerDashboardPage({
 
   const adsEnabled = await isAdsEnabled();
   const hallName = seller.halls?.name ?? PILOT_HALL.name;
+  // Most urgent first: needs confirmation, then live, then everything else.
+  const STATUS_ORDER: Partial<Record<ListingAvailabilityStatus, number>> = {
+    NEEDS_CONFIRMATION: 0,
+    AVAILABLE: 1,
+    EXPIRED: 2,
+    SOLD_OUT: 3,
+    PAUSED: 4,
+  };
+  listings = [...listings].sort(
+    (a, b) =>
+      (STATUS_ORDER[a.availability_status] ?? 9) -
+      (STATUS_ORDER[b.availability_status] ?? 9)
+  );
   const activeCount = listings.filter(
     (l) => l.availability_status === 'AVAILABLE'
   ).length;
-  const needsConfirmCount = listings.filter(
-    (l) => l.availability_status === 'NEEDS_CONFIRMATION'
+  const needsConfirmTitles = listings
+    .filter((l) => l.availability_status === 'NEEDS_CONFIRMATION')
+    .map((l) => l.title);
+  const needsConfirmCount = needsConfirmTitles.length;
+  const expiredCount = listings.filter(
+    (l) => l.availability_status === 'EXPIRED'
   ).length;
   const adminAdUrl = buildAdminAdWhatsAppUrl({
     storeName: seller.store_name,
@@ -282,88 +299,89 @@ export default async function SellerDashboardPage({
         )}
 
       {/* Seller Header */}
-      <div className="surface-card p-5 sm:p-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-ink">
-                {seller.store_name}
-              </h1>
-              {seller.is_approved ? (
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-400/10 border border-emerald-200/70 dark:border-emerald-400/25 px-2 py-0.5 rounded-full">
-                  <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                  Live on Campus Store
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-400/10 border border-amber-200/70 dark:border-amber-400/25 px-2 py-0.5 rounded-full">
-                  <AlertCircle className="w-3 h-3 text-amber-600 dark:text-amber-400" />
-                  Pending Approval
-                </span>
-              )}
-              {seller.ug_student_verified && (
-                <UgVerifiedBadge
-                  ugStudentVerified
-                  hallApproved={seller.is_approved}
-                />
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-ink-subtle font-normal">
-              <span className="inline-flex items-center gap-1 text-ink-subtle">
-                <MapPin className="w-3 h-3 text-ink-subtle" />
-                {hallName}
-              </span>
-              <span>&middot;</span>
-              <Link
-                href={`/store/${seller.storefront_slug}`}
-                target="_blank"
-                className="text-ug-navy dark:text-sky-300 font-normal hover:underline inline-flex items-center gap-1"
-              >
-                <span>View Public Store</span>
-                <ExternalLink className="w-3 h-3" />
-              </Link>
-              <span>&middot;</span>
-              <Link
-                href="/seller/profile"
-                className="text-ink-subtle hover:text-ug-navy dark:hover:text-sky-300 font-normal inline-flex items-center gap-1 transition-colors"
-              >
-                <Settings className="w-3 h-3" />
-                <span>Settings</span>
-              </Link>
-              <span>&middot;</span>
-              <SignOutButton />
-            </div>
-          </div>
-
+      <header className="surface-card p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="space-y-1.5 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
+            <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-ink">
+              {seller.store_name}
+            </h1>
+            {seller.is_approved ? (
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-400/10 border border-emerald-200/70 dark:border-emerald-400/25 px-2 py-0.5 rounded-full">
+                <CheckCircle2 className="w-3 h-3" />
+                Live
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-400/10 border border-amber-200/70 dark:border-amber-400/25 px-2 py-0.5 rounded-full">
+                <AlertCircle className="w-3 h-3" />
+                Pending approval
+              </span>
+            )}
+            {seller.ug_student_verified && (
+              <UgVerifiedBadge
+                ugStudentVerified
+                hallApproved={seller.is_approved}
+              />
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-subtle">
+            <span className="inline-flex items-center gap-1">
+              <MapPin className="w-3.5 h-3.5" />
+              {hallName}
+            </span>
             <Link
-              href="/seller/profile"
-              className="btn-secondary inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium text-ink transition-colors shrink-0"
+              href={`/store/${seller.storefront_slug}`}
+              target="_blank"
+              className="inline-flex items-center gap-1 text-ug-navy dark:text-sky-300 hover:underline"
             >
-              <Settings className="w-3.5 h-3.5 text-accent" />
-              <span>Edit Store &amp; Profile</span>
-            </Link>
-            <StoreQRCodeModal
-              storeName={seller.store_name}
-              storefrontSlug={seller.storefront_slug}
-            />
-            <ShareButton
-              title={`${seller.store_name} on Campus Store`}
-              text={`Check out ${seller.store_name} on Campus Store (${hallName}):`}
-              url={`/store/${seller.storefront_slug}`}
-              label="Share Store"
-              variant="secondary"
-            />
-            <Link
-              href="/seller/listings/new"
-              className="btn-primary inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold transition-all shadow-xs shrink-0"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Post Listing</span>
+              <span>View public store</span>
+              <ExternalLink className="w-3.5 h-3.5" />
             </Link>
           </div>
+
+          {!seller.is_approved && (
+            <p className="text-xs text-ink-muted max-w-md leading-relaxed">
+              You can add listings now. Buyers will see them once an admin
+              approves your store, usually within a day.
+            </p>
+          )}
         </div>
-      </div>
+
+        <div className="flex flex-wrap items-center gap-2 md:justify-end shrink-0">
+          <Link
+            href="/seller/listings/new"
+            className="btn-primary inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold transition-all shadow-xs"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Post listing</span>
+          </Link>
+          <ShareButton
+            title={`${seller.store_name} on Campus Store`}
+            text={`Check out ${seller.store_name} on Campus Store (${hallName}):`}
+            url={`/store/${seller.storefront_slug}`}
+            label="Share"
+            variant="secondary"
+          />
+          <StoreQRCodeModal
+            storeName={seller.store_name}
+            storefrontSlug={seller.storefront_slug}
+          />
+          <Link
+            href="/seller/profile"
+            className="btn-secondary inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium text-ink transition-colors"
+          >
+            <Settings className="w-3.5 h-3.5" />
+            <span>Settings</span>
+          </Link>
+          <SignOutButton />
+        </div>
+      </header>
+
+      <NeedsAttentionBar
+        needsConfirmTitles={needsConfirmTitles}
+        expiredCount={expiredCount}
+        hallName={hallName}
+      />
 
       {/* Live Store Status & Pickup Spot Quick Bar */}
       <StoreStatusQuickBar
@@ -372,33 +390,35 @@ export default async function SellerDashboardPage({
         initialPickupSpot={seller.primary_pickup_spot ?? ''}
       />
 
-      {/* Quick Seller Insights */}
-      <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
-        <div className="surface-card p-3.5 sm:p-4 hover:-translate-y-0.5 transition-transform duration-200">
-          <p className="text-[11px] text-ink-subtle font-medium">
-            Active Items
-          </p>
-          <p className="font-display text-xl sm:text-2xl font-bold text-ink mt-0.5 tabular-nums">
-            {activeCount}
-          </p>
-        </div>
-        <div className="surface-card p-3.5 sm:p-4 hover:-translate-y-0.5 transition-transform duration-200">
-          <p className="text-[11px] text-ink-subtle font-medium">
-            Needs Stock Check
-          </p>
-          <p className="font-display text-xl sm:text-2xl font-bold text-amber-600 dark:text-amber-400 mt-0.5 tabular-nums">
-            {needsConfirmCount}
-          </p>
-        </div>
-        <div className="surface-card p-3.5 sm:p-4 hover:-translate-y-0.5 transition-transform duration-200">
-          <p className="text-[11px] text-ink-subtle font-medium">
-            WhatsApp Taps
-          </p>
-          <p className="font-display text-xl sm:text-2xl font-bold text-emerald-700 dark:text-emerald-300 mt-0.5 tabular-nums">
-            {whatsappTaps}
-          </p>
-        </div>
-      </div>
+      {/* At-a-glance numbers */}
+      <dl className="grid grid-cols-2 md:grid-cols-4 gap-2.5 sm:gap-3">
+        {[
+          { label: 'Live', value: activeCount, tone: 'text-ink' },
+          {
+            label: 'Need confirming',
+            value: needsConfirmCount,
+            tone:
+              needsConfirmCount > 0
+                ? 'text-amber-600 dark:text-amber-400'
+                : 'text-ink',
+          },
+          { label: 'Expired', value: expiredCount, tone: 'text-ink' },
+          {
+            label: 'WhatsApp taps (all time)',
+            value: whatsappTaps,
+            tone: 'text-emerald-700 dark:text-emerald-300',
+          },
+        ].map((stat) => (
+          <div key={stat.label} className="surface-card px-4 py-3">
+            <dt className="text-xs text-ink-subtle">{stat.label}</dt>
+            <dd
+              className={`font-display text-2xl font-bold tabular-nums ${stat.tone}`}
+            >
+              {stat.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
 
       {/* Promote & Advertise Banner */}
       {adsEnabled && (
@@ -438,25 +458,11 @@ export default async function SellerDashboardPage({
         </div>
       )}
 
-      {/* Expiry Rule Reminder Banner */}
-      <div className="p-3.5 bg-canvas/80 border border-line/80 rounded-xl text-xs text-ink-muted flex items-start gap-2.5 font-normal leading-relaxed">
-        <Clock className="w-4 h-4 text-ug-navy dark:text-sky-300 shrink-0 mt-0.5" />
-        <p>
-          <span className="font-medium text-ink">Availability Rule: </span>
-          Listings automatically expire based on category duration. When an item
-          asks for confirmation, tap{' '}
-          <span className="font-medium text-ink">
-            &ldquo;Confirm Stock&rdquo;
-          </span>{' '}
-          to refresh its timer and keep it visible in {hallName}.
-        </p>
-      </div>
-
       {/* Listings Section */}
       <div className="space-y-3">
         <div className="flex items-center justify-between border-b border-line/80 pb-2.5">
           <h2 className="text-sm sm:text-base font-semibold text-ink">
-            Your Listings ({listings.length})
+            Your listings ({listings.length})
           </h2>
         </div>
 

@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState, useTransition } from 'react';
-import Link from 'next/link';
 import {
   CheckCircle2,
   Pause,
@@ -27,6 +26,7 @@ import { StatusBadge } from '@/components/ui/Badge';
 import { FadeImage } from '@/components/ui/FadeImage';
 import { StatusFlyerModal } from '@/components/seller/StatusFlyerModal';
 import { useToast } from '@/components/ui/Toast';
+import { ActionMenu, type ActionMenuItem } from '@/components/ui/ActionMenu';
 import type { ListingAvailabilityStatus } from '@/types/database.types';
 
 interface SellerListingItemProps {
@@ -120,9 +120,76 @@ export function SellerListingItem({
   const isPaused = listing.availability_status === 'PAUSED';
   const isSoldOut = listing.availability_status === 'SOLD_OUT';
   const isExpired = listing.availability_status === 'EXPIRED';
+  const isLive = isAvailable || isNeedsConfirmation;
+
+  // What the seller most needs to know about time, in plain words.
+  const timing = (() => {
+    if (!listing.expires_at) return null;
+    const rel = formatRelativeDate(listing.expires_at);
+    if (isNeedsConfirmation)
+      return { text: `Hidden ${rel} unless confirmed`, urgent: true };
+    if (isAvailable) return { text: `Expires ${rel}`, urgent: false };
+    if (isExpired) return { text: `Expired ${rel}`, urgent: false };
+    return null;
+  })();
+
+  const relistLabel = isSoldOut ? 'Restock' : isPaused ? 'Resume' : 'Relist';
+
+  const menuItems: ActionMenuItem[] = [
+    {
+      label: 'Edit listing',
+      icon: Pencil,
+      href: `/seller/listings/${listing.id}/edit`,
+    },
+    {
+      label: 'View public page',
+      icon: ExternalLink,
+      href: `/listings/${listing.slug}`,
+      external: true,
+    },
+    ...(isLive
+      ? [
+          {
+            label: 'Mark sold out',
+            icon: Archive,
+            onSelect: handleSoldOut,
+            disabled: isPending,
+          },
+          {
+            label: 'Pause listing',
+            icon: Pause,
+            onSelect: handlePause,
+            disabled: isPending,
+          },
+        ]
+      : []),
+    ...(adsEnabled && isLive
+      ? [
+          {
+            label: 'Boost with an ad',
+            icon: Megaphone,
+            href: boostListingUrl,
+            external: true,
+          },
+        ]
+      : []),
+    {
+      label: 'Delete listing',
+      icon: Trash2,
+      tone: 'danger' as const,
+      onSelect: () => setConfirmingDelete(true),
+      disabled: isPending,
+    },
+  ];
 
   return (
-    <div className="bg-surface border border-line/80 rounded-xl p-3.5 sm:p-4 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div
+      className={`bg-surface border rounded-xl p-3.5 sm:p-4 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+        isNeedsConfirmation
+          ? 'border-amber-300/80 dark:border-amber-400/30'
+          : 'border-line/80'
+      }`}
+    >
       <div className="flex items-start gap-3 flex-1 min-w-0">
         {/* Product thumbnail: primary_image_path is already a full public URL */}
         <div className="relative w-14 h-14 sm:w-16 sm:h-16 shrink-0 rounded-lg overflow-hidden bg-surface-sunken border border-line/80">
@@ -142,99 +209,97 @@ export function SellerListingItem({
         </div>
 
         <div className="space-y-1 flex-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge status={listing.availability_status} />
-            {listing.expires_at && (
-              <span className="text-[11px] text-ink-subtle inline-flex items-center gap-1 font-normal">
-                <Clock className="w-3 h-3 text-ink-subtle" />
-                <span>Expires {formatRelativeDate(listing.expires_at)}</span>
-              </span>
-            )}
-          </div>
-
-          <Link
-            href={`/listings/${listing.slug}`}
-            target="_blank"
-            className="font-medium text-ink text-xs sm:text-sm hover:text-ug-navy dark:hover:text-sky-300 inline-flex items-center gap-1.5 group transition-colors"
-          >
-            <span className="truncate">{listing.title}</span>
-            <ExternalLink className="w-3 h-3 text-ink-subtle opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
-          </Link>
-
-          <p className="text-xs sm:text-sm font-bold text-emerald-700 dark:text-emerald-300 tracking-tight">
+          <p className="font-medium text-ink text-sm truncate">
+            {listing.title}
+          </p>
+          <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300 tracking-tight">
             {formatPrice(
               listing.price,
               listing.currency,
               listing.price_negotiable
             )}
           </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge status={listing.availability_status} />
+            {timing && (
+              <span
+                className={`text-xs inline-flex items-center gap-1 ${
+                  timing.urgent
+                    ? 'text-amber-700 dark:text-amber-300 font-medium'
+                    : 'text-ink-subtle'
+                }`}
+              >
+                <Clock className="w-3 h-3" />
+                <span>{timing.text}</span>
+              </span>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Action Buttons */}
-      <div className="flex flex-wrap items-center gap-1.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-line shrink-0">
-        {/* Confirm Available Button */}
-        {(isNeedsConfirmation || isAvailable) && (
+      {/* Actions: one primary action, the flyer, then everything else in the menu */}
+      {confirmingDelete ? (
+        <div
+          role="alertdialog"
+          aria-label={`Delete ${listing.title}?`}
+          className="flex items-center justify-end gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-line shrink-0"
+        >
+          <span className="text-xs text-ink-muted">Delete this listing?</span>
           <button
             type="button"
             disabled={isPending}
-            onClick={handleConfirm}
-            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
-              isNeedsConfirmation
-                ? 'bg-amber-600 text-white hover:bg-amber-700 shadow-2xs'
-                : 'bg-emerald-50 dark:bg-emerald-400/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100/80 dark:hover:bg-emerald-400/15 border border-emerald-200/70 dark:border-emerald-400/25'
-            }`}
+            onClick={() => setConfirmingDelete(false)}
+            className="px-3 py-1.5 rounded-lg text-xs font-medium text-ink-muted hover:text-ink border border-line/80 transition-colors cursor-pointer"
           >
-            <CheckCircle2 className="w-3 h-3" />
-            <span>
-              {isNeedsConfirmation ? 'Confirm Stock' : 'Still Available'}
-            </span>
+            Cancel
           </button>
-        )}
-
-        {/* Sold out toggle */}
-        {isAvailable && (
           <button
             type="button"
             disabled={isPending}
-            onClick={handleSoldOut}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-normal text-ink-muted hover:bg-surface-muted border border-line/80 transition-colors"
+            onClick={handleDelete}
+            className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 transition-colors cursor-pointer disabled:opacity-50"
           >
-            <Archive className="w-3 h-3 text-ink-subtle" />
-            <span>Sold Out</span>
+            {isPending ? 'Deleting…' : 'Delete'}
           </button>
-        )}
+        </div>
+      ) : (
+        <div className="flex items-center justify-end gap-1.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-line shrink-0">
+          {isNeedsConfirmation && (
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={handleConfirm}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 text-white hover:bg-amber-700 shadow-2xs transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>Confirm stock</span>
+            </button>
+          )}
+          {isAvailable && (
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={handleConfirm}
+              title="Restart this listing's timer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-400/10 hover:bg-emerald-100/80 dark:hover:bg-emerald-400/15 border border-emerald-200/70 dark:border-emerald-400/25 transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>Still available</span>
+            </button>
+          )}
+          {(isPaused || isSoldOut || isExpired) && (
+            <button
+              type="button"
+              disabled={isPending}
+              onClick={handleResume}
+              className="btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors shadow-2xs disabled:opacity-50 cursor-pointer"
+            >
+              <Play className="w-3.5 h-3.5" />
+              <span>{relistLabel}</span>
+            </button>
+          )}
 
-        {/* Resume button */}
-        {(isPaused || isSoldOut || isExpired) && (
-          <button
-            type="button"
-            disabled={isPending}
-            onClick={handleResume}
-            className="btn-primary inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors shadow-2xs"
-          >
-            <Play className="w-3 h-3" />
-            <span>Restock / Resume</span>
-          </button>
-        )}
-
-        {/* Pause button */}
-        {isAvailable && (
-          <button
-            type="button"
-            disabled={isPending}
-            onClick={handlePause}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-normal text-ink-muted hover:bg-surface-muted border border-line/80 transition-colors"
-          >
-            <Pause className="w-3 h-3 text-ink-subtle" />
-            <span>Pause</span>
-          </button>
-        )}
-
-        {/* WhatsApp Status 9:16 Flyer Generator */}
-        {(isAvailable || isNeedsConfirmation) &&
-          storeName &&
-          storefrontSlug && (
+          {isLive && storeName && storefrontSlug && (
             <StatusFlyerModal
               listing={listing}
               storeName={storeName}
@@ -244,61 +309,12 @@ export function SellerListingItem({
             />
           )}
 
-        {/* Boost Item via Admin WhatsApp */}
-        {adsEnabled && (isAvailable || isNeedsConfirmation) && (
-          <a
-            href={boostListingUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-ug-navy dark:text-sky-300 bg-ug-navy/5 dark:bg-sky-400/10 hover:bg-ug-navy/10 dark:hover:bg-sky-400/10 border border-ug-navy/15 dark:border-sky-400/30 transition-colors"
-            title="Promote this listing with Admin"
-          >
-            <Megaphone className="w-3 h-3" />
-            <span>Boost</span>
-          </a>
-        )}
-
-        {/* Edit */}
-        <Link
-          href={`/seller/listings/${listing.id}/edit`}
-          className="p-1.5 rounded-lg text-ink-subtle hover:text-ug-navy dark:hover:text-sky-300 hover:bg-surface-muted transition-colors"
-          title="Edit listing"
-        >
-          <Pencil className="w-3.5 h-3.5" />
-        </Link>
-
-        {/* Delete */}
-        {confirmingDelete ? (
-          <div className="inline-flex items-center gap-1">
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={handleDelete}
-              className="px-2 py-1 rounded-lg text-[11px] font-medium text-white bg-rose-600 hover:bg-rose-700 transition-colors cursor-pointer"
-            >
-              Confirm
-            </button>
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={() => setConfirmingDelete(false)}
-              className="px-2 py-1 rounded-lg text-[11px] font-normal text-ink-subtle hover:text-ink transition-colors cursor-pointer"
-            >
-              Cancel
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            disabled={isPending}
-            onClick={() => setConfirmingDelete(true)}
-            className="p-1.5 rounded-lg text-ink-subtle hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-400/10 transition-colors cursor-pointer"
-            title="Delete listing"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
-        )}
-      </div>
+          <ActionMenu
+            items={menuItems}
+            label={`More actions for ${listing.title}`}
+          />
+        </div>
+      )}
     </div>
   );
 }
