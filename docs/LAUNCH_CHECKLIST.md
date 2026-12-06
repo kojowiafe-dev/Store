@@ -3,7 +3,7 @@
 Audit run on **2026-12-03** against production (Supabase project `rayaazhrgewxqbtsudsk`)
 and the repo. Tick items off as you go and re-run the checks before inviting sellers.
 
-Legend: ✅ done · ⚠️ needs action · 👤 founder decision · 🧹 clean-up
+Legend: ✅ done · ⚠️ needs action · 👤 founder decision
 
 ---
 
@@ -40,10 +40,10 @@ Set these in **Vercel → Project → Settings → Environment Variables**, then
 | ✅ | `NEXT_PUBLIC_SITE_URL` | Set to `https://store-src-dun.vercel.app` (verified 2026-12-04: sitemap and robots.txt use it). Must be the live URL, **not** localhost, or password-reset links and the sitemap break |
 | ✅ | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | From Supabase → Project Settings → API |
 | ✅ | `CRON_SECRET` | Required; the nightly sweep rejects requests without it. `openssl rand -hex 32` |
-| 🧹 | ~~`ADMIN_SESSION_SECRET`~~ | **Removed 2026-12-06** with the interim admin cookie (ADR-009). Delete it from Vercel; nothing reads it |
-| ✅ | `NEXT_PUBLIC_DEFAULT_HALL_SLUG` | `jean-nelson-aka-hall` (pilot hall) |
+| ✅ | ~~`ADMIN_SESSION_SECRET`~~ | **Removed from the code 2026-12-06** with the interim admin cookie (ADR-009). It was never set in Vercel (checked 2026-12-06), so there is nothing to delete |
+| ✅ | `NEXT_PUBLIC_DEFAULT_HALL_SLUG` | Not set in Vercel (checked 2026-12-06); the code defaults to `jean-nelson-aka-hall`, the pilot hall. Set it only when the pilot hall changes |
 | ⚠️ | `ALERT_WEBHOOK_URL` | Discord/Slack webhook so errors reach you. **Not set as of 2026-12-04**; mark it Sensitive |
-| 🧹 | ~~`ADMIN_PORTAL_EMAIL` / `ADMIN_PORTAL_PASSWORD` / `DISABLE_INTERIM_ADMIN_LOGIN`~~ | Code removed 2026-12-06. Delete them from Vercel if present |
+| ✅ | ~~`ADMIN_PORTAL_EMAIL` / `ADMIN_PORTAL_PASSWORD` / `DISABLE_INTERIM_ADMIN_LOGIN`~~ | Code removed 2026-12-06; not set in Vercel |
 | ⚠️ | `NEXT_PUBLIC_ADMIN_WHATSAPP` | Support number. If the variable is missing, the code falls back to `+233547226840` (`??` only replaces a missing value; Vercel may not let you save an empty one) |
 
 ## 3. Admin access & email (OD-07)
