@@ -24,17 +24,25 @@ export function formatPrice(
   return negotiable ? `${formatted} (Negotiable)` : formatted;
 }
 
-export function formatRelativeDate(isoDate: string): string {
+/**
+ * "5m ago" for past dates, "in 5h" for future ones (e.g. a listing's expiry).
+ * It used to treat every future date as "Just now", so the seller dashboard
+ * said "Expires Just now" on listings with a day left.
+ */
+export function formatRelativeDate(isoDate: string, nowMs: number = Date.now()): string {
   const date = new Date(isoDate);
-  const now = new Date();
-  const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+  const diffInSeconds = Math.floor((nowMs - date.getTime()) / 1000);
+  const isFuture = diffInSeconds < 0;
+  const seconds = Math.abs(diffInSeconds);
+  const label = (amount: string) => (isFuture ? `in ${amount}` : `${amount} ago`);
 
-  if (diffInSeconds < 60) return 'Just now';
-  if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}m ago`;
-  if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}h ago`;
-  if (diffInSeconds < 604800) return `${Math.floor(diffInSeconds / 86400)}d ago`;
+  if (seconds < 60) return isFuture ? 'in under a minute' : 'Just now';
+  if (seconds < 3600) return label(`${Math.floor(seconds / 60)}m`);
+  if (seconds < 86400) return label(`${Math.floor(seconds / 3600)}h`);
+  if (seconds < 604800) return label(`${Math.floor(seconds / 86400)}d`);
 
-  return date.toLocaleDateString('en-GH', { month: 'short', day: 'numeric' });
+  const formatted = date.toLocaleDateString('en-GH', { month: 'short', day: 'numeric' });
+  return isFuture ? `on ${formatted}` : formatted;
 }
 
 /**

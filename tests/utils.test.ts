@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { formatPrice, normalizeGhanaPhone } from '../src/lib/utils.ts';
+import {
+  formatPrice,
+  formatRelativeDate,
+  normalizeGhanaPhone,
+} from '../src/lib/utils.ts';
 import { getStoreStatusMeta } from '../src/lib/store-status.ts';
 import { isFeaturedActive, isUgStudentEmail } from '../src/lib/constants.ts';
 import { isNoRowsError, toUserFacingError } from '../src/lib/db-errors.ts';
@@ -274,4 +278,17 @@ test('getStoreStatusMeta returns consistent labels and dots for all statuses', (
     label: 'Open Now',
     dotClass: 'bg-emerald-500',
   });
+});
+
+test('formatRelativeDate handles past and future dates', () => {
+  const now = Date.UTC(2026, 11, 6, 12, 0, 0);
+  const at = (seconds: number) => new Date(now + seconds * 1000).toISOString();
+  assert.equal(formatRelativeDate(at(-30), now), 'Just now');
+  assert.equal(formatRelativeDate(at(-5 * 60), now), '5m ago');
+  assert.equal(formatRelativeDate(at(-3 * 3600), now), '3h ago');
+  // Regression: future dates used to all read "Just now".
+  assert.equal(formatRelativeDate(at(30), now), 'in under a minute');
+  assert.equal(formatRelativeDate(at(24 * 3600 - 60), now), 'in 23h');
+  assert.equal(formatRelativeDate(at(3 * 86400), now), 'in 3d');
+  assert.match(formatRelativeDate(at(20 * 86400), now), /^on /);
 });
