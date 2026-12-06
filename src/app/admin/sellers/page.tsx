@@ -24,7 +24,7 @@ import { ApproveSellerButton } from '@/components/admin/ApproveSellerButton';
 import {
   DeleteStoreButton,
   ExportCsvButton,
-  FeatureToggleButton,
+  RemoveFeatureButton,
   PurgeStoreNowButton,
   ReassignHallSelect,
   RestoreStoreButton,
@@ -583,22 +583,17 @@ export default async function AdminSellersPage({
                             sellerId={seller.id}
                             ugVerified={Boolean(seller.ug_student_verified)}
                           />
-                          {adsEnabled && (
+                          {adsEnabled && !featured && (
                             <Link
-                              href={`/admin/ads?seller=${seller.id}`}
+                              href={`/admin/ads?seller=${seller.id}#record-ad`}
                               className="btn-secondary inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-ink transition-colors"
                             >
                               <Megaphone className="w-3 h-3 text-accent" />
-                              <span>Record Ad</span>
+                              <span>Record ad</span>
                             </Link>
                           )}
-                          {adsEnabled && seller.is_approved && (
-                            <FeatureToggleButton
-                              targetType="storefront"
-                              targetId={seller.id}
-                              isFeatured={featured}
-                              durationDays={7}
-                            />
+                          {featured && (
+                            <RemoveFeatureButton targetType="storefront" targetId={seller.id} />
                           )}
                           {waPhone && (
                             <a

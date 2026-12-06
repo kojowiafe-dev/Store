@@ -68,6 +68,8 @@ interface AdminAdsManagerProps {
   sellers: AdminAdSellerOption[];
   listings: AdminAdListingOption[];
   initialSellerId?: string;
+  /** Opens the form on the product package for this listing (from "Record ad" on Listings). */
+  initialListingId?: string;
 }
 
 type CampaignFilter = 'all' | 'active' | 'scheduled' | 'expiring_soon' | 'expired' | 'reverted';
@@ -108,21 +110,28 @@ export function AdminAdsManager({
   sellers,
   listings,
   initialSellerId,
+  initialListingId,
 }: AdminAdsManagerProps) {
   const toast = useToast();
   const [isPending, startTransition] = useTransition();
 
+  const initialListing = initialListingId
+    ? listings.find((l) => l.id === initialListingId)
+    : undefined;
   const defaultSellerId =
-    initialSellerId && sellers.some((s) => s.id === initialSellerId)
+    initialListing?.seller_id ??
+    (initialSellerId && sellers.some((s) => s.id === initialSellerId)
       ? initialSellerId
-      : sellers[0]?.id ?? '';
+      : sellers[0]?.id ?? '');
+  const initialPackageId = initialListing ? 'product-boost' : 'storefront-spotlight';
+  const initialPackage = PACKAGE_DEFAULTS[initialPackageId];
 
-  const [packageId, setPackageId] = useState<string>('storefront-spotlight');
-  const [targetType, setTargetType] = useState<AdTargetType>('storefront');
+  const [packageId, setPackageId] = useState<string>(initialPackageId);
+  const [targetType, setTargetType] = useState<AdTargetType>(initialPackage.targetType);
   const [sellerId, setSellerId] = useState<string>(defaultSellerId);
-  const [listingId, setListingId] = useState<string>('');
-  const [amountGhs, setAmountGhs] = useState<string>('50');
-  const [durationDays, setDurationDays] = useState<string>('7');
+  const [listingId, setListingId] = useState<string>(initialListing?.id ?? '');
+  const [amountGhs, setAmountGhs] = useState<string>(String(initialPackage.amountGhs));
+  const [durationDays, setDurationDays] = useState<string>(String(initialPackage.durationDays));
   const [paymentMethod, setPaymentMethod] = useState<string>('MTN MoMo');
   const [paymentReference, setPaymentReference] = useState<string>('');
   const [startsAtLocal, setStartsAtLocal] = useState<string>(() =>
@@ -276,7 +285,7 @@ export function AdminAdsManager({
   return (
     <div className="space-y-6">
       {/* Record Paid Ad Form */}
-      <section className="surface-card p-5 sm:p-7 space-y-5">
+      <section id="record-ad" className="surface-card p-5 sm:p-7 space-y-5 scroll-mt-24">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3.5">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-ink text-on-ink flex items-center justify-center shrink-0">

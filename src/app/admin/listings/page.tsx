@@ -1,6 +1,6 @@
 import React from 'react';
 import Link from 'next/link';
-import { Package, Search } from 'lucide-react';
+import { Megaphone, Package, Search } from 'lucide-react';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getAdminShellSummary } from '@/lib/admin-data';
 import { isFeaturedActive } from '@/lib/constants';
@@ -10,7 +10,7 @@ import { getEffectiveAvailabilityStatus } from '@/lib/listing-availability';
 import { isAdsEnabled } from '@/lib/platform-settings';
 import { AdminPageHeader, AdminShell } from '@/components/admin/AdminShell';
 import {
-  FeatureToggleButton,
+  RemoveFeatureButton,
   PermanentDeleteListingButton,
   RestoreListingButton,
 } from '@/components/admin/AdminActionControls';
@@ -331,13 +331,19 @@ export default async function AdminListingsPage({
 
                     <td className="block md:table-cell md:px-5 md:py-3">
                       <div className="flex items-center gap-2 md:justify-end">
-                        {adsEnabled && isLive && (
-                          <FeatureToggleButton
-                            targetType="listing"
-                            targetId={item.id}
-                            isFeatured={featured}
-                            durationDays={3}
-                          />
+                        {featured ? (
+                          <RemoveFeatureButton targetType="listing" targetId={item.id} />
+                        ) : (
+                          adsEnabled &&
+                          isLive && (
+                            <Link
+                              href={`/admin/ads?listing=${item.id}#record-ad`}
+                              className="btn-secondary inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-ink transition-colors shrink-0"
+                            >
+                              <Megaphone className="w-3 h-3 text-accent" />
+                              <span>Record ad</span>
+                            </Link>
+                          )
                         )}
                         {isRemoved ? (
                           <RestoreListingButton listingId={item.id} />

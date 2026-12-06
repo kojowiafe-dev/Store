@@ -296,75 +296,57 @@ export async function dismissReport(
   }
 }
 
-export async function toggleFeaturedListing(
-  listingId: string,
-  featured: boolean,
-  durationDays = 3
-): Promise<ActionResult<{ is_featured: boolean; featured_until: string | null }>> {
+// Boosts are started only by recording an ad payment (createAdCampaign), so
+// every featured item has a payment record. These only end a boost early.
+export async function removeFeaturedListing(
+  listingId: string
+): Promise<ActionResult<{ is_featured: false }>> {
   try {
     const auth = await verifyAdminUser();
     if (!auth.ok) return { success: false, error: auth.error };
-
-    const now = new Date();
-    const featuredUntil = featured
-      ? new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000).toISOString()
-      : null;
 
     const adminClient = createAdminClient();
     const { error: updateError } = await adminClient
       .from('listings')
       .update({
-        is_featured: featured,
-        featured_until: featuredUntil,
-        updated_at: now.toISOString(),
+        is_featured: false,
+        featured_until: null,
+        updated_at: new Date().toISOString(),
       })
       .eq('id', listingId);
 
     if (updateError) return { success: false, error: updateError.message };
 
     revalidateAllAdminAndPublic();
-    return {
-      success: true,
-      data: { is_featured: featured, featured_until: featuredUntil },
-    };
+    return { success: true, data: { is_featured: false } };
   } catch (err: unknown) {
-    return { success: false, error: getErrorMessage(err, 'Failed to update featured listing.') };
+    return { success: false, error: getErrorMessage(err, 'Failed to remove featured listing.') };
   }
 }
 
-export async function toggleFeaturedStorefront(
-  sellerProfileId: string,
-  featured: boolean,
-  durationDays = 7
-): Promise<ActionResult<{ is_featured: boolean; featured_until: string | null }>> {
+export async function removeFeaturedStorefront(
+  sellerProfileId: string
+): Promise<ActionResult<{ is_featured: false }>> {
   try {
     const auth = await verifyAdminUser();
     if (!auth.ok) return { success: false, error: auth.error };
-
-    const now = new Date();
-    const featuredUntil = featured
-      ? new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000).toISOString()
-      : null;
 
     const adminClient = createAdminClient();
     const { error: updateError } = await adminClient
       .from('seller_profiles')
       .update({
-        is_featured: featured,
-        featured_until: featuredUntil,
-        updated_at: now.toISOString(),
+        is_featured: false,
+        featured_until: null,
+        updated_at: new Date().toISOString(),
       })
       .eq('id', sellerProfileId);
 
     if (updateError) return { success: false, error: updateError.message };
 
     revalidateAllAdminAndPublic();
-    return {
-      success: true,
-      data: { is_featured: featured, featured_until: featuredUntil },
-    };
+    return { success: true, data: { is_featured: false } };
   } catch (err: unknown) {
-    return { success: false, error: getErrorMessage(err, 'Failed to update featured storefront.') };
+    return { success: false, error: getErrorMessage(err, 'Failed to remove featured storefront.') };
   }
 }
 
