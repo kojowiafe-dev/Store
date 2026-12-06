@@ -33,7 +33,6 @@ interface AdminShellProps {
   activeAdsCount?: number;
   pendingReportsCount?: number;
   adminTeamCount?: number;
-  isLiveBackend?: boolean;
   isSuperAdmin?: boolean;
   adminEmail?: string | null;
   children: React.ReactNode;
@@ -45,7 +44,6 @@ export function AdminShell({
   activeAdsCount = 0,
   pendingReportsCount = 0,
   adminTeamCount = 0,
-  isLiveBackend = false,
   isSuperAdmin = false,
   adminEmail,
   children,
@@ -179,12 +177,8 @@ export function AdminShell({
 
           <div className="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-white/10 text-[11px]">
             <span className="inline-flex items-center gap-1.5 text-white/90 font-medium">
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  isLiveBackend ? 'bg-emerald-400' : 'bg-amber-400'
-                }`}
-              />
-              {isLiveBackend ? 'Live Database' : 'Interactive Preview'}
+              <span className="w-2 h-2 rounded-full bg-emerald-400" />
+              Live Database
             </span>
             <span className="text-white/60 text-[11px]">UG Legon</span>
           </div>
@@ -278,11 +272,7 @@ export function AdminShell({
             </Link>
             <span className="text-line">/</span>
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink">
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  isLiveBackend ? 'bg-emerald-500' : 'bg-amber-500'
-                }`}
-              />
+              <span className="w-2 h-2 rounded-full bg-emerald-500" />
               {isSuperAdmin ? 'Super Admin' : 'Hall Admin'}
             </span>
           </div>

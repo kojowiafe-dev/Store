@@ -2,10 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getSafeRedirectPath, sanitizeSearchTerm } from '../src/lib/utils.ts';
 import { toCsvString } from '../src/lib/csv-export.ts';
-import {
-  createAdminSessionToken,
-  verifyAdminSessionToken,
-} from '../src/lib/admin-session.ts';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 
 test('getSafeRedirectPath allows same-origin relative paths', () => {
   assert.strictEqual(getSafeRedirectPath('/seller/listings/new', '/seller'), '/seller/listings/new');
@@ -37,28 +35,21 @@ test('toCsvString neutralises spreadsheet formulas in text cells', () => {
   assert.strictEqual(lines[2], `'@SUM(A1),3`);
 });
 
-test('admin session tokens are refused in production without a configured secret', async () => {
-  const env = process.env as Record<string, string | undefined>;
-  const saved = {
-    NODE_ENV: process.env.NODE_ENV,
-    ADMIN_SESSION_SECRET: process.env.ADMIN_SESSION_SECRET,
-    SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
-  };
-  try {
-    delete process.env.ADMIN_SESSION_SECRET;
-    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+function listSourceFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) return listSourceFiles(full);
+    return /\.(ts|tsx)$/.test(name) ? [full] : [];
+  });
+}
 
-    env.NODE_ENV = 'development';
-    const devToken = await createAdminSessionToken('admin@campusstore.ug');
-    assert.ok(await verifyAdminSessionToken(devToken));
-
-    env.NODE_ENV = 'production';
-    assert.strictEqual(await verifyAdminSessionToken(devToken), null);
-    await assert.rejects(() => createAdminSessionToken('admin@campusstore.ug'));
-  } finally {
-    for (const [key, value] of Object.entries(saved)) {
-      if (value === undefined) delete env[key];
-      else env[key] = value;
-    }
-  }
+// The old interim admin login used a self-signed cookie that skipped Supabase
+// (no revocation, defaulted to super_admin). It was removed on 2026-12-06; any
+// code that reads it again would reopen a second, weaker way into /admin.
+test('no source file reads the removed interim admin session cookie', () => {
+  const offenders = listSourceFiles('src').filter((file) => {
+    const text = readFileSync(file, 'utf8');
+    return text.includes('campus_admin_session') || text.includes('admin-session');
+  });
+  assert.deepStrictEqual(offenders, []);
 });

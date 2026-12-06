@@ -16,8 +16,7 @@ import {
   User,
 } from 'lucide-react';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { getAdminShellSummary, isLiveAdminBackend } from '@/lib/admin-data';
-import { getAdminDemoState, syncDemoAdCampaigns } from '@/lib/admin-demo-store';
+import { getAdminShellSummary } from '@/lib/admin-data';
 import { purgeExpiredDeletedStorefronts } from '@/lib/cron-expiry';
 import { computePurgeCountdown, formatAdminDateTime } from '@/lib/ad-lifecycle';
 import { isFeaturedActive, PILOT_HALL } from '@/lib/constants';
@@ -88,103 +87,81 @@ export default async function AdminSellersPage({
   let sellers: AdminSellerRow[] = [];
   let halls: HallOption[] = [{ id: PILOT_HALL.id, name: PILOT_HALL.name }];
 
-  if (isLiveAdminBackend()) {
-    try {
-      const adminClient = createAdminClient();
-      const [sellersQuery, hallsRes] = await Promise.all([
-        adminClient
-          .from('seller_profiles')
-          .select(`
-            id,
-            user_id,
-            hall_id,
-            store_name,
-            storefront_slug,
-            storefront_image_url,
-            is_approved,
-            ug_student_verified,
-            is_featured,
-            featured_until,
-            deleted_at,
-            scheduled_purge_at,
-            created_at,
-            halls (name)
-          `)
-          .order('created_at', { ascending: false })
-          .limit(120),
-        adminClient.from('halls').select('id, name').order('name', { ascending: true }),
-      ]);
+  try {
+    const adminClient = createAdminClient();
+    const [sellersQuery, hallsRes] = await Promise.all([
+      adminClient
+        .from('seller_profiles')
+        .select(`
+          id,
+          user_id,
+          hall_id,
+          store_name,
+          storefront_slug,
+          storefront_image_url,
+          is_approved,
+          ug_student_verified,
+          is_featured,
+          featured_until,
+          deleted_at,
+          scheduled_purge_at,
+          created_at,
+          halls (name)
+        `)
+        .order('created_at', { ascending: false })
+        .limit(120),
+      adminClient.from('halls').select('id, name').order('name', { ascending: true }),
+    ]);
 
-      if (hallsRes.data && hallsRes.data.length > 0) {
-        halls = hallsRes.data;
-      }
-
-      let rawSellers: Array<Omit<AdminSellerRow, 'profiles'> & { user_id: string }> = [];
-      if (sellersQuery.error) {
-        const legacyQuery = await adminClient
-          .from('seller_profiles')
-          .select(`
-            id,
-            user_id,
-            hall_id,
-            store_name,
-            storefront_slug,
-            storefront_image_url,
-            is_approved,
-            created_at,
-            halls (name)
-          `)
-          .order('created_at', { ascending: false })
-          .limit(120);
-        rawSellers = (legacyQuery.data ?? []) as unknown as typeof rawSellers;
-      } else {
-        rawSellers = (sellersQuery.data ?? []) as unknown as typeof rawSellers;
-      }
-
-      const userIds = Array.from(
-        new Set(rawSellers.map((s) => s.user_id).filter((id): id is string => Boolean(id)))
-      );
-      const profileMap = new Map<string, { display_name: string; whatsapp_number: string }>();
-      if (userIds.length > 0) {
-        const { data: profileRows } = await adminClient
-          .from('profiles')
-          .select('id, display_name, whatsapp_number')
-          .in('id', userIds);
-        for (const p of profileRows ?? []) {
-          profileMap.set(p.id, {
-            display_name: p.display_name,
-            whatsapp_number: p.whatsapp_number,
-          });
-        }
-      }
-
-      sellers = rawSellers.map((s) => ({
-        ...s,
-        profiles: profileMap.get(s.user_id) ?? null,
-      }));
-    } catch {
-      sellers = [];
+    if (hallsRes.data && hallsRes.data.length > 0) {
+      halls = hallsRes.data;
     }
-  } else {
-    syncDemoAdCampaigns();
-    const state = getAdminDemoState();
-    halls = state.halls.map((h) => ({ id: h.id, name: h.name }));
-    sellers = state.sellers.map((s) => ({
-      id: s.id,
-      hall_id: s.hall_id,
-      store_name: s.store_name,
-      storefront_slug: s.storefront_slug,
-      storefront_image_url: null,
-      is_approved: s.is_approved,
-      ug_student_verified: s.ug_student_verified,
-      is_featured: s.is_featured,
-      featured_until: s.featured_until,
-      deleted_at: s.deleted_at,
-      scheduled_purge_at: s.scheduled_purge_at,
-      created_at: s.created_at,
-      halls: { name: s.hall_name },
-      profiles: { display_name: s.display_name, whatsapp_number: s.whatsapp_number },
+
+    let rawSellers: Array<Omit<AdminSellerRow, 'profiles'> & { user_id: string }> = [];
+    if (sellersQuery.error) {
+      const legacyQuery = await adminClient
+        .from('seller_profiles')
+        .select(`
+          id,
+          user_id,
+          hall_id,
+          store_name,
+          storefront_slug,
+          storefront_image_url,
+          is_approved,
+          created_at,
+          halls (name)
+        `)
+        .order('created_at', { ascending: false })
+        .limit(120);
+      rawSellers = (legacyQuery.data ?? []) as unknown as typeof rawSellers;
+    } else {
+      rawSellers = (sellersQuery.data ?? []) as unknown as typeof rawSellers;
+    }
+
+    const userIds = Array.from(
+      new Set(rawSellers.map((s) => s.user_id).filter((id): id is string => Boolean(id)))
+    );
+    const profileMap = new Map<string, { display_name: string; whatsapp_number: string }>();
+    if (userIds.length > 0) {
+      const { data: profileRows } = await adminClient
+        .from('profiles')
+        .select('id, display_name, whatsapp_number')
+        .in('id', userIds);
+      for (const p of profileRows ?? []) {
+        profileMap.set(p.id, {
+          display_name: p.display_name,
+          whatsapp_number: p.whatsapp_number,
+        });
+      }
+    }
+
+    sellers = rawSellers.map((s) => ({
+      ...s,
+      profiles: profileMap.get(s.user_id) ?? null,
     }));
+  } catch {
+    sellers = [];
   }
 
   const activeSellers = sellers.filter((s) => !s.deleted_at);
@@ -277,7 +254,6 @@ export default async function AdminSellersPage({
       activeAdsCount={shell.activeAdsCount}
       pendingReportsCount={shell.pendingReportsCount}
       adminTeamCount={shell.adminTeamCount}
-      isLiveBackend={shell.isLiveBackend}
       isSuperAdmin={shell.isSuperAdmin}
       adminEmail={shell.adminEmail}
     >

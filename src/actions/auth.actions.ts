@@ -1,10 +1,8 @@
 'use server';
 
-import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { createClient, createServerDbClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { ADMIN_SESSION_COOKIE } from '@/lib/admin-session';
 import {
   PILOT_HALL,
   getErrorMessage,
@@ -778,15 +776,6 @@ export async function loginAdminAccount(
 
 export async function logoutAdminAccount(): Promise<ActionResult<{ redirectTo: string }>> {
   try {
-    const cookieStore = await cookies();
-    cookieStore.set(ADMIN_SESSION_COOKIE, '', {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      maxAge: 0,
-      path: '/',
-    });
-
     if (isSupabaseConfigured()) {
       const supabase = await createClient();
       await supabase.auth.signOut().catch(() => {});

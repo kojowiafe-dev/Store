@@ -1,20 +1,11 @@
 'use server';
 
-import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { createClient, createServerDbClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
-import { ADMIN_SESSION_COOKIE, verifyAdminSessionToken } from '@/lib/admin-session';
-import {
-  createDemoHall,
-  getAdminDemoState,
-  recordDemoActivity,
-  syncDemoAdCampaigns,
-} from '@/lib/admin-demo-store';
 import { sanitizeHallSlug, STOREFRONT_TRASH_RETENTION_DAYS } from '@/lib/ad-lifecycle';
 import { getErrorMessage, isSupabaseConfigured, PILOT_HALL } from '@/lib/constants';
 import { executeListingExpirySweep, type ExpirySweepResult } from '@/lib/cron-expiry';
-import { setDemoAdsEnabled } from '@/lib/platform-settings';
 import { validateStrongPassword } from '@/lib/password-policy';
 import { getProfileAdminFlags } from '@/lib/admin-role';
 import { normalizeGhanaPhone } from '@/lib/utils';
@@ -22,10 +13,6 @@ import type { ActionResult } from '@/types/api.types';
 import type { AdTargetType, AdminRole, Database } from '@/types/database.types';
 
 const UG_UNIVERSITY_ID = '00000000-0000-0000-0000-000000000001';
-
-function isLiveAdminBackendReady(): boolean {
-  return isSupabaseConfigured() && Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
-}
 
 function revalidateAllAdminAndPublic() {
   revalidatePath('/admin');
@@ -41,25 +28,16 @@ function revalidateAllAdminAndPublic() {
 }
 
 async function verifyAdminUser(): Promise<
-  | { ok: true; userId: string | null; email: string; isSuperAdmin: boolean }
+  | { ok: true; userId: string; email: string; isSuperAdmin: boolean }
   | { ok: false; error: string }
 > {
-  const cookieStore = await cookies();
-  const interimSession = await verifyAdminSessionToken(
-    cookieStore.get(ADMIN_SESSION_COOKIE)?.value
-  );
-
-  if (interimSession) {
+  // Every admin action writes with the service role, so both the public
+  // Supabase settings and the service role key must be present.
+  if (!isSupabaseConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return {
-      ok: true,
-      userId: null,
-      email: interimSession.email,
-      isSuperAdmin: interimSession.role === 'super_admin',
+      ok: false,
+      error: 'The admin portal is unavailable: Supabase is not fully configured on the server.',
     };
-  }
-
-  if (!isSupabaseConfigured()) {
-    return { ok: false, error: 'Admin sign-in required.' };
   }
 
   const supabase = await createClient();
@@ -120,15 +98,6 @@ export async function approveSeller(
     const auth = await verifyAdminUser();
     if (!auth.ok) return { success: false, error: auth.error };
 
-    if (!isLiveAdminBackendReady()) {
-      const state = getAdminDemoState();
-      const seller = state.sellers.find((s) => s.id === sellerProfileId);
-      if (!seller) return { success: false, error: 'Storefront not found.' };
-      seller.is_approved = true;
-      revalidateAllAdminAndPublic();
-      return { success: true, data: { approved: true } };
-    }
-
     const adminClient = createAdminClient();
     const now = new Date().toISOString();
 
@@ -158,23 +127,6 @@ export async function takedownListing(
   try {
     const auth = await verifyAdminUser();
     if (!auth.ok) return { success: false, error: auth.error };
-
-    if (!isLiveAdminBackendReady()) {
-      const state = getAdminDemoState();
-      const listing = state.listings.find((l) => l.id === listingId);
-      if (!listing) return { success: false, error: 'Listing not found.' };
-      listing.availability_status = 'REMOVED';
-      listing.is_featured = false;
-      listing.featured_until = null;
-      state.reports.forEach((r) => {
-        if (r.listing_id === listingId && r.status === 'pending') {
-          r.status = 'actioned';
-          r.reviewed_at = new Date().toISOString();
-        }
-      });
-      revalidateAllAdminAndPublic();
-      return { success: true, data: { removed: true } };
-    }
 
     const adminClient = createAdminClient();
     const now = new Date().toISOString();
@@ -224,15 +176,6 @@ export async function restoreListing(
     const auth = await verifyAdminUser();
     if (!auth.ok) return { success: false, error: auth.error };
 
-    if (!isLiveAdminBackendReady()) {
-      const state = getAdminDemoState();
-      const listing = state.listings.find((l) => l.id === listingId);
-      if (!listing) return { success: false, error: 'Listing not found.' };
-      listing.availability_status = 'AVAILABLE';
-      revalidateAllAdminAndPublic();
-      return { success: true, data: { restored: true } };
-    }
-
     const adminClient = createAdminClient();
     const now = new Date().toISOString();
 
@@ -269,15 +212,6 @@ export async function setSellerApprovalStatus(
     const auth = await verifyAdminUser();
     if (!auth.ok) return { success: false, error: auth.error };
 
-    if (!isLiveAdminBackendReady()) {
-      const state = getAdminDemoState();
-      const seller = state.sellers.find((s) => s.id === sellerProfileId);
-      if (!seller) return { success: false, error: 'Storefront not found.' };
-      seller.is_approved = approved;
-      revalidateAllAdminAndPublic();
-      return { success: true, data: { approved } };
-    }
-
     const adminClient = createAdminClient();
     const now = new Date().toISOString();
 
@@ -311,15 +245,6 @@ export async function toggleSellerUgVerified(
     const auth = await verifyAdminUser();
     if (!auth.ok) return { success: false, error: auth.error };
 
-    if (!isLiveAdminBackendReady()) {
-      const state = getAdminDemoState();
-      const seller = state.sellers.find((s) => s.id === sellerProfileId);
-      if (!seller) return { success: false, error: 'Storefront not found.' };
-      seller.ug_student_verified = verified;
-      revalidateAllAdminAndPublic();
-      return { success: true, data: { ug_student_verified: verified } };
-    }
-
     const adminClient = createAdminClient();
     const now = new Date().toISOString();
 
@@ -349,16 +274,6 @@ export async function dismissReport(
   try {
     const auth = await verifyAdminUser();
     if (!auth.ok) return { success: false, error: auth.error };
-
-    if (!isLiveAdminBackendReady()) {
-      const state = getAdminDemoState();
-      const report = state.reports.find((r) => r.id === reportId);
-      if (!report) return { success: false, error: 'Report not found.' };
-      report.status = 'dismissed';
-      report.reviewed_at = new Date().toISOString();
-      revalidateAllAdminAndPublic();
-      return { success: true, data: { dismissed: true } };
-    }
 
     const adminClient = createAdminClient();
     const now = new Date().toISOString();
@@ -395,20 +310,6 @@ export async function toggleFeaturedListing(
       ? new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000).toISOString()
       : null;
 
-    if (!isLiveAdminBackendReady()) {
-      const state = getAdminDemoState();
-      const listing = state.listings.find((l) => l.id === listingId);
-      if (!listing) return { success: false, error: 'Listing not found.' };
-      listing.is_featured = featured;
-      listing.featured_starts_at = featured ? now.toISOString() : null;
-      listing.featured_until = featuredUntil;
-      revalidateAllAdminAndPublic();
-      return {
-        success: true,
-        data: { is_featured: featured, featured_until: featuredUntil },
-      };
-    }
-
     const adminClient = createAdminClient();
     const { error: updateError } = await adminClient
       .from('listings')
@@ -444,20 +345,6 @@ export async function toggleFeaturedStorefront(
     const featuredUntil = featured
       ? new Date(now.getTime() + durationDays * 24 * 60 * 60 * 1000).toISOString()
       : null;
-
-    if (!isLiveAdminBackendReady()) {
-      const state = getAdminDemoState();
-      const seller = state.sellers.find((s) => s.id === sellerProfileId);
-      if (!seller) return { success: false, error: 'Storefront not found.' };
-      seller.is_featured = featured;
-      seller.featured_starts_at = featured ? now.toISOString() : null;
-      seller.featured_until = featuredUntil;
-      revalidateAllAdminAndPublic();
-      return {
-        success: true,
-        data: { is_featured: featured, featured_until: featuredUntil },
-      };
-    }
 
     const adminClient = createAdminClient();
     const { error: updateError } = await adminClient
@@ -517,19 +404,6 @@ export async function createHall(input: {
       return { success: false, error: 'Hall URL slug must contain at least 2 characters.' };
     }
 
-    if (!isLiveAdminBackendReady()) {
-      const created = createDemoHall({
-        name: cleanName,
-        slug: cleanSlug,
-        isActive: input.isActive ?? true,
-      });
-      if (created.error || !created.hall) {
-        return { success: false, error: created.error ?? 'Failed to add hall.' };
-      }
-      revalidateAllAdminAndPublic();
-      return { success: true, data: { id: created.hall.id, slug: created.hall.slug } };
-    }
-
     const adminClient = createAdminClient();
 
     await adminClient.from('universities').upsert(
@@ -577,15 +451,6 @@ export async function toggleHallActiveStatus(
     const auth = await verifyAdminUser();
     if (!auth.ok) return { success: false, error: auth.error };
 
-    if (!isLiveAdminBackendReady()) {
-      const state = getAdminDemoState();
-      const hall = state.halls.find((h) => h.id === hallId);
-      if (!hall) return { success: false, error: 'Hall not found.' };
-      hall.is_active = isActive;
-      revalidateAllAdminAndPublic();
-      return { success: true, data: { is_active: isActive } };
-    }
-
     const adminClient = createAdminClient();
     const { error } = await adminClient
       .from('halls')
@@ -613,20 +478,6 @@ export async function deleteHall(
         success: false,
         error: 'The primary Jean Nelson AKA Hall pilot cannot be deleted.',
       };
-    }
-
-    if (!isLiveAdminBackendReady()) {
-      const state = getAdminDemoState();
-      const hasSellers = state.sellers.some((s) => s.hall_id === hallId);
-      if (hasSellers) {
-        return {
-          success: false,
-          error: 'Pause this hall instead — it already has registered storefronts.',
-        };
-      }
-      state.halls = state.halls.filter((h) => h.id !== hallId);
-      revalidateAllAdminAndPublic();
-      return { success: true, data: { deleted: true } };
     }
 
     const adminClient = createAdminClient();
@@ -696,47 +547,6 @@ export async function createAdCampaign(
     const endsAtIso = new Date(parsedStartMs + durationDays * 24 * 60 * 60 * 1000).toISOString();
     const status: 'scheduled' | 'active' =
       parsedStartMs > nowMs + 60_000 ? 'scheduled' : 'active';
-
-    if (!isLiveAdminBackendReady()) {
-      const state = getAdminDemoState();
-      const seller = state.sellers.find((s) => s.id === input.sellerId);
-      if (!seller) return { success: false, error: 'Selected seller storefront not found.' };
-
-      const listing = input.listingId
-        ? state.listings.find((l) => l.id === input.listingId)
-        : undefined;
-
-      const campaignId = `ad-${crypto.randomUUID()}`;
-      state.campaigns.unshift({
-        id: campaignId,
-        package_id: input.packageId,
-        package_name: input.packageName,
-        target_type: input.targetType,
-        seller_id: seller.id,
-        seller_name: seller.store_name,
-        storefront_slug: seller.storefront_slug,
-        seller_whatsapp: seller.whatsapp_number,
-        listing_id: listing?.id ?? null,
-        listing_title: listing?.title ?? null,
-        listing_slug: listing?.slug ?? null,
-        hall_id: seller.hall_id,
-        hall_name: seller.hall_name,
-        amount_ghs: amountGhs,
-        payment_method: input.paymentMethod.trim() || 'MTN MoMo',
-        payment_reference: input.paymentReference?.trim() || null,
-        status,
-        starts_at: startsAtIso,
-        ends_at: endsAtIso,
-        reverted_at: null,
-        revert_reason: null,
-        notes: input.notes?.trim() || null,
-        created_at: new Date(nowMs).toISOString(),
-      });
-
-      syncDemoAdCampaigns(nowMs);
-      revalidateAllAdminAndPublic();
-      return { success: true, data: { id: campaignId, status, endsAt: endsAtIso } };
-    }
 
     const adminClient = createAdminClient();
     const nowIso = new Date(nowMs).toISOString();
@@ -823,36 +633,6 @@ export async function revertAdCampaign(
     const cleanReason = reason?.trim() || 'Reverted by admin';
     const nowIso = new Date().toISOString();
 
-    if (!isLiveAdminBackendReady()) {
-      const state = getAdminDemoState();
-      const camp = state.campaigns.find((c) => c.id === campaignId);
-      if (!camp) return { success: false, error: 'Ad campaign not found.' };
-      camp.status = 'reverted';
-      camp.reverted_at = nowIso;
-      camp.revert_reason = cleanReason;
-
-      // Clear target featured flag if no other active campaign covers it
-      if (camp.target_type === 'listing' && camp.listing_id) {
-        const listing = state.listings.find((l) => l.id === camp.listing_id);
-        if (listing) {
-          listing.is_featured = false;
-          listing.featured_starts_at = null;
-          listing.featured_until = null;
-        }
-      } else {
-        const seller = state.sellers.find((s) => s.id === camp.seller_id);
-        if (seller) {
-          seller.is_featured = false;
-          seller.featured_starts_at = null;
-          seller.featured_until = null;
-        }
-      }
-
-      syncDemoAdCampaigns();
-      revalidateAllAdminAndPublic();
-      return { success: true, data: { reverted: true } };
-    }
-
     const adminClient = createAdminClient();
     const { data: camp, error: fetchError } = await adminClient
       .from('ad_campaigns')
@@ -926,21 +706,6 @@ export async function extendAdCampaign(
     const nowMs = Date.now();
     const nowIso = new Date(nowMs).toISOString();
 
-    if (!isLiveAdminBackendReady()) {
-      const state = getAdminDemoState();
-      const camp = state.campaigns.find((c) => c.id === campaignId);
-      if (!camp) return { success: false, error: 'Ad campaign not found.' };
-      const baseMs = Math.max(nowMs, Date.parse(camp.ends_at) || nowMs);
-      const nextEndsIso = new Date(baseMs + days * 24 * 60 * 60 * 1000).toISOString();
-      camp.ends_at = nextEndsIso;
-      camp.reverted_at = null;
-      camp.revert_reason = null;
-      camp.status = Date.parse(camp.starts_at) > nowMs + 60_000 ? 'scheduled' : 'active';
-      syncDemoAdCampaigns(nowMs);
-      revalidateAllAdminAndPublic();
-      return { success: true, data: { endsAt: nextEndsIso } };
-    }
-
     const adminClient = createAdminClient();
     const { data: camp, error: fetchError } = await adminClient
       .from('ad_campaigns')
@@ -999,25 +764,6 @@ export async function reinstateAdCampaign(
 
     const nowMs = Date.now();
     const nowIso = new Date(nowMs).toISOString();
-
-    if (!isLiveAdminBackendReady()) {
-      const state = getAdminDemoState();
-      const camp = state.campaigns.find((c) => c.id === campaignId);
-      if (!camp) return { success: false, error: 'Ad campaign not found.' };
-      if (Date.parse(camp.ends_at) <= nowMs) {
-        return {
-          success: false,
-          error: 'This campaign end date has already passed. Extend it instead.',
-        };
-      }
-      const nextStatus = Date.parse(camp.starts_at) > nowMs + 60_000 ? 'scheduled' : 'active';
-      camp.status = nextStatus;
-      camp.reverted_at = null;
-      camp.revert_reason = null;
-      syncDemoAdCampaigns(nowMs);
-      revalidateAllAdminAndPublic();
-      return { success: true, data: { status: nextStatus } };
-    }
 
     const adminClient = createAdminClient();
     const { data: camp, error: fetchError } = await adminClient
@@ -1120,42 +866,6 @@ export async function addAdminAccount(
       return {
         success: false,
         error: 'Enter a valid WhatsApp number (e.g. 0241234567 or +233241234567).',
-      };
-    }
-
-    if (!isLiveAdminBackendReady()) {
-      const state = getAdminDemoState();
-      if (state.admins.some((a) => a.email.trim().toLowerCase() === cleanEmail)) {
-        return {
-          success: false,
-          error: `An administrator with "${cleanEmail}" already exists.`,
-        };
-      }
-      const initialPassword = input.password ?? '';
-      const demoPwCheck = validateStrongPassword(initialPassword);
-      if (!demoPwCheck.valid) {
-        return {
-          success: false,
-          error: demoPwCheck.error,
-        };
-      }
-
-      const id = `admin-${crypto.randomUUID()}`;
-      state.admins.push({
-        id,
-        email: cleanEmail,
-        display_name: cleanName,
-        whatsapp_number: cleanPhone,
-        role,
-        password: initialPassword,
-        is_primary: false,
-        created_at: new Date().toISOString(),
-      });
-
-      revalidateAllAdminAndPublic();
-      return {
-        success: true,
-        data: { id, email: cleanEmail, role, createdNewAuthUser: true },
       };
     }
 
@@ -1279,21 +989,6 @@ export async function updateAdminRole(
       };
     }
 
-    if (!isLiveAdminBackendReady()) {
-      const state = getAdminDemoState();
-      const member = state.admins.find((a) => a.id === targetId);
-      if (!member) return { success: false, error: 'Administrator not found.' };
-      if (member.is_primary || member.email.toLowerCase() === auth.email.toLowerCase()) {
-        return {
-          success: false,
-          error: 'You cannot change the role of your own or primary Super Admin account.',
-        };
-      }
-      member.role = role;
-      revalidateAllAdminAndPublic();
-      return { success: true, data: { role } };
-    }
-
     if (auth.userId && auth.userId === targetId) {
       return { success: false, error: 'You cannot change your own Super Admin role.' };
     }
@@ -1333,21 +1028,6 @@ export async function revokeAdminAccess(
   try {
     const auth = await verifySuperAdminUser();
     if (!auth.ok) return { success: false, error: auth.error };
-
-    if (!isLiveAdminBackendReady()) {
-      const state = getAdminDemoState();
-      const member = state.admins.find((a) => a.id === targetId);
-      if (!member) return { success: false, error: 'Administrator not found.' };
-      if (member.is_primary || member.email.toLowerCase() === auth.email.toLowerCase()) {
-        return {
-          success: false,
-          error: 'You cannot revoke your own or primary Super Admin access.',
-        };
-      }
-      state.admins = state.admins.filter((a) => a.id !== targetId);
-      revalidateAllAdminAndPublic();
-      return { success: true, data: { revoked: true } };
-    }
 
     if (auth.userId && auth.userId === targetId) {
       return { success: false, error: 'You cannot revoke your own administrator access.' };
@@ -1402,52 +1082,6 @@ export async function deleteSellerStorefront(
     const purgeAtIso = new Date(
       nowMs + STOREFRONT_TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000
     ).toISOString();
-
-    if (!isLiveAdminBackendReady()) {
-      const state = getAdminDemoState();
-      const target = state.sellers.find((s) => s.id === sellerProfileId);
-      if (!target) return { success: false, error: 'Storefront not found.' };
-
-      target.deleted_at = nowIso;
-      target.scheduled_purge_at = purgeAtIso;
-      target.is_approved = false;
-      target.is_featured = false;
-      target.featured_starts_at = null;
-      target.featured_until = null;
-
-      for (const l of state.listings) {
-        if (l.seller_id === sellerProfileId && !l.deleted_at) {
-          l.deleted_at = nowIso;
-          l.is_featured = false;
-          l.featured_starts_at = null;
-          l.featured_until = null;
-        }
-      }
-
-      for (const camp of state.campaigns) {
-        if (
-          camp.seller_id === sellerProfileId &&
-          (camp.status === 'active' || camp.status === 'scheduled')
-        ) {
-          camp.status = 'reverted';
-          camp.reverted_at = nowIso;
-          camp.revert_reason = 'Storefront moved to 10-day trash';
-        }
-      }
-
-      recordDemoActivity(
-        'stores',
-        'store_trashed',
-        `Moved "${target.store_name}" to Deleted Storefronts (auto-purges in 10 days)`,
-        auth.email
-      );
-      revalidateAllAdminAndPublic();
-      revalidatePath(`/store/${target.storefront_slug}`);
-      return {
-        success: true,
-        data: { deletedStoreName: target.store_name, scheduledPurgeAt: purgeAtIso },
-      };
-    }
 
     const adminClient = createAdminClient();
     const { data: seller, error: fetchError } = await adminClient
@@ -1524,32 +1158,6 @@ export async function restoreSellerStorefront(
 
     const nowIso = new Date().toISOString();
 
-    if (!isLiveAdminBackendReady()) {
-      const state = getAdminDemoState();
-      const target = state.sellers.find((s) => s.id === sellerProfileId);
-      if (!target) return { success: false, error: 'Storefront not found.' };
-
-      target.deleted_at = null;
-      target.scheduled_purge_at = null;
-      target.is_approved = true;
-
-      for (const l of state.listings) {
-        if (l.seller_id === sellerProfileId && l.availability_status !== 'REMOVED') {
-          l.deleted_at = null;
-        }
-      }
-
-      recordDemoActivity(
-        'stores',
-        'store_restored',
-        `Restored storefront "${target.store_name}" from trash`,
-        auth.email
-      );
-      revalidateAllAdminAndPublic();
-      revalidatePath(`/store/${target.storefront_slug}`);
-      return { success: true, data: { restoredStoreName: target.store_name } };
-    }
-
     const adminClient = createAdminClient();
     const { data: seller, error: fetchError } = await adminClient
       .from('seller_profiles')
@@ -1601,30 +1209,6 @@ export async function purgeSellerStorefrontNow(
   try {
     const auth = await verifySuperAdminUser();
     if (!auth.ok) return { success: false, error: auth.error };
-
-    if (!isLiveAdminBackendReady()) {
-      const state = getAdminDemoState();
-      const target = state.sellers.find((s) => s.id === sellerProfileId);
-      if (!target) return { success: false, error: 'Storefront not found.' };
-
-      const removedListingIds = new Set(
-        state.listings.filter((l) => l.seller_id === sellerProfileId).map((l) => l.id)
-      );
-      state.listings = state.listings.filter((l) => l.seller_id !== sellerProfileId);
-      state.campaigns = state.campaigns.filter((c) => c.seller_id !== sellerProfileId);
-      state.reports = state.reports.filter((r) => !removedListingIds.has(r.listing_id));
-      state.sellers = state.sellers.filter((s) => s.id !== sellerProfileId);
-
-      recordDemoActivity(
-        'stores',
-        'store_purged',
-        `Permanently purged storefront "${target.store_name}" (${removedListingIds.size} listings removed)`,
-        auth.email
-      );
-      revalidateAllAdminAndPublic();
-      revalidatePath(`/store/${target.storefront_slug}`);
-      return { success: true, data: { purgedStoreName: target.store_name } };
-    }
 
     const adminClient = createAdminClient();
     const { data: seller, error: fetchError } = await adminClient
@@ -1679,25 +1263,6 @@ export async function reassignSellerHall(
     const auth = await verifyAdminUser();
     if (!auth.ok) return { success: false, error: auth.error };
 
-    if (!isLiveAdminBackendReady()) {
-      const state = getAdminDemoState();
-      const seller = state.sellers.find((s) => s.id === sellerProfileId);
-      const hall = state.halls.find((h) => h.id === hallId);
-      if (!seller) return { success: false, error: 'Storefront not found.' };
-      if (!hall) return { success: false, error: 'Target hall not found.' };
-
-      seller.hall_id = hall.id;
-      seller.hall_name = hall.name;
-      recordDemoActivity(
-        'stores',
-        'hall_changed',
-        `Moved "${seller.store_name}" to ${hall.name}`,
-        auth.email
-      );
-      revalidateAllAdminAndPublic();
-      return { success: true, data: { hallName: hall.name } };
-    }
-
     const adminClient = createAdminClient();
     const { data: hall } = await adminClient
       .from('halls')
@@ -1732,24 +1297,6 @@ export async function permanentlyDeleteListing(
   try {
     const auth = await verifySuperAdminUser();
     if (!auth.ok) return { success: false, error: auth.error };
-
-    if (!isLiveAdminBackendReady()) {
-      const state = getAdminDemoState();
-      const listing = state.listings.find((l) => l.id === listingId);
-      if (!listing) return { success: false, error: 'Listing not found.' };
-
-      state.listings = state.listings.filter((l) => l.id !== listingId);
-      state.campaigns = state.campaigns.filter((c) => c.listing_id !== listingId);
-      state.reports = state.reports.filter((r) => r.listing_id !== listingId);
-      recordDemoActivity(
-        'listings',
-        'listing_deleted',
-        `Permanently deleted listing "${listing.title}"`,
-        auth.email
-      );
-      revalidateAllAdminAndPublic();
-      return { success: true, data: { deletedTitle: listing.title } };
-    }
 
     const adminClient = createAdminClient();
     const { data: listing } = await adminClient
@@ -1823,27 +1370,6 @@ export async function createCategory(input: {
     const sortOrder = Number.isFinite(input.sortOrder) ? Math.round(input.sortOrder!) : 70;
     const isActive = input.isActive ?? true;
 
-    if (!isLiveAdminBackendReady()) {
-      const state = getAdminDemoState();
-      if (state.categories.some((c) => c.slug === cleanSlug)) {
-        return { success: false, error: `Category slug "${cleanSlug}" already exists.` };
-      }
-      const id = `cat-${crypto.randomUUID()}`;
-      state.categories.push({
-        id,
-        name: cleanName,
-        slug: cleanSlug,
-        icon: input.icon?.trim() || cleanSlug,
-        sort_order: sortOrder,
-        default_expiry_hours: expiryHours,
-        default_confirm_lead_hours: leadHours,
-        is_active: isActive,
-      });
-      recordDemoActivity('system', 'category_created', `Added category "${cleanName}"`, auth.email);
-      revalidateAllAdminAndPublic();
-      return { success: true, data: { id, slug: cleanSlug } };
-    }
-
     const adminClient = createAdminClient();
     const { data, error } = await adminClient
       .from('categories')
@@ -1898,31 +1424,6 @@ export async function updateCategory(
       };
     }
 
-    if (!isLiveAdminBackendReady()) {
-      const state = getAdminDemoState();
-      const cat = state.categories.find((c) => c.id === categoryId);
-      if (!cat) return { success: false, error: 'Category not found.' };
-
-      const nextExpiry = input.defaultExpiryHours ?? cat.default_expiry_hours ?? 168;
-      const nextLead = input.defaultConfirmLeadHours ?? cat.default_confirm_lead_hours ?? 24;
-      if (nextLead >= nextExpiry) {
-        return {
-          success: false,
-          error: 'Confirmation lead hours must be less than expiry hours.',
-        };
-      }
-
-      if (input.name !== undefined) cat.name = input.name.trim();
-      if (input.sortOrder !== undefined) cat.sort_order = Math.round(input.sortOrder);
-      cat.default_expiry_hours = nextExpiry;
-      cat.default_confirm_lead_hours = nextLead;
-      if (input.isActive !== undefined) cat.is_active = input.isActive;
-
-      recordDemoActivity('system', 'category_updated', `Updated category "${cat.name}"`, auth.email);
-      revalidateAllAdminAndPublic();
-      return { success: true, data: { updated: true } };
-    }
-
     const adminClient = createAdminClient();
     const updatePayload: Database['public']['Tables']['categories']['Update'] = {
       updated_at: new Date().toISOString(),
@@ -1962,16 +1463,6 @@ export async function deleteCategory(
     const auth = await verifySuperAdminUser();
     if (!auth.ok) return { success: false, error: auth.error };
 
-    if (!isLiveAdminBackendReady()) {
-      const state = getAdminDemoState();
-      const cat = state.categories.find((c) => c.id === categoryId);
-      if (!cat) return { success: false, error: 'Category not found.' };
-      state.categories = state.categories.filter((c) => c.id !== categoryId);
-      recordDemoActivity('system', 'category_deleted', `Deleted category "${cat.name}"`, auth.email);
-      revalidateAllAdminAndPublic();
-      return { success: true, data: { deleted: true } };
-    }
-
     const adminClient = createAdminClient();
     const { count } = await adminClient
       .from('listings')
@@ -2001,24 +1492,6 @@ export async function setPlatformAdsEnabled(
   try {
     const auth = await verifyAdminUser();
     if (!auth.ok) return { success: false, error: auth.error };
-
-    if (!isLiveAdminBackendReady()) {
-      setDemoAdsEnabled(enabled);
-      recordDemoActivity(
-        'ads',
-        enabled ? 'ads_enabled' : 'ads_disabled',
-        enabled
-          ? 'Enabled advertisements & featured promotions site-wide'
-          : 'Disabled advertisements & featured promotions site-wide',
-        auth.email
-      );
-      revalidateAllAdminAndPublic();
-      revalidatePath('/', 'layout');
-      revalidatePath('/stores');
-      revalidatePath('/seller');
-      revalidatePath('/seller/promote');
-      return { success: true, data: { adsEnabled: enabled } };
-    }
 
     const adminClient = createAdminClient();
     const { error } = await (

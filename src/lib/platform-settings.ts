@@ -2,20 +2,6 @@ import { cache } from 'react';
 import { createServerDbClient } from '@/lib/supabase/server';
 import { isSupabaseConfigured } from '@/lib/constants';
 
-interface DemoSettingsGlobal {
-  __campusStoreAdsEnabled?: boolean;
-}
-
-const g = globalThis as typeof globalThis & DemoSettingsGlobal;
-
-export function getDemoAdsEnabled(): boolean {
-  return g.__campusStoreAdsEnabled ?? false;
-}
-
-export function setDemoAdsEnabled(enabled: boolean): void {
-  g.__campusStoreAdsEnabled = enabled;
-}
-
 /**
  * Returns whether advertisements, promoted placements, and ad CTAs are enabled
  * across the marketplace. Memoized per request via React cache().
@@ -25,7 +11,7 @@ export function setDemoAdsEnabled(enabled: boolean): void {
  */
 export const isAdsEnabled = cache(async (): Promise<boolean> => {
   if (!isSupabaseConfigured()) {
-    return getDemoAdsEnabled();
+    return false;
   }
 
   try {
