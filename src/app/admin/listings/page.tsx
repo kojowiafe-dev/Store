@@ -1,18 +1,18 @@
 import React from 'react';
 import Link from 'next/link';
-import { ExternalLink, Package, Search, Store } from 'lucide-react';
+import { Package, Search } from 'lucide-react';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getAdminShellSummary } from '@/lib/admin-data';
-import { formatAdminDateTime } from '@/lib/ad-lifecycle';
 import { isFeaturedActive } from '@/lib/constants';
 import { resolveStorageImageUrl } from '@/lib/storage-url';
-import { formatPrice } from '@/lib/utils';
-import { AdminShell } from '@/components/admin/AdminShell';
+import { formatPrice, formatRelativeDate } from '@/lib/utils';
+import { getEffectiveAvailabilityStatus } from '@/lib/listing-availability';
+import { isAdsEnabled } from '@/lib/platform-settings';
+import { AdminPageHeader, AdminShell } from '@/components/admin/AdminShell';
 import {
   FeatureToggleButton,
   PermanentDeleteListingButton,
   RestoreListingButton,
-  RunExpirySweepButton,
 } from '@/components/admin/AdminActionControls';
 import { TakedownButton } from '@/components/admin/TakedownButton';
 import { StatusBadge } from '@/components/ui/Badge';
@@ -20,7 +20,13 @@ import type { ListingAvailabilityStatus } from '@/types/database.types';
 
 export const dynamic = 'force-dynamic';
 
-type StatusFilter = 'all' | 'AVAILABLE' | 'NEEDS_CONFIRMATION' | 'EXPIRED' | 'REMOVED';
+type StatusFilter =
+  | 'all'
+  | 'AVAILABLE'
+  | 'NEEDS_CONFIRMATION'
+  | 'EXPIRED'
+  | 'SOLD_OUT'
+  | 'REMOVED';
 
 interface AdminListingItem {
   id: string;
@@ -29,6 +35,8 @@ interface AdminListingItem {
   price: number | null;
   currency: string;
   availability_status: ListingAvailabilityStatus;
+  confirm_before: string | null;
+  expires_at: string | null;
   is_featured?: boolean;
   featured_until?: string | null;
   created_at: string;
@@ -41,8 +49,45 @@ const VALID_FILTERS: StatusFilter[] = [
   'AVAILABLE',
   'NEEDS_CONFIRMATION',
   'EXPIRED',
+  'SOLD_OUT',
   'REMOVED',
 ];
+
+/** Latest listings with their status derived from the timestamps. */
+async function loadAdminListings(): Promise<{
+  listings: AdminListingItem[];
+  loadFailed: boolean;
+}> {
+  try {
+    const admin = createAdminClient();
+    // Status is derived from the timestamps (see listing-availability.ts), so
+    // filter after loading. 300 rows covers the pilot comfortably.
+    const { data, error } = await admin
+      .from('listings')
+      .select(
+        'id, slug, title, price, currency, availability_status, confirm_before, expires_at, is_featured, featured_until, created_at, seller_profiles(store_name, storefront_slug), listing_images(storage_path, is_primary)'
+      )
+      .order('created_at', { ascending: false })
+      .limit(300);
+    if (error) console.error('[admin-listings] query failed', error);
+    const nowMs = Date.now();
+    const listings = ((data ?? []) as unknown as AdminListingItem[]).map(
+      (item) => ({
+        ...item,
+        availability_status: getEffectiveAvailabilityStatus(
+          item.availability_status,
+          item.confirm_before,
+          item.expires_at,
+          nowMs
+        ),
+      })
+    );
+    return { listings, loadFailed: Boolean(error) };
+  } catch (err) {
+    console.error('[admin-listings] failed to load', err);
+    return { listings: [], loadFailed: true };
+  }
+}
 
 export default async function AdminListingsPage({
   searchParams,
@@ -51,65 +96,41 @@ export default async function AdminListingsPage({
 }) {
   const resolved = await searchParams;
   const searchQuery = resolved.q?.trim().toLowerCase() ?? '';
-  const activeFilter: StatusFilter = VALID_FILTERS.includes(resolved.status as StatusFilter)
+  const activeFilter: StatusFilter = VALID_FILTERS.includes(
+    resolved.status as StatusFilter
+  )
     ? (resolved.status as StatusFilter)
     : 'all';
 
-  const shell = await getAdminShellSummary();
-  let listings: AdminListingItem[] = [];
+  const [shell, adsEnabled] = await Promise.all([
+    getAdminShellSummary(),
+    isAdsEnabled(),
+  ]);
+  const { listings, loadFailed } = await loadAdminListings();
 
-  try {
-    const admin = createAdminClient();
-    let query = admin
-      .from('listings')
-      .select(
-        'id, slug, title, price, currency, availability_status, is_featured, featured_until, created_at, seller_profiles(store_name, storefront_slug), listing_images(storage_path, is_primary)'
-      )
-      .order('created_at', { ascending: false })
-      .limit(100);
-
-    if (activeFilter !== 'all') {
-      query = query.eq('availability_status', activeFilter);
-    }
-
-    const listingsRes = await query;
-
-    if (listingsRes.error) {
-      let legacyQuery = admin
-        .from('listings')
-        .select(
-          'id, slug, title, price, currency, availability_status, created_at, seller_profiles(store_name, storefront_slug), listing_images(storage_path, is_primary)'
-        )
-        .order('created_at', { ascending: false })
-        .limit(100);
-
-      if (activeFilter !== 'all') {
-        legacyQuery = legacyQuery.eq('availability_status', activeFilter);
-      }
-
-      const legacyRes = await legacyQuery;
-      listings = (legacyRes.data ?? []) as unknown as AdminListingItem[];
-    } else {
-      listings = (listingsRes.data ?? []) as unknown as AdminListingItem[];
-    }
-  } catch {
-    listings = [];
+  const counts = new Map<StatusFilter, number>([['all', listings.length]]);
+  for (const item of listings) {
+    const key = item.availability_status as StatusFilter;
+    if (VALID_FILTERS.includes(key))
+      counts.set(key, (counts.get(key) ?? 0) + 1);
   }
 
-  const filteredListings = searchQuery
-    ? listings.filter((item) =>
+  const filteredListings = listings.filter(
+    (item) =>
+      (activeFilter === 'all' || item.availability_status === activeFilter) &&
+      (!searchQuery ||
         [item.title, item.seller_profiles?.store_name ?? '']
           .join(' ')
           .toLowerCase()
-          .includes(searchQuery)
-      )
-    : listings;
+          .includes(searchQuery))
+  );
 
   const filterChips: Array<{ key: StatusFilter; label: string }> = [
-    { key: 'all', label: 'All Listings' },
+    { key: 'all', label: 'All' },
     { key: 'AVAILABLE', label: 'Available' },
-    { key: 'NEEDS_CONFIRMATION', label: 'Needs Confirmation' },
+    { key: 'NEEDS_CONFIRMATION', label: 'Needs confirming' },
     { key: 'EXPIRED', label: 'Expired' },
+    { key: 'SOLD_OUT', label: 'Sold out' },
     { key: 'REMOVED', label: 'Removed' },
   ];
 
@@ -123,190 +144,222 @@ export default async function AdminListingsPage({
       isSuperAdmin={shell.isSuperAdmin}
       adminEmail={shell.adminEmail}
     >
-      <section className="surface-card p-5 sm:p-7 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3.5 border-b border-line">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-ink text-on-ink flex items-center justify-center shrink-0">
-              <Package className="w-5 h-5" strokeWidth={1.75} />
-            </div>
-            <div className="min-w-0">
-              <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-ink">
-                Marketplace Listings ({filteredListings.length})
-              </h1>
-              <p className="text-xs text-ink-subtle font-normal">
-                UG Campus &middot; Feature paid items, takedown violations, or restore removed listings
-              </p>
-            </div>
-          </div>
+      <AdminPageHeader
+        title="Listings"
+        description="Every item sellers have posted. Take down anything that breaks the rules."
+      />
 
-          <RunExpirySweepButton />
+      {loadFailed && (
+        <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-400/10 border border-rose-200 dark:border-rose-400/25 text-sm text-rose-800 dark:text-rose-300">
+          Listings could not be loaded. Check the server logs for{' '}
+          <code className="font-mono">[admin-listings]</code>.
         </div>
+      )}
 
-        {/* Search + Status Filters */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar max-w-full">
+      <section className="surface-card overflow-hidden">
+        {/* Toolbar: status tabs + search */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 px-4 sm:px-5 py-3.5 border-b border-line">
+          <nav
+            aria-label="Filter by status"
+            className="flex items-center gap-1 overflow-x-auto no-scrollbar"
+          >
             {filterChips.map((chip) => {
               const isActive = activeFilter === chip.key;
               const params = new URLSearchParams();
               if (chip.key !== 'all') params.set('status', chip.key);
               if (resolved.q) params.set('q', resolved.q);
               const qs = params.toString();
-              const href = qs ? `/admin/listings?${qs}` : '/admin/listings';
               return (
                 <Link
                   key={chip.key}
-                  href={href}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors whitespace-nowrap shrink-0 ${
+                  href={qs ? `/admin/listings?${qs}` : '/admin/listings'}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm whitespace-nowrap transition-colors ${
                     isActive
-                      ? 'bg-ink text-on-ink border-ink'
-                      : 'bg-canvas text-ink-muted border-line hover:text-ink hover:bg-surface-muted'
+                      ? 'bg-ink text-on-ink font-semibold'
+                      : 'text-ink-muted hover:text-ink hover:bg-surface-muted font-medium'
                   }`}
                 >
-                  {chip.label}
+                  <span>{chip.label}</span>
+                  <span
+                    className={`text-xs tabular-nums ${isActive ? 'text-on-ink/70' : 'text-ink-subtle'}`}
+                  >
+                    {counts.get(chip.key) ?? 0}
+                  </span>
                 </Link>
               );
             })}
-          </div>
+          </nav>
 
-          <form method="GET" action="/admin/listings" className="flex items-center gap-2">
+          <form
+            method="GET"
+            action="/admin/listings"
+            role="search"
+            className="relative flex items-center"
+          >
             {activeFilter !== 'all' && (
               <input type="hidden" name="status" value={activeFilter} />
             )}
-            <div className="relative flex items-center">
-              <Search className="absolute left-3 w-3.5 h-3.5 text-ink-subtle" />
-              <input
-                type="search"
-                name="q"
-                defaultValue={resolved.q ?? ''}
-                placeholder="Search item or store..."
-                className="text-xs pl-8 pr-3 py-2 rounded-full border border-line-strong bg-canvas/60 focus:bg-surface focus:outline-none focus:border-ink w-48 sm:w-56"
-              />
-            </div>
-            <button
-              type="submit"
-              className="btn-primary px-3.5 py-2 rounded-full text-xs font-semibold cursor-pointer"
-            >
-              Filter
-            </button>
+            <Search className="absolute left-3 w-4 h-4 text-ink-subtle pointer-events-none" />
+            <input
+              type="search"
+              name="q"
+              aria-label="Search listings or stores"
+              defaultValue={resolved.q ?? ''}
+              placeholder="Search listings or stores"
+              className="text-sm pl-9 pr-3 py-2 rounded-lg border border-line-strong bg-canvas/60 focus:bg-surface focus:outline-none focus:border-ink w-full lg:w-64"
+            />
           </form>
         </div>
 
         {filteredListings.length === 0 ? (
-          <div className="py-10 text-center text-ink-subtle">
-            <Package className="w-8 h-8 mx-auto text-ink-subtle mb-2" strokeWidth={1.5} />
-            <p className="text-xs sm:text-sm font-medium text-ink">
-              No listings match this filter
-            </p>
-            <p className="text-xs text-ink-subtle mt-0.5">
-              Switch filters or wait for sellers to publish new items.
+          <div className="py-12 text-center">
+            <Package
+              className="w-8 h-8 mx-auto text-ink-subtle mb-2"
+              strokeWidth={1.5}
+            />
+            <p className="text-sm font-medium text-ink">No listings match</p>
+            <p className="text-sm text-ink-muted">
+              Try another status or search term.
             </p>
           </div>
         ) : (
-          <div className="space-y-3">
-            {filteredListings.map((item) => {
-              const featured = isFeaturedActive(item.is_featured, item.featured_until);
-              const isLive =
-                item.availability_status === 'AVAILABLE' ||
-                item.availability_status === 'NEEDS_CONFIRMATION';
-              const isRemovedOrExpired =
-                item.availability_status === 'REMOVED' ||
-                item.availability_status === 'EXPIRED';
-              const rawThumb =
-                item.listing_images?.find((img) => img.is_primary)?.storage_path ??
-                item.listing_images?.[0]?.storage_path ??
-                null;
-              const thumbUrl = resolveStorageImageUrl(rawThumb);
+          <table className="block md:table w-full text-left">
+            <thead className="hidden md:table-header-group border-b border-line text-xs font-semibold uppercase tracking-wider text-ink-subtle">
+              <tr>
+                <th scope="col" className="px-5 py-2.5 font-semibold">
+                  Listing
+                </th>
+                <th scope="col" className="px-3 py-2.5 font-semibold">
+                  Store
+                </th>
+                <th scope="col" className="px-3 py-2.5 font-semibold">
+                  Status
+                </th>
+                <th scope="col" className="px-3 py-2.5 font-semibold">
+                  Expires
+                </th>
+                <th scope="col" className="px-5 py-2.5">
+                  <span className="sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody className="block md:table-row-group divide-y divide-line">
+              {filteredListings.map((item) => {
+                const featured = isFeaturedActive(
+                  item.is_featured,
+                  item.featured_until
+                );
+                const isLive =
+                  item.availability_status === 'AVAILABLE' ||
+                  item.availability_status === 'NEEDS_CONFIRMATION';
+                const isRemoved = item.availability_status === 'REMOVED';
+                const rawThumb =
+                  item.listing_images?.find((img) => img.is_primary)
+                    ?.storage_path ??
+                  item.listing_images?.[0]?.storage_path ??
+                  null;
+                const thumbUrl = resolveStorageImageUrl(rawThumb);
 
-              return (
-                <article
-                  key={item.id}
-                  className="rounded-2xl border border-line bg-surface-raised hover:border-line-heavy transition-colors p-4 sm:p-5"
-                >
-                  {/* Top Zone: Product Thumbnail, Title & Store Metadata */}
-                  <div className="flex items-start gap-3.5 min-w-0">
-                    <div className="w-12 h-12 rounded-xl overflow-hidden border border-line bg-surface-muted shrink-0 flex items-center justify-center text-ink-subtle">
-                      {thumbUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={thumbUrl}
-                          alt={item.title}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <Package className="w-5 h-5" />
-                      )}
-                    </div>
-
-                    <div className="min-w-0 flex-1 space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Link
-                          href={`/listings/${item.slug}`}
-                          target="_blank"
-                          className="font-display text-sm sm:text-base font-bold text-ink hover:text-accent inline-flex items-center gap-1.5 min-w-0"
-                        >
-                          <span className="truncate">{item.title}</span>
-                          <ExternalLink className="w-3.5 h-3.5 text-ink-subtle shrink-0" />
-                        </Link>
-                        <StatusBadge status={item.availability_status} />
-                        {featured && item.featured_until && (
-                          <span className="text-[11px] font-semibold bg-amber-50 dark:bg-amber-400/10 text-amber-900 dark:text-amber-300 border border-amber-200 dark:border-amber-400/25 px-2 py-0.5 rounded-full">
-                            Boosted until {formatAdminDateTime(item.featured_until)}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
-                        <span className="font-display font-bold text-accent tabular-nums">
-                          {formatPrice(item.price, item.currency, false)}
-                        </span>
-                        <span className="text-ink-subtle">&middot;</span>
-                        {item.seller_profiles ? (
+                return (
+                  <tr
+                    key={item.id}
+                    className="block md:table-row px-4 py-3 md:p-0 space-y-2 md:space-y-0"
+                  >
+                    <td className="block md:table-cell md:px-5 md:py-3 md:max-w-0 md:w-full">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-lg overflow-hidden border border-line bg-surface-muted shrink-0 flex items-center justify-center text-ink-subtle">
+                          {thumbUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={thumbUrl}
+                              alt=""
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <Package className="w-4 h-4" />
+                          )}
+                        </div>
+                        <div className="min-w-0">
                           <Link
-                            href={`/store/${item.seller_profiles.storefront_slug}`}
+                            href={`/listings/${item.slug}`}
                             target="_blank"
-                            className="inline-flex items-center gap-1 hover:text-ink hover:underline"
+                            className="text-sm font-medium text-ink hover:underline truncate block"
                           >
-                            <Store className="w-3.5 h-3.5 text-ink-subtle" />
-                            <span>{item.seller_profiles.store_name}</span>
+                            {item.title}
                           </Link>
+                          <p className="text-xs text-ink-muted tabular-nums">
+                            {formatPrice(item.price, item.currency, false)}
+                            {featured && (
+                              <span className="ml-2 text-amber-700 dark:text-amber-300 font-medium">
+                                Boosted
+                              </span>
+                            )}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+
+                    <td className="block md:table-cell md:px-3 md:py-3 text-sm text-ink-muted whitespace-nowrap">
+                      {item.seller_profiles ? (
+                        <Link
+                          href={`/store/${item.seller_profiles.storefront_slug}`}
+                          target="_blank"
+                          className="hover:text-ink hover:underline"
+                        >
+                          {item.seller_profiles.store_name}
+                        </Link>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+
+                    <td className="inline-block md:table-cell md:px-3 md:py-3 whitespace-nowrap">
+                      <StatusBadge status={item.availability_status} />
+                    </td>
+
+                    <td className="inline-block md:table-cell md:px-3 md:py-3 pl-3 text-xs text-ink-subtle whitespace-nowrap">
+                      {isLive && item.expires_at ? (
+                        <>
+                          <span className="md:hidden">Expires </span>
+                          {formatRelativeDate(item.expires_at)}
+                        </>
+                      ) : (
+                        <span className="hidden md:inline">—</span>
+                      )}
+                    </td>
+
+                    <td className="block md:table-cell md:px-5 md:py-3">
+                      <div className="flex items-center gap-2 md:justify-end">
+                        {adsEnabled && isLive && (
+                          <FeatureToggleButton
+                            targetType="listing"
+                            targetId={item.id}
+                            isFeatured={featured}
+                            durationDays={3}
+                          />
+                        )}
+                        {isRemoved ? (
+                          <RestoreListingButton listingId={item.id} />
                         ) : (
-                          <span>Storefront</span>
+                          <TakedownButton
+                            listingId={item.id}
+                            reason="admin_moderation"
+                          />
+                        )}
+                        {shell.isSuperAdmin && (
+                          <PermanentDeleteListingButton
+                            listingId={item.id}
+                            title={item.title}
+                          />
                         )}
                       </div>
-                    </div>
-                  </div>
-
-                  {/* Bottom Zone: Moderation & Boost Controls */}
-                  <div className="mt-3.5 pt-3 border-t border-line/80 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {isLive && (
-                        <FeatureToggleButton
-                          targetType="listing"
-                          targetId={item.id}
-                          isFeatured={featured}
-                          durationDays={3}
-                        />
-                      )}
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      {isRemovedOrExpired ? (
-                        <RestoreListingButton listingId={item.id} />
-                      ) : (
-                        <TakedownButton listingId={item.id} reason="admin_moderation" />
-                      )}
-                      {shell.isSuperAdmin && (
-                        <PermanentDeleteListingButton
-                          listingId={item.id}
-                          title={item.title}
-                        />
-                      )}
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         )}
       </section>
     </AdminShell>

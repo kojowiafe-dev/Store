@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { ShieldAlert } from 'lucide-react';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getAdminShellSummary } from '@/lib/admin-data';
-import { AdminShell } from '@/components/admin/AdminShell';
+import { AdminPageHeader, AdminShell } from '@/components/admin/AdminShell';
 import {
   AdminCategoriesManager,
   type AdminCategoryRow,
@@ -88,6 +88,11 @@ export default async function AdminCategoriesPage() {
       isSuperAdmin={shell.isSuperAdmin}
       adminEmail={shell.adminEmail}
     >
+      <AdminPageHeader
+        title="Categories"
+        description="The category pills on the home page, and how long listings in each category stay up."
+      />
+
       <AdminCategoriesManager categories={categories} />
     </AdminShell>
   );

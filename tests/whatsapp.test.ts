@@ -66,3 +66,37 @@ test('buildMultiItemOrderWhatsAppUrl handles unpriced items gracefully', () => {
   assert.ok(decoded.includes('Estimated Total: GH₵40.00 + unpriced item(s)'));
 });
 
+
+test('buildSellerNudgeWhatsAppUrl lists stale items and caps long lists', async () => {
+  const { buildSellerNudgeWhatsAppUrl } = await import('../src/lib/whatsapp.ts');
+  const url = buildSellerNudgeWhatsAppUrl({
+    whatsappNumber: '+233 54 722 6840',
+    storeName: "Ama's Kitchen",
+    needsConfirmation: ['Waakye', 'Jollof', 'Kelewele', 'Banku', 'Fufu', 'Red Red', 'Kenkey'],
+    expired: ['Sobolo'],
+    siteUrl: 'https://store.example/',
+  });
+  assert.ok(url.startsWith('https://wa.me/233547226840?text='));
+  const text = decodeURIComponent(url.split('?text=')[1]);
+  assert.ok(text.startsWith("Hello Ama's Kitchen!"));
+  assert.ok(text.includes('• Waakye'));
+  assert.ok(text.includes('• …and 2 more'));
+  assert.ok(!text.includes('Kenkey'));
+  assert.ok(text.includes('Expired (hidden from buyers until you relist):\n• Sobolo'));
+  assert.ok(text.includes('https://store.example/seller'));
+});
+
+test('buildSellerNudgeWhatsAppUrl omits empty sections', async () => {
+  const { buildSellerNudgeWhatsAppUrl } = await import('../src/lib/whatsapp.ts');
+  const text = decodeURIComponent(
+    buildSellerNudgeWhatsAppUrl({
+      whatsappNumber: '233500000000',
+      storeName: 'Kofi',
+      needsConfirmation: ['Jacket'],
+      expired: [],
+      siteUrl: 'https://store.example',
+    }).split('?text=')[1]
+  );
+  assert.ok(text.includes('• Jacket'));
+  assert.ok(!text.includes('Expired'));
+});

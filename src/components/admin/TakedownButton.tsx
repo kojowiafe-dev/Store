@@ -16,7 +16,7 @@ export function TakedownButton({
   const [isPending, startTransition] = useTransition();
 
   const handleTakedown = () => {
-    if (confirm('Are you sure you want to take down this listing immediately?')) {
+    if (confirm('Take this listing down? Buyers will no longer see it.')) {
       startTransition(async () => {
         const res = await takedownListing(listingId, reason);
         if (!res.success) {
@@ -33,10 +33,10 @@ export function TakedownButton({
       type="button"
       disabled={isPending}
       onClick={handleTakedown}
-      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-400/30 hover:bg-rose-50 dark:hover:bg-rose-400/10 transition-colors disabled:opacity-50 cursor-pointer shrink-0"
     >
       <Trash2 className="w-3.5 h-3.5" />
-      <span>{isPending ? 'Removing...' : 'Takedown Listing'}</span>
+      <span>{isPending ? 'Taking down…' : 'Take down'}</span>
     </button>
   );
 }

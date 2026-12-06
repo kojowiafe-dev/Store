@@ -10,8 +10,6 @@ import {
   MessageCircle,
   Phone,
   Search,
-  ShieldCheck,
-  Store,
   Trash2,
   User,
 } from 'lucide-react';
@@ -20,7 +18,8 @@ import { getAdminShellSummary } from '@/lib/admin-data';
 import { purgeExpiredDeletedStorefronts } from '@/lib/cron-expiry';
 import { computePurgeCountdown, formatAdminDateTime } from '@/lib/ad-lifecycle';
 import { isFeaturedActive, PILOT_HALL } from '@/lib/constants';
-import { AdminShell } from '@/components/admin/AdminShell';
+import { AdminPageHeader, AdminShell } from '@/components/admin/AdminShell';
+import { isAdsEnabled } from '@/lib/platform-settings';
 import { ApproveSellerButton } from '@/components/admin/ApproveSellerButton';
 import {
   DeleteStoreButton,
@@ -82,7 +81,7 @@ export default async function AdminSellersPage({
     : 'all';
 
   await purgeExpiredDeletedStorefronts();
-  const shell = await getAdminShellSummary();
+  const [shell, adsEnabled] = await Promise.all([getAdminShellSummary(), isAdsEnabled()]);
 
   let sellers: AdminSellerRow[] = [];
   let halls: HallOption[] = [{ id: PILOT_HALL.id, name: PILOT_HALL.name }];
@@ -257,36 +256,17 @@ export default async function AdminSellersPage({
       isSuperAdmin={shell.isSuperAdmin}
       adminEmail={shell.adminEmail}
     >
-      {/* Pending Approvals Queue */}
-      {activeFilter !== 'deleted' && (
-        <section className="surface-card p-5 sm:p-7 space-y-4">
-          <div className="flex items-center justify-between pb-3.5 border-b border-line">
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="w-10 h-10 rounded-2xl bg-ink text-on-ink flex items-center justify-center shrink-0">
-                <ShieldCheck className="w-5 h-5" strokeWidth={1.75} />
-              </div>
-              <div className="min-w-0">
-                <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-ink">
-                  Seller Approvals &amp; Directory
-                </h1>
-                <p className="text-xs text-ink-subtle font-normal">
-                  Approve stores, move halls, record ads, or temporarily delete &amp; restore stores (10-day recovery bin).
-                </p>
-              </div>
-            </div>
-          </div>
+      <AdminPageHeader
+        title="Sellers"
+        description="Approve new stores, move them between halls, or suspend and restore them (10-day recovery bin)."
+      />
 
-          {pendingSellers.length === 0 ? (
-            <div className="py-6 text-center text-ink-subtle rounded-2xl bg-canvas/60 border border-line">
-              <Store className="w-7 h-7 mx-auto text-ink-subtle mb-1.5" strokeWidth={1.5} />
-              <p className="text-xs sm:text-sm font-medium text-ink">
-                No pending seller approvals
-              </p>
-              <p className="text-xs text-ink-subtle mt-0.5 font-normal">
-                All queued student storefronts have been reviewed.
-              </p>
-            </div>
-          ) : (
+      {/* Waiting for approval: only shown when someone is waiting */}
+      {activeFilter !== 'deleted' && pendingSellers.length > 0 && (
+        <section className="surface-card p-5 space-y-2 border-amber-200 dark:border-amber-400/25">
+          <h2 className="text-sm font-semibold text-ink">
+            Waiting for approval ({pendingSellers.length})
+          </h2>
             <div className="divide-y divide-line">
               {pendingSellers.map((seller) => {
                 const profile = seller.profiles;
@@ -323,7 +303,6 @@ export default async function AdminSellersPage({
                 );
               })}
             </div>
-          )}
         </section>
       )}
 
@@ -604,14 +583,16 @@ export default async function AdminSellersPage({
                             sellerId={seller.id}
                             ugVerified={Boolean(seller.ug_student_verified)}
                           />
-                          <Link
-                            href={`/admin/ads?seller=${seller.id}`}
-                            className="btn-secondary inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-ink transition-colors"
-                          >
-                            <Megaphone className="w-3 h-3 text-accent" />
-                            <span>Record Ad</span>
-                          </Link>
-                          {seller.is_approved && (
+                          {adsEnabled && (
+                            <Link
+                              href={`/admin/ads?seller=${seller.id}`}
+                              className="btn-secondary inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-ink transition-colors"
+                            >
+                              <Megaphone className="w-3 h-3 text-accent" />
+                              <span>Record Ad</span>
+                            </Link>
+                          )}
+                          {adsEnabled && seller.is_approved && (
                             <FeatureToggleButton
                               targetType="storefront"
                               targetId={seller.id}

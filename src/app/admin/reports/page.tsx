@@ -1,9 +1,9 @@
 import React from 'react';
 import Link from 'next/link';
-import { Flag, CheckCircle2, History } from 'lucide-react';
+import { CheckCircle2, History } from 'lucide-react';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getAdminShellSummary } from '@/lib/admin-data';
-import { AdminShell } from '@/components/admin/AdminShell';
+import { AdminPageHeader, AdminShell } from '@/components/admin/AdminShell';
 import { DismissReportButton } from '@/components/admin/AdminActionControls';
 import { TakedownButton } from '@/components/admin/TakedownButton';
 
@@ -88,17 +88,19 @@ export default async function AdminReportsPage() {
       isSuperAdmin={shell.isSuperAdmin}
       adminEmail={shell.adminEmail}
     >
+      <AdminPageHeader
+        title="Reports"
+        description="Buyer reports about listings. Take the listing down or dismiss the report."
+      />
+
       {/* Pending Reports Queue */}
       <section className="surface-card p-5 sm:p-7 space-y-4">
         <div className="flex items-center justify-between pb-3.5 border-b border-line">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-ink text-on-ink flex items-center justify-center shrink-0">
-              <Flag className="w-5 h-5" strokeWidth={1.75} />
-            </div>
             <div className="min-w-0">
-              <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-ink">
+              <h2 className="font-display text-base font-bold text-ink">
                 Buyer Reports
-              </h1>
+              </h2>
               <p className="text-xs text-ink-subtle font-normal">
                 Pending Community Reports ({pendingReports.length})
               </p>

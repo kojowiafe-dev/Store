@@ -1,10 +1,10 @@
 import React from 'react';
 import Link from 'next/link';
-import { Activity, Clock } from 'lucide-react';
+import { Clock } from 'lucide-react';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getAdminShellSummary } from '@/lib/admin-data';
 import { formatAdminDateTime } from '@/lib/ad-lifecycle';
-import { AdminShell } from '@/components/admin/AdminShell';
+import { AdminPageHeader, AdminShell } from '@/components/admin/AdminShell';
 
 export const dynamic = 'force-dynamic';
 
@@ -168,16 +168,18 @@ export default async function AdminActivityPage({
       isSuperAdmin={shell.isSuperAdmin}
       adminEmail={shell.adminEmail}
     >
+      <AdminPageHeader
+        title="Activity log"
+        description="Store sign-ups, listing changes, ads and moderation, newest first."
+      />
+
       <section className="surface-card p-5 sm:p-7 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3.5 border-b border-line">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-ink text-on-ink flex items-center justify-center shrink-0">
-              <Activity className="w-5 h-5 text-emerald-300" />
-            </div>
             <div className="min-w-0">
-              <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight text-ink">
+              <h2 className="font-display text-base font-bold text-ink">
                 Marketplace Activity &amp; Audit Log
-              </h1>
+              </h2>
               <p className="text-xs text-ink-subtle">
                 Chronological feed of store registrations, paid ads, listing events, and moderation actions.
               </p>
