@@ -35,6 +35,12 @@
 14. [Tests that attack: security regression testing](#14-tests-that-attack-security-regression-testing)
 15. [Architecture decisions: choosing boring technology](#15-architecture-decisions-choosing-boring-technology)
 16. [Small, honest diffs](#16-small-honest-diffs)
+17. [Design tokens: name colors by role, not by value](#17-design-tokens-name-colors-by-role-not-by-value)
+18. [Observability: find out before your users tell you](#18-observability-find-out-before-your-users-tell-you)
+19. [Migration history is a ledger: keep one source of truth](#19-migration-history-is-a-ledger-keep-one-source-of-truth)
+20. [Password reset codes: proving inbox ownership safely](#20-password-reset-codes-proving-inbox-ownership-safely)
+21. [Dead code that still opens a door: shrinking attack surface](#21-dead-code-that-still-opens-a-door-shrinking-attack-surface)
+22. [Store facts, derive state: the timestamp is the truth](#22-store-facts-derive-state-the-timestamp-is-the-truth)
 
 ---
 
@@ -720,6 +726,76 @@ the reset page.
   every real user until custom SMTP is configured. Check the hosted **site
   URL** too: ours was still `http://localhost:3000`, so every email link sent
   users to localhost.
+
+---
+
+## 21. Dead code that still opens a door: shrinking attack surface
+
+**Concept.** Your **attack surface** is every way someone can get into the
+system. Each login path counts, *including ones nobody uses any more*. An
+attacker doesn't care whether a feature is "deprecated"; they care whether
+the code still accepts their request.
+
+**What we found.** The early "interim" admin login signed a cookie
+(`campus_admin_session`) with HMAC. The login form that issued it was removed,
+but three places still *accepted* it, and checked it **before** Supabase:
+`src/proxy.ts`, `getCurrentViewer` and `verifyAdminUser`. The cookie:
+
+- lasted 7 days and could not be revoked (stateless: there is no session
+  table to delete a row from);
+- defaulted to `super_admin`;
+- fell back to signing with `SUPABASE_SERVICE_ROLE_KEY` when
+  `ADMIN_SESSION_SECRET` wasn't set: one secret doing two jobs, so leaking
+  it for one purpose leaks it for both.
+
+**The fix** (ARCHITECTURE.md ADR-009): delete the verifier, not just the
+issuer. That also made the 688-line in-memory admin demo store unreachable,
+so it went too: about 1,300 lines of a second implementation of every admin
+action that had to be kept in step with the real one.
+
+**Design rules:**
+
+- **When you retire a feature, remove the code that *reads* its data, not
+  only the code that writes it.** Search for the cookie, header or token name.
+- **One way in.** Two auth mechanisms means two things to audit, and the
+  weaker one decides your security.
+- **Pin it with a test.** `tests/security.test.ts` scans `src/` and fails if
+  the old cookie name reappears. It's a crude test, and that's fine: it's
+  cheap and it catches the regression that matters.
+
+---
+
+## 22. Store facts, derive state: the timestamp is the truth
+
+**Concept.** If a value can be *computed* from other data, storing it creates
+two sources of truth that can disagree. When they disagree, users see
+whichever one you happened to read.
+
+**What we found.** A listing has `confirm_before` and `expires_at` (facts set
+when it's posted) and `availability_status` (state). Only the expiry sweep
+moved the status, and Vercel's plan runs it **once a day**. A jollof listing
+posted at noon should show "needs confirmation" at 8 AM the next day, but the
+status column didn't change until midnight. Storefronts and detail pages also
+showed expired listings as available until then.
+
+**The fix** (`src/lib/listing-availability.ts`, ADR-008): a pure function
+`getEffectiveAvailabilityStatus(status, confirmBefore, expiresAt, now)` that
+every read goes through. The stored status is now treated as a *cache*: the
+sweep keeps it roughly in line and records `listing_events`, but it no
+longer decides what anyone sees.
+
+**Design rules:**
+
+- **Only derive the states the clock controls.** `PAUSED`, `SOLD_OUT` and
+  `REMOVED` are human decisions; the function never overrides them.
+- **Keep it pure and inject `now`.** Passing the time in makes the boundary
+  cases testable (`tests/listing-availability.test.ts` checks the exact
+  expiry instant).
+- **Filter in the query, derive in the mapper.** Lists still filter on
+  `expires_at` in SQL (so pagination counts are right); the mapper fixes the
+  badge for whatever comes back.
+- **Faster cron is the tempting fix, and the weaker one.** Hourly still
+  drifts by up to an hour and costs a paid plan or a second scheduler.
 
 ---
 

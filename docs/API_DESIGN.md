@@ -364,7 +364,7 @@ campus-store/
 │   ├── types/
 │   │   ├── database.types.ts              # Supabase CLI Generated Types
 │   │   └── api.types.ts
-│   └── middleware.ts                      # Route & Role Access Guard
+│   └── proxy.ts                           # Route & Role Access Guard (Next 16 middleware)
 ├── supabase/
 │   ├── migrations/
 │   └── seed.sql

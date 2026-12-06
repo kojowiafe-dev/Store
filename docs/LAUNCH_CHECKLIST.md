@@ -3,7 +3,7 @@
 Audit run on **2026-12-03** against production (Supabase project `rayaazhrgewxqbtsudsk`)
 and the repo. Tick items off as you go and re-run the checks before inviting sellers.
 
-Legend: ✅ done · ⚠️ needs action · 👤 founder decision
+Legend: ✅ done · ⚠️ needs action · 👤 founder decision · 🧹 clean-up
 
 ---
 
@@ -40,10 +40,10 @@ Set these in **Vercel → Project → Settings → Environment Variables**, then
 | ✅ | `NEXT_PUBLIC_SITE_URL` | Set to `https://store-src-dun.vercel.app` (verified 2026-12-04: sitemap and robots.txt use it). Must be the live URL, **not** localhost, or password-reset links and the sitemap break |
 | ✅ | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | From Supabase → Project Settings → API |
 | ✅ | `CRON_SECRET` | Required; the nightly sweep rejects requests without it. `openssl rand -hex 32` |
-| ✅ | `ADMIN_SESSION_SECRET` | Required in production; the app throws without it. `openssl rand -hex 32` |
+| 🧹 | ~~`ADMIN_SESSION_SECRET`~~ | **Removed 2026-12-06** with the interim admin cookie (ADR-009). Delete it from Vercel; nothing reads it |
 | ✅ | `NEXT_PUBLIC_DEFAULT_HALL_SLUG` | `jean-nelson-aka-hall` (pilot hall) |
 | ⚠️ | `ALERT_WEBHOOK_URL` | Discord/Slack webhook so errors reach you. **Not set as of 2026-12-04**; mark it Sensitive |
-| ✅ | ~~`ADMIN_PORTAL_PASSWORD` / `DISABLE_INTERIM_ADMIN_LOGIN`~~ | Not needed: the interim login is no longer used (see §3) |
+| 🧹 | ~~`ADMIN_PORTAL_EMAIL` / `ADMIN_PORTAL_PASSWORD` / `DISABLE_INTERIM_ADMIN_LOGIN`~~ | Code removed 2026-12-06. Delete them from Vercel if present |
 | ⚠️ | `NEXT_PUBLIC_ADMIN_WHATSAPP` | Support number. If the variable is missing, the code falls back to `+233547226840` (`??` only replaces a missing value; Vercel may not let you save an empty one) |
 
 ## 3. Admin access & email (OD-07)
@@ -55,7 +55,7 @@ Set these in **Vercel → Project → Settings → Environment Variables**, then
 | ✅ | Hosted auth **site URL** set to `https://store-src-dun.vercel.app` (was `http://localhost:3000`, so email links pointed at localhost) and reset/verify redirect URLs allowed (2026-12-03, via `[remotes.production]` in `supabase/config.toml` + `supabase config push`) |
 | ✅ | **Reset email template** pushed to production on 2026-12-04 (`npx supabase config push`) and tested end to end by the founder: subject `Your Campus Store password reset code`, body = `supabase/templates/recovery.html` with the code. To change it later, edit those files, then `config diff` and `config push` |
 | ✅ | **Custom SMTP** set (Gmail, `smtp.gmail.com:465`, sender "Campus Store"). Gmail allows about 500 emails a day, enough for the pilot; move to Resend/Brevo if sign-ups grow |
-| ✅ | Interim shared-password admin login is no longer wired into the app (admin sign-in uses Supabase only), so `DISABLE_INTERIM_ADMIN_LOGIN` / `ADMIN_PORTAL_PASSWORD` are not needed |
+| ✅ | Interim shared-password admin login and its session cookie are deleted from the code (2026-12-06). Admin sign-in is Supabase only |
 
 To promote a different account later (privileged session only; the guard triggers block app users):
 ```sql

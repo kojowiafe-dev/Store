@@ -515,11 +515,13 @@ export const CreateListingSchema = z.object({
 
 ## 7. Admin Route & Privilege Protection
 
-### Middleware Route Enforcement
-[`middleware.ts`](file:///c:/Users/pc/Desktop/Campus%20Store/middleware.ts) inspects session cookies for `/seller/*` and `/admin/*`:
+### Proxy Route Enforcement
+[`src/proxy.ts`](../src/proxy.ts) (Next.js 16's name for middleware) checks the Supabase session cookie for `/seller/*` and `/admin/*`:
 
-1. Unauthenticated users visiting `/seller/*` or `/admin/*` are redirected to `/seller/login`.
-2. Users accessing `/admin/*` have their `profiles.is_admin` attribute verified. Non-admin users are immediately redirected to `/` without leaking route existence.
+1. Unauthenticated users visiting `/seller/*` are redirected to `/seller/login`; `/admin/*` to `/admin/login`.
+2. Users accessing `/admin/*` have `profiles.is_admin` verified; `/admin/team` and `/admin/categories` also need `is_super_admin`. Non-admins go back to `/admin/login?error=not_admin`.
+3. The proxy is only the first gate. Every admin server action calls `verifyAdminUser` again, because server actions can be invoked directly by POST without visiting the page.
+4. There is exactly **one** way to be an admin: a Supabase account with `is_admin`. The old self-signed `campus_admin_session` cookie was removed on 2026-12-06 (ARCHITECTURE.md ADR-009); `tests/security.test.ts` fails if any code reads it again.
 
 ### Database Trigger Preventing Self-Escalation
 
@@ -556,8 +558,6 @@ CREATE TRIGGER trg_prevent_is_admin_escalation
 | `NEXT_PUBLIC_CAMPUS_NAME` | ✅ Yes | `.env.local` / Vercel | Display label (e.g. "University of Ghana") |
 | `NEXT_PUBLIC_DEFAULT_HALL_SLUG` | ✅ Yes | `.env.local` / Vercel | Pilot hall slug (e.g. "commonwealth") |
 | `CRON_SECRET` | ❌ **NO** | Vercel (Encrypted) | Bearer token required by `/api/cron/*` (compared in constant time) |
-| `ADMIN_SESSION_SECRET` | ❌ **NO** | Vercel (Encrypted) | HMAC key for the interim admin session cookie; required in production |
-| `ADMIN_PORTAL_EMAIL` / `ADMIN_PORTAL_PASSWORD` | ❌ **NO** | Vercel (Encrypted) | Interim admin login; disabled in production unless a non-default password of 10+ characters is set |
 
 ---
 
@@ -610,7 +610,7 @@ Reports can **only** be submitted through `submitReport`: the open `reports_subm
 - [x] Image upload validation enforces magic-byte verification and 2 MB limit.
 - [x] Contact tap event logging validates the listing ID and is rate limited (it is intentionally public: buyers are anonymous).
 - [ ] Phase 10 migration applied, and `npm run test:db` passes (all direct-API attacks blocked).
-- [ ] `CRON_SECRET` and `ADMIN_SESSION_SECRET` set in Vercel.
+- [ ] `CRON_SECRET` set in Vercel.
 
 ---
 
@@ -679,9 +679,6 @@ anon: read seller public card             ALLOWED
 
 ### 12.4 Known residual risks
 
-- **Interim admin sessions** are stateless HMAC cookies valid for 7 days and
-  cannot be revoked individually; rotate `ADMIN_SESSION_SECRET` to log every
-  interim session out. Prefer Supabase-account admins.
 - **Admin-only actions** still return raw database messages (only admins see
   them; useful for debugging).
 - **CSP** is a baseline (`frame-ancestors`, `base-uri`, `form-action`,
