@@ -14,6 +14,8 @@ import { RATE_LIMITS, consumeRateLimit, getClientIp } from '@/lib/rate-limit';
 import { CreateListingSchema, type CreateListingInput } from '@/schemas/listing.schema';
 import type { ActionResult } from '@/types/api.types';
 import { toUserFacingError } from '@/lib/db-errors';
+import { getEffectiveAvailabilityStatus } from '@/lib/listing-availability';
+import type { ListingAvailabilityStatus } from '@/types/database.types';
 
 interface CategoryTiming {
   default_expiry_hours: number | null;
@@ -401,7 +403,7 @@ export async function confirmAvailability(
     await supabase.from('listing_events').insert({
       listing_id: listingId,
       actor_id: userId,
-      event_type: 'confirmed_available',
+      event_type: 'availability_confirmed',
       payload: { new_expires_at: expiresAt },
     });
 
@@ -410,6 +412,119 @@ export async function confirmAvailability(
     return { success: true, data: { confirmed: true } };
   } catch (err: unknown) {
     return { success: false, error: getErrorMessage(err, 'Failed to confirm availability.') };
+  }
+}
+
+/**
+ * "Confirm all": renews every listing of the signed-in seller that is waiting
+ * for confirmation (confirm_before passed, expires_at not yet). Food sellers
+ * confirm their whole menu each morning, so one tap replaces one per item.
+ *
+ * The DB client uses the service role (RLS bypassed), so every query here is
+ * scoped to the caller's own seller_id explicitly.
+ */
+export async function confirmAllNeedingConfirmation(): Promise<
+  ActionResult<{ confirmed: number }>
+> {
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError || !user) return { success: false, error: 'Unauthorized.' };
+
+    const db = await createServerDbClient();
+    const { data: seller } = await db
+      .from('seller_profiles')
+      .select('id, storefront_slug')
+      .eq('user_id', user.id)
+      .is('deleted_at', null)
+      .maybeSingle();
+    if (!seller) return { success: false, error: 'Storefront not found.' };
+
+    const { data: rows, error: listError } = await db
+      .from('listings')
+      .select(
+        'id, slug, availability_status, confirm_before, expires_at, categories(default_expiry_hours, default_confirm_lead_hours)'
+      )
+      .eq('seller_id', seller.id)
+      .is('deleted_at', null)
+      .in('availability_status', ['AVAILABLE', 'NEEDS_CONFIRMATION']);
+
+    if (listError) {
+      return {
+        success: false,
+        error: toUserFacingError('confirmAll:list', listError, 'Could not load your listings.'),
+      };
+    }
+
+    const now = new Date();
+    const due = ((rows ?? []) as unknown as Array<{
+      id: string;
+      slug: string;
+      availability_status: ListingAvailabilityStatus;
+      confirm_before: string | null;
+      expires_at: string | null;
+      categories: CategoryTiming | null;
+    }>).filter(
+      (row) =>
+        getEffectiveAvailabilityStatus(
+          row.availability_status,
+          row.confirm_before,
+          row.expires_at,
+          now.getTime()
+        ) === 'NEEDS_CONFIRMATION'
+    );
+
+    if (due.length === 0) return { success: true, data: { confirmed: 0 } };
+
+    // One update per listing: each category has its own expiry window.
+    const results = await Promise.all(
+      due.map(async (row) => {
+        const { expiresAt, confirmBefore } = computeExpiryWindow(row.categories, now);
+        const { error } = await db
+          .from('listings')
+          .update({
+            availability_status: 'AVAILABLE',
+            confirm_before: confirmBefore,
+            expires_at: expiresAt,
+            updated_at: now.toISOString(),
+          })
+          .eq('id', row.id)
+          .eq('seller_id', seller.id)
+          .is('deleted_at', null);
+        return error ? null : { id: row.id, slug: row.slug, expiresAt };
+      })
+    );
+
+    const confirmed = results.filter((r): r is NonNullable<typeof r> => r !== null);
+
+    if (confirmed.length > 0) {
+      await db.from('listing_events').insert(
+        confirmed.map((r) => ({
+          listing_id: r.id,
+          actor_id: user.id,
+          event_type: 'availability_confirmed',
+          payload: { new_expires_at: r.expiresAt, source: 'confirm_all' },
+        }))
+      );
+      revalidatePath('/');
+      revalidatePath('/seller');
+      revalidatePath(`/store/${seller.storefront_slug}`);
+      for (const r of confirmed) revalidatePath(`/listings/${r.slug}`);
+    }
+
+    if (confirmed.length < due.length) {
+      return {
+        success: false,
+        error: `Confirmed ${confirmed.length} of ${due.length} listings. Please try again for the rest.`,
+      };
+    }
+
+    return { success: true, data: { confirmed: confirmed.length } };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, 'Failed to confirm listings.') };
   }
 }
 
@@ -496,8 +611,8 @@ export async function deleteListing(
     await supabase.from('listing_events').insert({
       listing_id: listingId,
       actor_id: userId,
-      event_type: 'deleted',
-      payload: { deleted_at: now },
+      event_type: 'removed',
+      payload: { deleted_at: now, by: 'seller' },
     });
 
     revalidateListingPaths(listing.slug, listing.seller_profiles?.storefront_slug);
