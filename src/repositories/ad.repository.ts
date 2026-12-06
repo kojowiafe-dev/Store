@@ -108,6 +108,7 @@ export async function getActiveSponsoredBanner(): Promise<SponsoredBanner | null
       )
       .eq('seller_id', store.id)
       .eq('availability_status', 'AVAILABLE')
+      .or(`confirm_before.is.null,confirm_before.gt.${new Date().toISOString()}`)
       .is('deleted_at', null)
       .order('is_featured', { ascending: false })
       .order('created_at', { ascending: false })
