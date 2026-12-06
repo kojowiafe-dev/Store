@@ -9,6 +9,29 @@
 
 ## December 2026 — Pilot launch readiness
 
+- **Codebase review fixes (2026-12-06):**
+  - *Security:* removed the interim admin session cookie
+    (`src/lib/admin-session.ts`). It was no longer issued but `proxy.ts`,
+    `getCurrentViewer` and `verifyAdminUser` still accepted it ahead of
+    Supabase (7-day, unrevocable, defaulted to super admin). Admin access is
+    now Supabase `is_admin` only. `ADMIN_SESSION_SECRET` and `ADMIN_PORTAL_*`
+    are gone; delete them from Vercel. Regression test in
+    `tests/security.test.ts`.
+  - *Admin demo mode removed* (`src/lib/admin-demo-store.ts`, ~1,300 lines
+    across actions and pages): it was only reachable through that cookie.
+    Without `SUPABASE_SERVICE_ROLE_KEY` the admin portal now shows an error
+    instead of fake data. Public-page fallback data is unchanged.
+  - *Listing status follows the clock:* `getEffectiveAvailabilityStatus`
+    derives `NEEDS_CONFIRMATION` / `EXPIRED` from the timestamps on every read
+    (feed, storefront, detail page, seller dashboard), so the yellow badge
+    and the seller's "Confirm stock" prompt appear on time instead of at the
+    next daily sweep. Storefronts and the sponsored banner no longer show
+    listings whose time has passed.
+  - *Docs match the code:* ARCHITECTURE.md no longer describes the
+    `src/services/` layer that was never built, and refers to `proxy.ts`
+    instead of `middleware.ts`. ADR-008 and ADR-009 added; lessons 21–22 in
+    ENGINEERING_LESSONS.md.
+
 - **Home hero tiles reworked (2026-12-04):**
   - *Tall tile* is always a lifestyle slideshow (`SpotlightCarousel`): photos
     of students and Accra, never products, from

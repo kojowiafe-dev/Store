@@ -39,23 +39,18 @@ Campus Store is engineered as a **modular monolith** inside a single Next.js pro
 │  ┌────────────────────────┐     ┌────────────────────────┐  │
 │  │ Public Discovery (RSC) │     │ Seller/Admin UI (CC)   │  │
 │  └───────────┬────────────┘     └───────────┬────────────┘  │
-│              │                              │               │
-│  ┌───────────▼──────────────────────────────▼────────────┐  │
-│  │ Next.js Server Actions / Route Handlers (Layer 3)     │  │
-│  └───────────┬───────────────────────────────────────────┘  │
-│              │                                              │
-│  ┌───────────▼───────────────────────────────────────────┐  │
-│  │ Domain Service Layer (Listing, Seller, Expiry, Admin) │  │
-│  └───────────┬───────────────────────────────────────────┘  │
-│              │                                              │
-│  ┌───────────▼───────────────────────────────────────────┐  │
-│  │ Typed Repositories (Data Access Layer)                │  │
-│  └───────────┬───────────────────────────────────────────┘  │
-└──────────────┼──────────────────────────────────────────────┘
-               │  Supabase Client SDK / Pooled SQL
-┌──────────────▼──────────────────────────────────────────────┐
+│              │ reads                 writes │               │
+│  ┌───────────▼────────────┐     ┌───────────▼────────────┐  │
+│  │ Repositories           │     │ Server Actions         │  │
+│  │ src/repositories/      │     │ src/actions/           │  │
+│  └───────────┬────────────┘     └───────────┬────────────┘  │
+│              │   pure domain rules: src/lib/│               │
+│              │   (availability, whatsapp…)  │               │
+└──────────────┼──────────────────────────────┼───────────────┘
+               │  Supabase Client SDK         │ service role
+┌──────────────▼──────────────────────────────▼───────────────┐
 │                 Supabase Managed Services                   │
-│  • PostgreSQL (RLS, Full-Text Search, Stored Functions)     │
+│  • PostgreSQL (RLS, guard triggers, stored functions)       │
 │  • Supabase Auth (Email + Password + Verification)          │
 │  • Supabase Storage (product-images bucket)                 │
 └─────────────────────────────────────────────────────────────┘
@@ -64,7 +59,7 @@ Campus Store is engineered as a **modular monolith** inside a single Next.js pro
 ### Why a Modular Monolith?
 - **Operational Simplicity:** Avoids managing multi-service deployments, distributed networking, message brokers, or cross-service sagas for an initial 10-seller campus pilot.
 - **Transactional Consistency:** State transitions, listing creations, and image associations run with full relational integrity within PostgreSQL.
-- **Clear Decoupling:** Business domains are isolated into dedicated modules (`ListingService`, `SellerService`, `AvailabilityService`, `AdminService`). No domain logic is placed inside React components.
+- **Clear Decoupling:** Reads go through repositories, writes through server actions, and the business rules both need (how long a listing lives, what its status is right now, how a WhatsApp link is built) are pure functions in `src/lib/`. No domain logic is placed inside React components. There is deliberately **no separate service layer** yet (see §3.2).
 
 ---
 
@@ -79,16 +74,14 @@ flowchart TD
 
     subgraph Vercel["☁️ Vercel Edge & Compute"]
         CDN["Vercel Edge Network / CDN\n(Static Assets & Cached ISR)"]
-        MW["Middleware\n(Session check on /seller/* & /admin/*)"]
+        MW["proxy.ts\n(Session check on /seller/* & /admin/*)"]
         SA["Server Actions\n(createListing, updateAvailability, report)"]
         API["Route Handlers\n(/api/search, /api/listings)"]
 
-        subgraph Modules["Domain Service Layer"]
-            LS["ListingService"]
-            SS["SellerService"]
-            AS["AvailabilityService"]
-            AdS["AdminService"]
-            NS["NotificationService (Stub / URL Builder)"]
+        subgraph Modules["Domain rules (src/lib, pure functions)"]
+            LA["listing-availability.ts"]
+            WAB["whatsapp.ts (URL builder)"]
+            SST["store-status.ts / ad-lifecycle.ts"]
         end
 
         subgraph Repos["Data Access Layer"]
@@ -116,13 +109,15 @@ flowchart TD
     CC -->|Server Action Call| SA
     CC -->|GET Query| API
     SA --> Modules
-    API --> Modules
-    Modules --> Repos
+    API --> Repos
+    RSC --> Repos
+    Repos --> Modules
+    SA -->|Service role| PG
     Repos -->|Supabase SDK| PG
     SA -->|Auth Verification| AUTH
     SA -->|Signed Upload Request| STORAGE
     CRON -->|Idempotent SQL Execution| PG
-    NS -->|Constructs wa.me URL| Client
+    WAB -->|Constructs wa.me URL| Client
     Client -->|Opens Chat Link| WA
 ```
 
@@ -139,41 +134,37 @@ flowchart TD
 2. **Client Components (`"use client"`):**
    - Confined strictly to user interaction: search input debouncing, filter chip selection, image selection forms, and modal dialogs.
    - Delegates all mutations to Server Actions.
-3. **Next.js Middleware (`middleware.ts`):**
+3. **Request proxy (`src/proxy.ts`):** Next.js 16 renamed `middleware.ts` to `proxy.ts`.
    - Intercepts requests to `/seller/*` and `/admin/*`.
-   - Validates session cookies via `@supabase/ssr`.
-   - Enforces admin role for `/admin/*` via `profiles.is_admin = TRUE`.
+   - Validates the Supabase session cookie via `@supabase/ssr`.
+   - Enforces admin role for `/admin/*` via `profiles.is_admin = TRUE`, and super admin for `/admin/team` and `/admin/categories`.
+   - This is a convenience redirect, **not** the security boundary: every server action re-checks the user itself (`verifyAdminUser`, `getAuthenticatedOwnedListing`).
 
 ---
 
-### 3.2 Application Services (Domain Modules)
+### 3.2 Where the business logic lives
 
-Each module lives under `src/services/` and encapsulates specific business rules:
+> Earlier versions of this document described a `src/services/` layer
+> (`ListingService`, `AvailabilityService`, …). It was never built. This
+> section describes the code as it is (updated 2026-12-06).
 
-#### `ListingService`
-- Coordinates listing creation and updates.
-- Validates seller approval status before publishing.
-- Enforces single lifecycle status (`DRAFT`, `AVAILABLE`, `NEEDS_CONFIRMATION`, `SOLD_OUT`, `EXPIRED`, `PAUSED`, `REMOVED`).
-- Ensures soft-deletion via `deleted_at`.
+| Concern | Where | Notes |
+|---|---|---|
+| Listing writes (create, edit, confirm, pause, resume, sold out, delete) | `src/actions/listing.actions.ts` | Each action checks ownership via `getAuthenticatedOwnedListing`, validates with Zod, rate-limits, then writes with the service role |
+| Expiry window (`confirm_before` / `expires_at` from category defaults) | `computeExpiryWindow` in `listing.actions.ts` | |
+| **Status right now** (`AVAILABLE` → `NEEDS_CONFIRMATION` → `EXPIRED` by the clock) | `src/lib/listing-availability.ts` | Pure function applied on every read; see ADR-008 |
+| Expiry sweep (persists the status, runs ad and purge housekeeping) | `src/lib/cron-expiry.ts` + `process_listing_expiry_transitions()` | Daily Vercel cron |
+| Seller profile and storefront | `src/actions/seller.actions.ts`, `src/actions/auth.actions.ts` | |
+| Admin moderation, halls, categories, ads, team | `src/actions/admin.actions.ts` | All gated by `verifyAdminUser` / `verifySuperAdminUser` |
+| WhatsApp links | `src/lib/whatsapp.ts` | URL builders only; no API |
+| Store open/closed, ad progress, purge countdown | `src/lib/store-status.ts`, `src/lib/ad-lifecycle.ts` | |
 
-#### `AvailabilityService`
-- Calculates `confirm_before` and `expires_at` from category defaults.
-- Handles availability state transitions (e.g., `AVAILABLE` -> `PAUSED`, `NEEDS_CONFIRMATION` -> `AVAILABLE`).
-- Executes the two-phase expiry worker logic (`process_listing_expiry_transitions()`).
-
-#### `SellerService`
-- Manages seller profile creation and digital storefront configuration.
-- Enforces uniqueness and immutability of `storefront_slug`.
-- Formats WhatsApp numbers to E.164.
-
-#### `AdminService`
-- Gated by admin privileges.
-- Approves or rejects seller onboarding applications.
-- Manages content moderation, listing takedowns, and report resolution.
-
-#### `NotificationService` (V1 Stub)
-- Construct formatted, pre-filled WhatsApp click-to-chat URLs (`https://wa.me/<E.164>?text=...`).
-- Has zero external API dependencies in V1.
+**Why no service layer yet:** with one client (the Next.js app) and about
+ten sellers, a service layer would mostly forward calls. The rule we keep
+instead: when a rule is needed in more than one place, it moves into a pure
+function in `src/lib/` with a unit test (as `listing-availability.ts` did).
+Introduce `src/services/` when a second caller appears (a public API, a
+background worker) that needs the same write logic as the server actions.
 
 ---
 
@@ -182,7 +173,7 @@ Each module lives under `src/services/` and encapsulates specific business rules
 - Repositories under `src/repositories/` isolate all Supabase SQL interactions.
 - Server-side clients use `@supabase/ssr` cookies for user context (RLS-enforced) or `SUPABASE_SERVICE_ROLE_KEY` for internal operations.
 - Direct database calls from React components are prohibited.
-- **Failure policy:** demo data (`FALLBACK_*`) is served **only** when Supabase is not configured. With a database connected, a failed query is logged as `[repository] <function> failed` and the caller gets an empty result (lists) or `null` (detail pages → 404). Halls and categories are the exception: their fallback mirrors the seed data and keeps forms usable.
+- **Failure policy:** demo data (`FALLBACK_*`) is served **only** on public pages and **only** when Supabase is not configured. The admin portal has no demo mode: without `SUPABASE_SERVICE_ROLE_KEY` it shows an error page (ADR-009). With a database connected, a failed query is logged as `[repository] <function> failed` and the caller gets an empty result (lists) or `null` (detail pages → 404). Halls and categories are the exception: their fallback mirrors the seed data and keeps forms usable.
 - **Error messages:** server actions never return raw Postgres messages to sellers or visitors. `toUserFacingError` (`src/lib/db-errors.ts`) logs the real error and maps a few SQLSTATE codes (`23505` duplicate, `42501` permission) to plain language.
 - **Per-request memoization:** `getCurrentViewer` is wrapped in React `cache()`, so the layout and the page share one Auth check per request.
 
@@ -227,7 +218,7 @@ sequenceDiagram
     actor Buyer as Student Buyer (Mobile)
     participant Edge as Vercel Edge / CDN
     participant RSC as Next.js RSC (App Server)
-    participant Search as SearchService
+    participant Search as listing.repository.ts
     participant DB as Supabase PostgreSQL
 
     Buyer->>Edge: GET /?category=food-snacks&q=jollof
@@ -235,10 +226,10 @@ sequenceDiagram
         Edge-->>Buyer: Return cached discovery page HTML
     else Cache Miss / Revalidation
         Edge->>RSC: Forward request to server
-        RSC->>Search: searchListings({ category: 'food-snacks', query: 'jollof' })
-        Search->>DB: SELECT * FROM listings WHERE availability_status IN ('AVAILABLE', 'NEEDS_CONFIRMATION') AND (expires_at > now()) AND search_vector @@ query
+        RSC->>Search: getMarketplaceListings({ category: 'food-snacks', q: 'jollof' })
+        Search->>DB: SELECT … WHERE availability_status IN ('AVAILABLE', 'NEEDS_CONFIRMATION') AND (expires_at IS NULL OR expires_at > now()) AND (title ILIKE '%jollof%' OR description ILIKE '%jollof%')
         DB-->>Search: Matching listing records
-        Search-->>RSC: Typed ListingDTO[]
+        Search-->>RSC: PublicListingCardDTO[] (status derived via getEffectiveAvailabilityStatus)
         RSC-->>Edge: Rendered HTML stream
         Edge-->>Buyer: Discovery page rendered with live products
     end
@@ -253,17 +244,15 @@ sequenceDiagram
     actor Seller as Approved Seller
     participant UI as Seller Dashboard Form
     participant Action as createListing Server Action
-    participant LS as ListingService
     participant Storage as Supabase Storage
     participant DB as Supabase PostgreSQL
 
     Seller->>UI: Submits title, price, category, photos
     UI->>Action: POST form payload (validated by Zod)
-    Action->>LS: createListing(input, auth.uid())
-    LS->>DB: Verify seller_profiles.is_approved = TRUE
-    DB-->>LS: Verified
-    LS->>DB: INSERT into listings (status='AVAILABLE', confirm_before=..., expires_at=...)
-    DB-->>LS: Listing created (id, slug)
+    Action->>DB: Verify seller_profiles.is_approved = TRUE
+    DB-->>Action: Verified
+    Action->>DB: INSERT into listings (status='AVAILABLE', confirm_before=..., expires_at=...)
+    DB-->>Action: Listing created (id, slug)
     loop For each image (max 3)
         Action->>Storage: Upload image to sellers/{seller_id}/listings/{listing_id}/*
         Storage-->>Action: storage_path confirmed
@@ -292,6 +281,13 @@ sequenceDiagram
     Func->>DB: INSERT into listing_events (expired)
     Func-->>Cron: Return { needs_confirmation: N, expired: M }
 ```
+
+**The sweep does not decide what people see.** Vercel's plan runs it once a
+day, but food listings live about 24 hours, so the stored status can be hours
+behind. Every read therefore derives the status from the timestamps
+(`src/lib/listing-availability.ts`, ADR-008); feeds also filter on
+`expires_at`. The sweep's job is to bring the stored column into line and
+write `listing_events` for the history.
 
 The same sweep (`src/lib/cron-expiry.ts`) also activates and expires ad
 campaigns and purges storefronts whose 30-day trash window has passed.
@@ -369,19 +365,13 @@ listing's age.
 
 ## 6. Future Automation Extension Boundary
 
-In V1, `NotificationService` acts solely as a URL generator:
+In V1, `src/lib/whatsapp.ts` only builds `wa.me` URLs (`buildWhatsAppUrl`,
+`buildDirectStoreWhatsAppUrl`, `buildMultiItemOrderWhatsAppUrl`). Nothing is
+sent by the server.
 
-```typescript
-export interface NotificationProvider {
-  buildWhatsAppUrl(params: {
-    phoneNumber: string;
-    productTitle: string;
-    platformName: string;
-  }): string;
-}
-```
-
-If WhatsApp Business API or automated messaging is introduced in V2, the service interface expands to support server-initiated messages without altering `ListingService` or `SellerService`.
+If WhatsApp Business API or automated messaging is introduced in V2, that is
+the point to add a notification module with a send interface, so listing and
+seller actions call it without knowing which provider is behind it.
 
 ---
 
@@ -389,7 +379,7 @@ If WhatsApp Business API or automated messaging is introduced in V2, the service
 
 The database stores `halls` and `universities` as relational entities from day one:
 - Listings are scoped to a hall through `seller_profiles.hall_id`.
-- The pilot configures the active hall via `NEXT_PUBLIC_DEFAULT_HALL_SLUG=commonwealth`.
+- The pilot configures the active hall via `NEXT_PUBLIC_DEFAULT_HALL_SLUG=jean-nelson-aka-hall`.
 - Expanding to additional halls at Legon (or KNUST) requires adding rows to `halls` without schema alterations or code refactoring.
 
 ---
@@ -411,6 +401,7 @@ The database stores `halls` and `universities` as relational entities from day o
 ### ADR-004: Two-Phase Expiry Lifecycle
 - **Decision:** Introduce `confirm_before` and `expires_at` with category defaults.
 - **Rationale:** Automatically flags time-sensitive listings as `NEEDS_CONFIRMATION` before eventual expiry, preserving buyer trust.
+- **Amended by ADR-008:** the status is derived from these timestamps at read time, not only by the sweep.
 
 ### ADR-005: WhatsApp Click-to-Chat over Business API
 - **Decision:** Use `wa.me` links without API keys or webhooks in V1.
@@ -426,4 +417,15 @@ The database stores `halls` and `universities` as relational entities from day o
 
 ---
 
-*Architecture specification last updated December 2026.*
+### ADR-008: Listing status is derived from timestamps at read time (Dec 2026)
+- **Decision:** `getEffectiveAvailabilityStatus` (`src/lib/listing-availability.ts`) turns `AVAILABLE`/`NEEDS_CONFIRMATION` into `NEEDS_CONFIRMATION` or `EXPIRED` from `confirm_before`/`expires_at` whenever a listing is read (feed, storefront, detail page, seller dashboard). Seller and moderation states (`PAUSED`, `SOLD_OUT`, `REMOVED`) are never changed by the clock.
+- **Context:** The Vercel cron runs daily at 00:00 UTC; a food listing's confirm window opens ~20h after posting. With the sweep alone, the "needs confirmation" badge appeared hours late or not at all, and storefronts and detail pages showed expired listings as available.
+- **Rationale:** The timestamps are the source of truth; the status column is a cache of them. Deriving it removes the dependency on cron frequency without paying for a faster scheduler. The sweep stays, to persist the status and record `listing_events`.
+- **Alternative considered:** an hourly `pg_cron` job. Still leaves up to an hour of drift and adds a second scheduler to operate.
+
+### ADR-009: Remove the interim admin cookie and the admin demo mode (Dec 2026)
+- **Decision:** Admin access is Supabase accounts with `profiles.is_admin` only. The HMAC-signed `campus_admin_session` cookie (`src/lib/admin-session.ts`) and the in-memory admin demo store (`src/lib/admin-demo-store.ts`) were deleted, along with `ADMIN_SESSION_SECRET` and `ADMIN_PORTAL_*`.
+- **Context:** Nothing issued the cookie any more, but `proxy.ts`, `getCurrentViewer` and `verifyAdminUser` still accepted it, ahead of the Supabase check. It lasted 7 days, could not be revoked, defaulted to `super_admin`, and fell back to signing with the service role key. The demo store was reachable only through that cookie.
+- **Rationale:** An unused authentication path is pure attack surface. Removing it also deleted about 1,300 lines of a second, in-memory implementation of every admin action. `tests/security.test.ts` fails if any source file reads the old cookie again.
+
+*Architecture specification last updated 6 December 2026.*

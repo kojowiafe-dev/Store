@@ -110,7 +110,7 @@ Campus Store turns this dynamic into structured discovery:
    - `confirm_before`: 8:00 AM next day (+20 hours).
    - `expires_at`: 12:00 PM next day (+24 hours).
    - State: `AVAILABLE`.
-2. **Warning Trigger:** At 8:00 AM, the scheduled worker runs. Time exceeds `confirm_before`. Status transitions to `NEEDS_CONFIRMATION`. The listing remains visible to buyers with a yellow warning badge: *"Availability needs confirmation"*.
+2. **Warning Trigger:** At 8:00 AM, time exceeds `confirm_before`. The listing is shown as `NEEDS_CONFIRMATION` immediately (the status is derived from the timestamps on every read; the daily sweep later persists it). The listing remains visible to buyers with a yellow warning badge: *"Availability needs confirmation"*.
 3. **Seller Action:**
    - **Path A (Confirmed):** Seller taps "Still Available" in dashboard. Status returns to `AVAILABLE`. Timestamps reset to +20h / +24h from now.
    - **Path B (Ignored):** At 12:00 PM, time exceeds `expires_at`. Worker transitions listing to `EXPIRED`. Listing is automatically hidden from public discovery.

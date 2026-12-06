@@ -765,7 +765,12 @@ CREATE TRIGGER trg_listings_search_vector
 
 ### 7.2 Two-Phase Automated Expiry Worker Function
 
-This function executes via a cron job (every 10 minutes) or Supabase Edge Function:
+This function runs from the Vercel cron (`vercel.json`: **daily** at 00:00 UTC, the Hobby plan limit) and from the admin "Run sweep" button.
+
+> **It does not decide what users see.** Because it runs only daily, the app
+> derives the status from `confirm_before` / `expires_at` on every read
+> (`src/lib/listing-availability.ts`, ARCHITECTURE.md ADR-008). This function
+> brings the stored column into line and writes `listing_events`.
 
 ```sql
 CREATE OR REPLACE FUNCTION public.process_listing_expiry_transitions()
