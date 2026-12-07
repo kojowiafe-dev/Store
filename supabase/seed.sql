@@ -22,7 +22,11 @@ VALUES
   ('00000000-0000-0000-0000-000000000011', '00000000-0000-0000-0000-000000000001', 'Commonwealth Hall', 'commonwealth', TRUE),
   ('00000000-0000-0000-0000-000000000012', '00000000-0000-0000-0000-000000000001', 'Volta Hall', 'volta', TRUE),
   ('00000000-0000-0000-0000-000000000013', '00000000-0000-0000-0000-000000000001', 'Legon Hall', 'legon', TRUE),
-  ('00000000-0000-0000-0000-000000000014', '00000000-0000-0000-0000-000000000001', 'Akuafo Hall', 'akuafo', TRUE)
+  ('00000000-0000-0000-0000-000000000014', '00000000-0000-0000-0000-000000000001', 'Akuafo Hall', 'akuafo', TRUE),
+  -- Same names and slugs the admin "UG hall presets" quick-add produces.
+  ('00000000-0000-0000-0000-000000000015', '00000000-0000-0000-0000-000000000001', 'Elizabeth Frances Sey Hall', 'elizabeth-frances-sey-hall', TRUE),
+  ('00000000-0000-0000-0000-000000000016', '00000000-0000-0000-0000-000000000001', 'Hilla Limann Hall', 'hilla-limann-hall', TRUE),
+  ('00000000-0000-0000-0000-000000000017', '00000000-0000-0000-0000-000000000001', 'Alexander Kwapong Hall', 'alexander-kwapong-hall', TRUE)
 ON CONFLICT (id) DO UPDATE
 SET name = EXCLUDED.name, is_active = EXCLUDED.is_active;
 
@@ -137,10 +141,10 @@ WHERE email LIKE '%@campusstore.test';
 -- UUIDs prefixed with aaaaaaaa-0000-...
 INSERT INTO public.profiles (id, display_name, whatsapp_number, bio, is_admin, is_active)
 VALUES
-  ('aaaaaaaa-0000-0000-0000-000000000001', 'Ama Mensah', '+233547226840', 'Homemade food and fresh juices in Jean Nelson AKA Hall Block B.', FALSE, TRUE),
-  ('aaaaaaaa-0000-0000-0000-000000000002', 'Kofi Asante', '+233547226840', 'Curated thrifted streetwear and accessories.', FALSE, TRUE),
-  ('aaaaaaaa-0000-0000-0000-000000000003', 'Esi Boateng', '+233547226840', 'Genuine fast chargers and audio accessories.', FALSE, TRUE),
-  ('aaaaaaaa-0000-0000-0000-000000000099', 'Admin Coordinator', '+233547226840', 'Campus Store Moderator & Hall Liaison.', TRUE, TRUE)
+  ('aaaaaaaa-0000-0000-0000-000000000001', 'Ama Mensah', '+233000000001', 'Homemade food and fresh juices in Jean Nelson AKA Hall Block B.', FALSE, TRUE),
+  ('aaaaaaaa-0000-0000-0000-000000000002', 'Kofi Asante', '+233000000002', 'Curated thrifted streetwear and accessories.', FALSE, TRUE),
+  ('aaaaaaaa-0000-0000-0000-000000000003', 'Esi Boateng', '+233000000003', 'Genuine fast chargers and audio accessories.', FALSE, TRUE),
+  ('aaaaaaaa-0000-0000-0000-000000000099', 'Admin Coordinator', '+233000000000', 'Campus Store Moderator & Hall Liaison.', TRUE, TRUE)
 ON CONFLICT (id) DO NOTHING;
 
 -- 5. Test Seller Profiles (Digital Storefronts)

@@ -70,13 +70,13 @@ test('buildMultiItemOrderWhatsAppUrl handles unpriced items gracefully', () => {
 test('buildSellerNudgeWhatsAppUrl lists stale items and caps long lists', async () => {
   const { buildSellerNudgeWhatsAppUrl } = await import('../src/lib/whatsapp.ts');
   const url = buildSellerNudgeWhatsAppUrl({
-    whatsappNumber: '+233 54 722 6840',
+    whatsappNumber: '+233 24 123 4567',
     storeName: "Ama's Kitchen",
     needsConfirmation: ['Waakye', 'Jollof', 'Kelewele', 'Banku', 'Fufu', 'Red Red', 'Kenkey'],
     expired: ['Sobolo'],
     siteUrl: 'https://store.example/',
   });
-  assert.ok(url.startsWith('https://wa.me/233547226840?text='));
+  assert.ok(url.startsWith('https://wa.me/233241234567?text='));
   const text = decodeURIComponent(url.split('?text=')[1]);
   assert.ok(text.startsWith("Hello Ama's Kitchen!"));
   assert.ok(text.includes('• Waakye'));

@@ -101,14 +101,14 @@ test('UpdateSellerProfileSchema validates storefront and personal fields with Gh
     storefront_slug: 'imara-kitchen',
     hall_id: '00000000-0000-0000-0000-000000000010',
     display_name: 'Jeremiah Wiafe',
-    whatsapp_number: '0547226840',
+    whatsapp_number: '0241234567',
     bio: '<p>Block C resident</p>',
     storefront_image_url: '',
   });
   assert.ok(valid.success);
   if (valid.success) {
     assert.strictEqual(valid.data.store_name, 'Imara Kitchen');
-    assert.strictEqual(valid.data.whatsapp_number, '+233547226840');
+    assert.strictEqual(valid.data.whatsapp_number, '+233241234567');
     assert.strictEqual(valid.data.bio, 'Block C resident');
     assert.strictEqual(valid.data.storefront_image_url, null);
   }

@@ -1,5 +1,5 @@
 import { createServerDbClient } from '@/lib/supabase/server';
-import { isFeaturedActive, isSupabaseConfigured, PILOT_HALL } from '@/lib/constants';
+import { DEMO_WHATSAPP_NUMBER, isFeaturedActive, isSupabaseConfigured, PILOT_HALL } from '@/lib/constants';
 import { resolveStorageImageUrl } from '@/lib/storage-url';
 import { logRepositoryError } from '@/lib/db-errors';
 import type { Database, StoreOperatingStatus } from '@/types/database.types';
@@ -61,7 +61,7 @@ export const FALLBACK_STOREFRONTS: Record<string, StorefrontDetails> = {
     featured_until: null,
     hall_name: PILOT_HALL.name,
     hall_slug: PILOT_HALL.slug,
-    whatsapp_number: '+233547226840',
+    whatsapp_number: DEMO_WHATSAPP_NUMBER,
     seller_display_name: 'Ama Osei',
     user_id: 'aaaaaaaa-0000-0000-0000-000000000001',
   },
@@ -79,7 +79,7 @@ export const FALLBACK_STOREFRONTS: Record<string, StorefrontDetails> = {
     ug_student_verified: true,
     hall_name: PILOT_HALL.name,
     hall_slug: PILOT_HALL.slug,
-    whatsapp_number: '+233547226840',
+    whatsapp_number: DEMO_WHATSAPP_NUMBER,
     seller_display_name: 'Kwame Mensah',
     user_id: 'aaaaaaaa-0000-0000-0000-000000000002',
   },
@@ -97,7 +97,7 @@ export const FALLBACK_STOREFRONTS: Record<string, StorefrontDetails> = {
     ug_student_verified: true,
     hall_name: PILOT_HALL.name,
     hall_slug: PILOT_HALL.slug,
-    whatsapp_number: '+233547226840',
+    whatsapp_number: DEMO_WHATSAPP_NUMBER,
     seller_display_name: 'Kofi Addo',
     user_id: 'aaaaaaaa-0000-0000-0000-000000000003',
   },
@@ -116,7 +116,7 @@ export const FALLBACK_STOREFRONTS: Record<string, StorefrontDetails> = {
     ug_student_verified: false,
     hall_name: PILOT_HALL.name,
     hall_slug: PILOT_HALL.slug,
-    whatsapp_number: '+233547226840',
+    whatsapp_number: DEMO_WHATSAPP_NUMBER,
     seller_display_name: 'David Boateng',
     user_id: 'aaaaaaaa-0000-0000-0000-000000000004',
   },

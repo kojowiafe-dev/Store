@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { ShieldAlert } from 'lucide-react';
+import { ADMIN_WHATSAPP_NUMBER } from '@/lib/constants';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getAdminShellSummary } from '@/lib/admin-data';
 import { AdminPageHeader, AdminShell } from '@/components/admin/AdminShell';
@@ -106,7 +107,7 @@ export default async function AdminTeamPage() {
         id: 'primary-super-admin',
         email: shell.adminEmail,
         display_name: 'Campus Store Super Admin',
-        whatsapp_number: process.env.NEXT_PUBLIC_ADMIN_WHATSAPP ?? '+233547226840',
+        whatsapp_number: ADMIN_WHATSAPP_NUMBER,
         role: 'super_admin',
         is_primary: true,
         created_at: new Date().toISOString(),

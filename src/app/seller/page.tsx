@@ -19,6 +19,7 @@ import {
 } from '@/actions/auth.actions';
 import { getActiveHalls } from '@/repositories/hall.repository';
 import {
+  AD_PRICE_FROM_GHS,
   PILOT_HALL,
   isSupabaseConfigured,
   isUgStudentEmail,
@@ -426,7 +427,7 @@ export default async function SellerDashboardPage({
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-300">
               <Megaphone className="w-3.5 h-3.5" />
-              <span>Sponsored Placement &middot; From GH₵25</span>
+              <span>Sponsored Placement &middot; From GH₵{AD_PRICE_FROM_GHS}</span>
             </div>
             <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-white">
               Boost Your Storefront &amp; Products in {hallName}

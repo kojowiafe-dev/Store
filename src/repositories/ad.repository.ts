@@ -5,7 +5,7 @@ import { resolveStorageImageUrl } from '@/lib/storage-url';
 import { logRepositoryError } from '@/lib/db-errors';
 
 /**
- * What the home page popup needs to show for a paid "Hall Hero Banner Ad".
+ * What the home page popup needs to show for a paid "Homepage Pop-up Spotlight" (package id hall-banner-blast).
  * Only public storefront/listing fields: nothing from the campaign row
  * (amount, payment reference, admin notes) leaves the server.
  */
