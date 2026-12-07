@@ -37,6 +37,8 @@ export async function GET(request: NextRequest) {
       .from('seller_profiles')
       .update({
         ug_student_verified: true,
+        // Recorded so this inbox can't verify a second store (unique index).
+        ug_verified_email: user.email!.toLowerCase(),
         updated_at: new Date().toISOString(),
       })
       .eq('user_id', user.id)

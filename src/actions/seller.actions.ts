@@ -19,6 +19,18 @@ import { getSiteUrl } from '@/lib/site-url';
 import type { ActionResult } from '@/types/api.types';
 import type { Database, StoreOperatingStatus } from '@/types/database.types';
 import { toUserFacingError } from '@/lib/db-errors';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { isMailerConfigured, sendMail, ugCodeEmail } from '@/lib/mailer';
+import {
+  UG_CODE_MAX_ATTEMPTS,
+  UG_CODE_TTL_MINUTES,
+  generateUgCode,
+  hashUgCode,
+  normalizeUgEmail,
+  pendingCodeState,
+  ugCodeExpiry,
+  ugCodeMatches,
+} from '@/lib/ug-verification';
 
 // Admin-deleted storefronts are frozen until restored or purged.
 const STOREFRONT_REMOVED_MESSAGE =
@@ -554,5 +566,144 @@ export async function requestUgStudentVerification(): Promise<ActionResult<{ sen
       success: false,
       error: getErrorMessage(err, 'Could not send the verification email right now.'),
     };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// UG Student Verified by emailed code (for sellers whose login email is not a
+// @st.ug.edu.gh address). See src/lib/ug-verification.ts and migration phase 15.
+// ---------------------------------------------------------------------------
+
+type UgSellerContext =
+  | { ok: false; error: string }
+  | {
+      ok: true;
+      user: { id: string };
+      seller: { id: string; store_name: string; storefront_slug: string };
+      admin: ReturnType<typeof createAdminClient>;
+    };
+
+async function currentSellerForUg(): Promise<UgSellerContext> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: 'You must be signed in to verify your student email.' };
+  const admin = createAdminClient();
+  const { data: seller } = await admin
+    .from('seller_profiles')
+    .select('id, store_name, storefront_slug, ug_student_verified')
+    .eq('user_id', user.id)
+    .maybeSingle();
+  if (!seller) return { ok: false, error: 'Set up your storefront before verifying your email.' };
+  if (seller.ug_student_verified) return { ok: false, error: 'Your storefront is already UG verified.' };
+  return { ok: true, user, seller, admin };
+}
+
+/** Step 1: email a 6-digit code to the student address the seller typed. */
+export async function requestUgEmailCode(
+  rawEmail: string
+): Promise<ActionResult<{ sentTo: string }>> {
+  try {
+    if (!isSupabaseConfigured()) {
+      return { success: false, error: 'UG verification is unavailable in demo mode.' };
+    }
+    const email = normalizeUgEmail(rawEmail);
+    if (!email) {
+      return { success: false, error: 'Enter your student email, ending in @st.ug.edu.gh.' };
+    }
+    if (!isMailerConfigured()) {
+      return { success: false, error: 'Verification emails aren’t set up yet. Please try again later.' };
+    }
+    const ctx = await currentSellerForUg();
+    if (!ctx.ok) return { success: false, error: ctx.error };
+    const { user, seller, admin } = ctx;
+
+    // One student email can verify one store.
+    const { data: taken } = await admin
+      .from('seller_profiles')
+      .select('id')
+      .ilike('ug_verified_email', email)
+      .neq('id', seller.id)
+      .maybeSingle();
+    if (taken) {
+      return { success: false, error: 'That student email already verifies another store.' };
+    }
+
+    const allowed = await consumeRateLimit('ug-verification-user', user.id, RATE_LIMITS.ugVerificationPerUser);
+    if (!allowed) return { success: false, error: RATE_LIMIT_MESSAGE };
+
+    const code = generateUgCode();
+    const { error: saveError } = await admin.from('ug_email_verifications').upsert({
+      seller_id: seller.id,
+      email,
+      code_hash: hashUgCode(code, seller.id),
+      expires_at: ugCodeExpiry(),
+      attempts: 0,
+      created_at: new Date().toISOString(),
+    });
+    if (saveError) {
+      return { success: false, error: toUserFacingError('requestUgEmailCode', saveError, 'Could not send the code right now.') };
+    }
+
+    await sendMail({ to: email, ...ugCodeEmail(code, seller.store_name, UG_CODE_TTL_MINUTES) });
+    return { success: true, data: { sentTo: email } };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, 'Could not send the code right now.') };
+  }
+}
+
+/** Step 2: check the code; on success the store gets the UG badge. */
+export async function confirmUgEmailCode(
+  rawCode: string
+): Promise<ActionResult<{ email: string }>> {
+  try {
+    const ctx = await currentSellerForUg();
+    if (!ctx.ok) return { success: false, error: ctx.error };
+    const { seller, admin } = ctx;
+
+    const { data: pending } = await admin
+      .from('ug_email_verifications')
+      .select('email, code_hash, expires_at, attempts')
+      .eq('seller_id', seller.id)
+      .maybeSingle();
+    if (!pending) return { success: false, error: 'Request a code first.' };
+
+    const state = pendingCodeState(pending);
+    if (state === 'expired') return { success: false, error: 'That code has expired. Send a new one.' };
+    if (state === 'locked') return { success: false, error: 'Too many wrong tries. Send a new code.' };
+
+    if (!ugCodeMatches(rawCode, seller.id, pending.code_hash)) {
+      await admin
+        .from('ug_email_verifications')
+        .update({ attempts: pending.attempts + 1 })
+        .eq('seller_id', seller.id);
+      const left = UG_CODE_MAX_ATTEMPTS - pending.attempts - 1;
+      return {
+        success: false,
+        error: left > 0 ? `That code isn’t right. ${left} ${left === 1 ? 'try' : 'tries'} left.` : 'Too many wrong tries. Send a new code.',
+      };
+    }
+
+    const { error: verifyError } = await admin
+      .from('seller_profiles')
+      .update({
+        ug_student_verified: true,
+        ug_verified_email: pending.email,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', seller.id);
+    if (verifyError) {
+      // Unique index: someone verified this inbox for another store meanwhile.
+      return { success: false, error: 'That student email already verifies another store.' };
+    }
+    await admin.from('ug_email_verifications').delete().eq('seller_id', seller.id);
+
+    revalidatePath('/seller');
+    revalidatePath(`/store/${seller.storefront_slug}`);
+    revalidatePath('/stores');
+    return { success: true, data: { email: pending.email } };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, 'Could not verify the code right now.') };
   }
 }

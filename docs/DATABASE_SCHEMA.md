@@ -1017,6 +1017,8 @@ ON CONFLICT (slug) DO NOTHING;
 | `20261202151030_phase8_rate_limits.sql` | `rate_limit_hits` table + atomic `consume_rate_limit()` fixed-window counter (service role only) |
 | `20261202151137_phase9_query_performance.sql` | `pg_trgm` GIN indexes for `ILIKE` search; feed index `(is_featured DESC, created_at DESC)`; drops 3 indexes duplicating `UNIQUE` constraints |
 | `20261202151241_phase10_privileged_column_guards.sql` | Guard triggers on privileged columns of `seller_profiles` and `listings`; admin flags blocked on `profiles` INSERT; drops `reports_submit`; public reads exclude admin-deleted stores; column-level `anon` grants on `profiles` |
+| `20261207170956_phase14_add_three_ug_halls.sql` | Data: Elizabeth Frances Sey, Hilla Limann and Alexander Kwapong halls (skips any that already exist by slug or name) |
+| `20261207180000_phase15_ug_email_verification.sql` | `seller_profiles.ug_verified_email` (the UG inbox that earned the badge; unique case-insensitive, so one student email verifies one store; added to the privileged-column guard) and server-only `ug_email_verifications` (one pending 6-digit code per store: SHA-256 hash bound to the store id, 15-minute expiry, 5 attempts; RLS on, no policies or grants). Backfills `ug_verified_email` for stores already verified through a UG sign-in email |
 
 Phases 9 and 10 build indexes and triggers without `CONCURRENTLY`, so writes to `listings` pause briefly while they apply. That's fine at pilot size; for large tables, build indexes `CONCURRENTLY` in a separate migration.
 

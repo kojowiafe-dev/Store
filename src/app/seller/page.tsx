@@ -293,11 +293,15 @@ export default async function SellerDashboardPage({
         </div>
       )}
 
-      {!seller.ug_student_verified &&
-        userEmail &&
-        isUgStudentEmail(userEmail) && (
-          <VerifyUgEmailCard email={userEmail} result={ugVerificationResult} />
-        )}
+      {/* Every unverified seller can earn the badge: UG sign-in emails get a
+          one-click link, any other sign-in email confirms a UG inbox by code. */}
+      {!seller.ug_student_verified && userEmail && (
+        <VerifyUgEmailCard
+          email={userEmail}
+          mode={isUgStudentEmail(userEmail) ? 'link' : 'code'}
+          result={ugVerificationResult}
+        />
+      )}
 
       {/* Seller Header */}
       <header className="surface-card p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">

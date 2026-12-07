@@ -252,6 +252,8 @@ export async function toggleSellerUgVerified(
       .from('seller_profiles')
       .update({
         ug_student_verified: verified,
+        // Removing the badge frees the student email for a later re-check.
+        ...(verified ? {} : { ug_verified_email: null }),
         updated_at: now,
       })
       .eq('id', sellerProfileId);
