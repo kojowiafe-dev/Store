@@ -49,11 +49,11 @@ export const MAX_LISTING_PHOTOS = 3;
 export const MAX_PHOTO_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB
 export const STORAGE_BUCKET_PRODUCT_IMAGES = 'product-images';
 
-// The admin/support WhatsApp line (ad booking, "Message Admin"). This is the
-// ONLY place the fallback lives: set NEXT_PUBLIC_ADMIN_WHATSAPP in Vercel, then
-// the fallback can be removed (see docs/LAUNCH_CHECKLIST.md).
-export const ADMIN_WHATSAPP_NUMBER =
-  process.env.NEXT_PUBLIC_ADMIN_WHATSAPP ?? '+233547226840';
+// The admin/support WhatsApp line (ad booking, "Message Admin"), from
+// NEXT_PUBLIC_ADMIN_WHATSAPP (set in Vercel). No hard-coded fallback: if it is
+// missing, admin links open WhatsApp's contact picker (wa.me/?text=…) instead
+// of silently messaging some old number.
+export const ADMIN_WHATSAPP_NUMBER = process.env.NEXT_PUBLIC_ADMIN_WHATSAPP?.trim() ?? '';
 
 /**
  * Placeholder number for demo/fallback data and seeds. Deliberately

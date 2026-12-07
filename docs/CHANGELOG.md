@@ -9,6 +9,13 @@
 
 ## December 2026 — Pilot launch readiness
 
+- **Live halls and support number (2026-12-07):**
+  - Migration `phase14_add_three_ug_halls` added Elizabeth Frances Sey, Hilla
+    Limann and Alexander Kwapong halls to production (pushed with
+    `supabase db push --remote`; skips any hall that already exists by slug
+    or name, so it is safe to re-run).
+  - `NEXT_PUBLIC_ADMIN_WHATSAPP` is now set in Vercel, so the hard-coded
+    fallback number is gone from `ADMIN_WHATSAPP_NUMBER`.
 - **Demo data no longer uses a real-looking phone number (2026-12-07):** seed
   profiles, the fallback listings/sellers and the seller-profile placeholder
   now use `DEMO_WHATSAPP_NUMBER` (+233000000000, unroutable: no Ghanaian
