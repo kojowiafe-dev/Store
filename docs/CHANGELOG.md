@@ -9,6 +9,33 @@
 
 ## December 2026 — Pilot launch readiness
 
+- **Demo data no longer uses a real-looking phone number (2026-12-07):** seed
+  profiles, the fallback listings/sellers and the seller-profile placeholder
+  now use `DEMO_WHATSAPP_NUMBER` (+233000000000, unroutable: no Ghanaian
+  network uses a 00 prefix), so a "Chat" tap in demo mode can't message a real
+  person. The admin support number stays as it is (production relies on it
+  until `NEXT_PUBLIC_ADMIN_WHATSAPP` is set in Vercel) but now lives only in
+  `ADMIN_WHATSAPP_NUMBER`; the admin team page reads it from there.
+- **Three more UG halls in the seed (2026-12-07):** Elizabeth Frances Sey,
+  Hilla Limann and Alexander Kwapong halls, with the same names and slugs the
+  admin "UG hall presets" quick-add produces. On the live site, add them from
+  Admin → Halls (one tap each on the presets).
+- **Ad packages: honest descriptions and lower prices (2026-12-07):**
+  - Prices cut for the student pilot: Featured Product Boost GH₵25 → **10**
+    (3 days), Top Storefront Spotlight GH₵50 → **20** (7 days), top package
+    GH₵90 → **40** (7 days).
+  - The GH₵90 "Hall Hero Banner Ad" promised a homepage header banner with a
+    WhatsApp button, but what it delivers is the closable corner pop-up
+    (`SponsoredPopup`, plus a featured store). It is now named **Homepage
+    Pop-up Spotlight** and described as exactly that. Storefront Spotlight no
+    longer claims "up to 3 listings boosted" (it features the store only);
+    Product Boost no longer says "Jean Nelson AKA Hall feed".
+  - `AD_PACKAGES` in `src/lib/constants.ts` is now the single source of names
+    and prices: the admin "record payment" defaults, the per-listing boost
+    WhatsApp text and the dashboard "From GH₵…" label read from it instead of
+    repeating the numbers. Package ids are unchanged, so existing campaigns
+    are unaffected.
+
 - **Dashboards made professional, plus two features (2026-12-06):**
   - *Admin console:* full-height sidebar (Overview, then Marketplace and
     Business groups) replacing the site header; `SiteFrame` drops the public

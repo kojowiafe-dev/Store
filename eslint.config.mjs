@@ -20,6 +20,7 @@ const eslintConfig = [
       'coverage/**',
       '**/next-env.d.ts',
       'node_modules/**',
+      'motion-design/**',
     ],
   },
 ];

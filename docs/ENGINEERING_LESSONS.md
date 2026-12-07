@@ -483,7 +483,7 @@ to handle that case.
 seller's WhatsApp number was missing:
 
 ```ts
-whatsapp_number: item.profiles?.whatsapp_number ?? '+233547226840',
+whatsapp_number: item.profiles?.whatsapp_number ?? DEMO_WHATSAPP_NUMBER,
 ```
 
 The type said `string`, so every caller assumed a number existed. Buyers

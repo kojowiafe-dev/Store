@@ -44,7 +44,7 @@ Set these in **Vercel → Project → Settings → Environment Variables**, then
 | ✅ | `NEXT_PUBLIC_DEFAULT_HALL_SLUG` | Not set in Vercel (checked 2026-12-06); the code defaults to `jean-nelson-aka-hall`, the pilot hall. Set it only when the pilot hall changes |
 | ⚠️ | `ALERT_WEBHOOK_URL` | Discord/Slack webhook so errors reach you. **Not set as of 2026-12-04**; mark it Sensitive |
 | ✅ | ~~`ADMIN_PORTAL_EMAIL` / `ADMIN_PORTAL_PASSWORD` / `DISABLE_INTERIM_ADMIN_LOGIN`~~ | Code removed 2026-12-06; not set in Vercel |
-| ⚠️ | `NEXT_PUBLIC_ADMIN_WHATSAPP` | Support number. If the variable is missing, the code falls back to `+233547226840` (`??` only replaces a missing value; Vercel may not let you save an empty one) |
+| ⚠️ | `NEXT_PUBLIC_ADMIN_WHATSAPP` | Support number for ad booking and "Message Admin" links. **Not set yet**, so the code falls back to the number in `ADMIN_WHATSAPP_NUMBER` (`src/lib/constants.ts`, the only place it lives since 2026-12-07). Set it in Vercel, then delete that fallback. Demo/seed data now use the unroutable `DEMO_WHATSAPP_NUMBER` (+233000000000) |
 
 ## 3. Admin access & email (OD-07)
 
