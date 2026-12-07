@@ -3,20 +3,12 @@
 import React, { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { GraduationCap, MailCheck, AlertCircle } from 'lucide-react';
-import {
-  confirmUgEmailCode,
-  requestUgEmailCode,
-  requestUgStudentVerification,
-} from '@/actions/seller.actions';
+import { confirmUgEmailCode, requestUgEmailCode } from '@/actions/seller.actions';
 
 interface VerifyUgEmailCardProps {
-  /** The seller's sign-in email. */
+  /** The seller's sign-in email (pre-filled when it is already a UG address). */
   email: string;
-  /**
-   * 'link': the sign-in email is a UG student email; one click emails a sign-in link to it.
-   * 'code': any other sign-in email; the seller confirms a separate @st.ug.edu.gh inbox with a code.
-   */
-  mode: 'link' | 'code';
+  /** 'failed' when an older emailed verification link didn't work. */
   result?: 'success' | 'failed';
 }
 
@@ -24,7 +16,12 @@ interface VerifyUgEmailCardProps {
 const CRITERIA =
   'The UG Student Verified badge shows buyers you’re a current University of Ghana student. You get it by confirming an @st.ug.edu.gh email you can open.';
 
-export function VerifyUgEmailCard({ email, mode, result }: VerifyUgEmailCardProps) {
+/**
+ * UG student mail is on Microsoft 365, whose link scanners can use up one-time
+ * links before the student clicks them. A typed 6-digit code can't be
+ * consumed that way, so every seller verifies with a code.
+ */
+export function VerifyUgEmailCard({ email, result }: VerifyUgEmailCardProps) {
   return (
     <section
       aria-labelledby="ug-verify-heading"
@@ -39,65 +36,23 @@ export function VerifyUgEmailCard({ email, mode, result }: VerifyUgEmailCardProp
             Get the UG Student Verified badge
           </h2>
           <p className="leading-relaxed">{CRITERIA}</p>
-          {mode === 'link' ? <LinkFlow email={email} result={result} /> : <CodeFlow signInEmail={email} />}
+          {result === 'failed' && (
+            <ErrorLine text="That verification link didn’t work. Use a code instead: it’s quicker." />
+          )}
+          <CodeFlow signInEmail={email} />
         </div>
       </div>
     </section>
   );
 }
 
-/** UG sign-in email: one-time link to that inbox (existing flow). */
-function LinkFlow({ email, result }: { email: string; result?: 'success' | 'failed' }) {
-  const [isPending, startTransition] = useTransition();
-  const [sent, setSent] = useState(false);
-  const [error, setError] = useState<string | null>(
-    result === 'failed'
-      ? 'That verification link was invalid or expired. Please request a new one and open it on this device.'
-      : null
-  );
-
-  const handleSend = () => {
-    setError(null);
-    startTransition(async () => {
-      const res = await requestUgStudentVerification();
-      if (res.success) setSent(true);
-      else setError(res.error ?? 'Could not send the verification email.');
-    });
-  };
-
-  return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-      {sent ? (
-        <p className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-300" role="status">
-          <MailCheck className="h-3.5 w-3.5" aria-hidden />
-          Link sent to <strong className="font-semibold">{email}</strong>. Open it on this device to finish.
-        </p>
-      ) : (
-        <p className="leading-relaxed">
-          We&apos;ll email a one-time link to <strong className="font-semibold">{email}</strong>.
-        </p>
-      )}
-      {error && <ErrorLine text={error} />}
-      {!sent && (
-        <button
-          type="button"
-          onClick={handleSend}
-          disabled={isPending}
-          className="btn-primary inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition-colors disabled:opacity-60 shrink-0"
-        >
-          {isPending ? 'Sending…' : 'Send verification link'}
-        </button>
-      )}
-    </div>
-  );
-}
-
-/** Personal sign-in email: confirm a separate UG inbox with a 6-digit code. */
+/** Confirm a UG inbox with a 6-digit code (pre-filled with a UG sign-in email). */
 function CodeFlow({ signInEmail }: { signInEmail: string }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [step, setStep] = useState<'email' | 'code'>('email');
-  const [ugEmail, setUgEmail] = useState('');
+  const signInIsUg = /@st\.ug\.edu\.gh$/i.test(signInEmail.trim());
+  const [ugEmail, setUgEmail] = useState(signInIsUg ? signInEmail.trim().toLowerCase() : '');
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -119,7 +74,8 @@ function CodeFlow({ signInEmail }: { signInEmail: string }) {
     setError(null);
     startTransition(async () => {
       const res = await confirmUgEmailCode(code);
-      if (res.success) router.refresh();
+      // Lands on the dashboard's "You're UG Student Verified" banner.
+      if (res.success) router.replace('/seller?ug_verification=success');
       else setError(res.error ?? 'Could not verify the code.');
     });
   };
@@ -136,10 +92,12 @@ function CodeFlow({ signInEmail }: { signInEmail: string }) {
           send();
         }}
       >
-        <p className="leading-relaxed">
-          You&apos;ll keep signing in with <strong className="font-semibold">{signInEmail}</strong>; this only checks your
-          student inbox.
-        </p>
+        {!signInIsUg && (
+          <p className="leading-relaxed">
+            You&apos;ll keep signing in with <strong className="font-semibold">{signInEmail}</strong>; this only checks your
+            student inbox.
+          </p>
+        )}
         <div className="flex flex-col sm:flex-row gap-2">
           <label htmlFor="ug-email" className="sr-only">
             Your student email
@@ -182,6 +140,7 @@ function CodeFlow({ signInEmail }: { signInEmail: string }) {
           We sent a 6-digit code to <strong className="font-semibold">{ugEmail}</strong>. It expires in 15 minutes.
         </span>
       </p>
+      <p className="leading-relaxed">Not in your inbox? Check the <strong className="font-semibold">Junk</strong> folder in Outlook.</p>
       <div className="flex flex-col sm:flex-row gap-2">
         <label htmlFor="ug-code" className="sr-only">
           Verification code

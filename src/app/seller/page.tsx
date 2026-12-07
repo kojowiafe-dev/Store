@@ -22,7 +22,6 @@ import {
   AD_PRICE_FROM_GHS,
   PILOT_HALL,
   isSupabaseConfigured,
-  isUgStudentEmail,
 } from '@/lib/constants';
 import { buildAdminAdWhatsAppUrl } from '@/lib/whatsapp';
 import { isAdsEnabled } from '@/lib/platform-settings';
@@ -293,14 +292,9 @@ export default async function SellerDashboardPage({
         </div>
       )}
 
-      {/* Every unverified seller can earn the badge: UG sign-in emails get a
-          one-click link, any other sign-in email confirms a UG inbox by code. */}
+      {/* Every unverified seller can earn the badge by confirming a UG inbox with a code. */}
       {!seller.ug_student_verified && userEmail && (
-        <VerifyUgEmailCard
-          email={userEmail}
-          mode={isUgStudentEmail(userEmail) ? 'link' : 'code'}
-          result={ugVerificationResult}
-        />
+        <VerifyUgEmailCard email={userEmail} result={ugVerificationResult} />
       )}
 
       {/* Seller Header */}

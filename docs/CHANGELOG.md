@@ -11,10 +11,15 @@
 
 - **UG Student Verified for any seller, with the rule stated plainly (2026-12-07):**
   - *The rule:* you can sign up and sign in with any email; the badge comes
-    from confirming an `@st.ug.edu.gh` inbox. Sellers whose sign-in email is
-    UG keep the one-click emailed link. Everyone else now enters their
-    student email on the dashboard, gets a 6-digit code there, and types it
-    back (`requestUgEmailCode` / `confirmUgEmailCode`). Codes are hashed,
+    from confirming an `@st.ug.edu.gh` inbox. Every seller now enters their
+    student email on the dashboard (pre-filled if they signed in with it),
+    gets a 6-digit code there, and types it back (`requestUgEmailCode` /
+    `confirmUgEmailCode`).
+  - *Why a code, not a link:* UG student mail is on Microsoft 365, whose
+    link scanners (Safe Links) open links in incoming mail and can use up a
+    one-time link before the student clicks it. The old link flow is
+    retired; its callback route stays briefly for links already sent. The
+    card tells students to check Outlook's Junk folder. Codes are hashed,
     expire in 15 minutes, allow 5 tries; sending reuses the existing
     3-per-hour UG limit. One student email can verify one store.
   - *Copy:* the register form said "Student Email" and "UG Student Verified

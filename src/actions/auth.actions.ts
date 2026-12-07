@@ -219,7 +219,7 @@ async function saveProfileAndSellerStorefront(
     .maybeSingle();
 
   // The UG badge is only granted after the seller proves they own their
-  // @st.ug.edu.gh inbox (see requestUgStudentVerification). Accounts are created
+  // @st.ug.edu.gh inbox (see requestUgEmailCode / confirmUgEmailCode). Accounts are created
   // without email confirmation, so the email domain alone proves nothing.
   const ugStudentVerified = false;
 
