@@ -9,6 +9,23 @@
 
 ## December 2026 — Pilot launch readiness
 
+- **Sign-up confirms the email with a code; UG emails get the badge at once (2026-12-07):**
+  - Sign-up is two steps: the form, then an 8-digit code Supabase emails to
+    that address (`startSellerRegistration` / `completeSellerRegistration`,
+    "Send a new code" = `resendSignupCode`). The store is created only after
+    the code. A UG (`@st.ug.edu.gh`) sign-up is UG Student Verified in the
+    same step, since the code just proved that inbox. Personal-email sellers
+    get their store, then confirm a student email from the dashboard.
+  - **Security fix:** sign-in used to auto-confirm unconfirmed accounts
+    (`confirmEmailAndRetrySignIn`, on both seller and admin login). With codes
+    that would have let someone register another person's email and skip the
+    code. Removed; unconfirmed accounts are told to finish sign-up.
+  - Emails are code-only: the new "Confirm signup" template and the password
+    reset template carry no link, because Microsoft 365 link scanners can use
+    up a link and, with it, the code that shares its token. Needs
+    `supabase config push` (see the launch checklist).
+  - The unused "Storefront Registered" screen is gone, and with it the bare
+    `btn-primary` attribute bug on its buttons.
 - **UG Student Verified for any seller, with the rule stated plainly (2026-12-07):**
   - *The rule:* you can sign up and sign in with any email; the badge comes
     from confirming an `@st.ug.edu.gh` inbox. Every seller now enters their

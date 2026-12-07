@@ -8,13 +8,17 @@ import {
   ArrowRight,
   AtSign,
   Building2,
-  CheckCircle2,
   GraduationCap,
   Mail,
   Phone,
   Store,
 } from 'lucide-react';
-import { registerSellerAccount } from '@/actions/auth.actions';
+import {
+  completeSellerRegistration,
+  resendSignupCode,
+  startSellerRegistration,
+  type RegisterSellerInput,
+} from '@/actions/auth.actions';
 import { getErrorMessage, isUgStudentEmail, PILOT_HALL } from '@/lib/constants';
 import { validateStrongPassword } from '@/lib/password-policy';
 import {
@@ -51,8 +55,10 @@ export function SellerRegisterForm({ halls }: SellerRegisterFormProps) {
   const [storeDescription, setStoreDescription] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [isSuccess, setIsSuccess] = useState(false);
-  const [autoSignedIn, setAutoSignedIn] = useState(false);
+  // Step 2 of sign-up: the 8-digit code emailed to the address above.
+  const [codeSentTo, setCodeSentTo] = useState<string | null>(null);
+  const [code, setCode] = useState('');
+  const [resent, setResent] = useState(false);
 
   const selectedHallName =
     hallOptions.find((h) => h.id === hallId)?.name ?? PILOT_HALL.name;
@@ -99,106 +105,133 @@ export function SellerRegisterForm({ halls }: SellerRegisterFormProps) {
     }
 
     try {
-      const result = await registerSellerAccount({
-        storeName,
-        storefrontSlug,
-        hallId,
-        whatsappNumber: cleanedPhone,
-        email,
-        password,
-        storeDescription,
-      });
-
+      const result = await startSellerRegistration(formInput(cleanedPhone));
       if (!result.success) {
         failWith(result.error);
         return;
       }
-
-      if (result.data.autoSignedIn) {
-        toast.success('Storefront created! Redirecting to your dashboard...');
-        router.push('/seller');
-        router.refresh();
-        return;
-      }
-
-      setAutoSignedIn(false);
-      setIsSuccess(true);
+      setCodeSentTo(result.data.sentTo);
+      setCode('');
+      setResent(false);
       setLoading(false);
-      toast.success('Storefront registered successfully!');
+      if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err: unknown) {
       const msg = getErrorMessage(err, 'An unexpected error occurred during registration.');
-      if (msg.toLowerCase().includes('failed to fetch')) {
-        failWith(
-          'Could not reach the server. Check your internet connection and verify Supabase settings in .env.local.'
-        );
-      } else {
-        failWith(msg);
-      }
+      failWith(msg.toLowerCase().includes('failed to fetch') ? 'Could not reach the server. Check your internet connection.' : msg);
     }
+  };
+
+  const formInput = (cleanedPhone?: string): RegisterSellerInput => ({
+    storeName,
+    storefrontSlug,
+    hallId,
+    whatsappNumber: cleanedPhone ?? whatsappNumber.replace(/[\s\-()]/g, '').trim(),
+    email,
+    password,
+    storeDescription,
+  });
+
+  const handleConfirmCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    setLoading(true);
+    try {
+      const result = await completeSellerRegistration(formInput(), code);
+      if (!result.success) {
+        failWith(result.error);
+        return;
+      }
+      toast.success(result.data.ugVerified ? 'Store created, and UG Student Verified!' : 'Store created! Opening your dashboard…');
+      router.push(result.data.ugVerified ? '/seller?ug_verification=success' : '/seller');
+      router.refresh();
+    } catch (err: unknown) {
+      failWith(getErrorMessage(err, 'Could not finish sign-up right now.'));
+    }
+  };
+
+  const handleResend = async () => {
+    if (!codeSentTo) return;
+    setErrorMessage(null);
+    const result = await resendSignupCode(codeSentTo);
+    if (result.success) setResent(true);
+    else failWith(result.error);
   };
 
   const ugEmailDetected = isUgStudentEmail(email);
 
-  if (isSuccess) {
+  if (codeSentTo) {
+    const ug = isUgStudentEmail(codeSentTo);
     return (
       <div className="min-h-[75vh] flex flex-col justify-center max-w-md mx-auto px-4 py-8 animate-fade-up">
         <div className="surface-card overflow-hidden">
           <div className="hero-mesh text-white p-6 text-center space-y-2">
             <div className="w-12 h-12 rounded-full bg-white/15 backdrop-blur-md text-emerald-300 flex items-center justify-center mx-auto">
-              <CheckCircle2 className="w-6 h-6" />
+              <Mail className="w-6 h-6" />
             </div>
-            <h2 className="font-display text-2xl font-bold tracking-tight">
-              Storefront Registered
-            </h2>
-            <p className="text-xs text-white/80">
-              Welcome to Campus Store, {storeName}
-            </p>
+            <h2 className="font-display text-2xl font-bold tracking-tight">Check your email</h2>
+            <p className="text-xs text-white/80">One last step to open {storeName}</p>
           </div>
 
-          <div className="p-6 sm:p-7 space-y-5 text-center">
-            <p className="text-sm sm:text-[15px] text-ink-muted leading-relaxed font-normal">
-              <span className="font-semibold text-ink">{storeName}</span> has been registered in{' '}
-              <span className="font-semibold text-ink">{selectedHallName}</span> for{' '}
-              <span className="font-medium text-ink">{email.trim()}</span>.
+          <form onSubmit={handleConfirmCode} className="p-6 sm:p-7 space-y-4">
+            <p className="text-sm text-ink-muted leading-relaxed">
+              We sent an 8-digit code to <span className="font-semibold text-ink break-all">{codeSentTo}</span>. Enter it to
+              create your store. Not in your inbox? Check the <span className="font-semibold text-ink">Junk</span> folder.
             </p>
-
-            <div className="p-4 bg-canvas rounded-2xl text-xs text-ink-muted text-left border border-line font-normal leading-relaxed space-y-1">
-              <span className="font-semibold text-ink block">What happens next?</span>
-              <p>
-                Your storefront link is{' '}
-                <span className="font-mono font-semibold text-ink">
-                  /store/{storefrontSlug}
+            {ug && (
+              <p className="flex items-start gap-1.5 p-3 rounded-xl bg-canvas border border-line text-xs text-ink-muted leading-relaxed">
+                <GraduationCap className="w-4 h-4 shrink-0 text-accent" />
+                <span>
+                  This is a UG student email, so entering the code also gives your store the{' '}
+                  <span className="font-semibold text-ink">UG Student Verified</span> badge.
                 </span>
-                . Once the hall coordinator approves your store, your listings go live to all buyers.
               </p>
+            )}
+            {errorMessage && (
+              <p role="alert" className="flex items-start gap-1.5 text-xs text-rose-700 dark:text-rose-300">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                {errorMessage}
+              </p>
+            )}
+            <label htmlFor="signup-code" className="block text-xs font-semibold text-ink">
+              Sign-up code
+            </label>
+            <input
+              id="signup-code"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9 ]*"
+              maxLength={9}
+              required
+              autoFocus
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder="00000000"
+              className="w-full text-center text-lg tracking-[0.35em] font-semibold px-3.5 py-3 rounded-xl border border-line-strong bg-canvas/40 focus:bg-surface focus:outline-none focus:border-ink focus:ring-4 focus:ring-ink/5"
+            />
+            <button
+              type="submit"
+              disabled={loading || code.replace(/\D/g, '').length < 6}
+              className="btn-primary inline-flex w-full items-center justify-center gap-1.5 py-3 rounded-full text-sm font-semibold transition-colors disabled:opacity-60"
+            >
+              {loading ? 'Creating your store…' : 'Create my store'}
+              <ArrowRight className="w-4 h-4" />
+            </button>
+            <div className="flex items-center justify-between text-xs">
+              <button type="button" onClick={handleResend} className="font-medium text-ink underline underline-offset-2">
+                {resent ? 'New code sent' : 'Send a new code'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCodeSentTo(null);
+                  setErrorMessage(null);
+                }}
+                className="text-ink-muted hover:text-ink"
+              >
+                Change email
+              </button>
             </div>
-
-            <div className="space-y-2.5">
-              {autoSignedIn ? (
-                <>
-                  <Link
-                    href="/seller"
-                    btn-primary className="inline-flex w-full justify-center py-3 rounded-full text-xs sm:text-sm font-semibold transition-colors"
-                  >
-                    Go to Seller Dashboard
-                  </Link>
-                  <Link
-                    href="/seller/login"
-                    className="inline-flex w-full justify-center py-2.5 rounded-full text-xs font-medium text-ink-muted hover:text-ink border border-line hover:bg-canvas transition-colors"
-                  >
-                    Seller Login
-                  </Link>
-                </>
-              ) : (
-                <Link
-                  href="/seller/login"
-                  btn-primary className="inline-flex w-full justify-center py-3 rounded-full text-xs sm:text-sm font-semibold transition-colors"
-                >
-                  Go to Seller Login
-                </Link>
-              )}
-            </div>
-          </div>
+          </form>
         </div>
       </div>
     );
