@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 import {
   DEFAULT_CURRENCY,
+  DEMO_WHATSAPP_NUMBER,
   isFeaturedActive,
   isSupabaseConfigured,
   PILOT_HALL,
@@ -228,7 +229,7 @@ const FALLBACK_LISTINGS: ListingDetailDTO[] = [
     seller_store_name: "Ama's Kitchen",
     storefront_slug: 'amas-kitchen',
     hall_name: PILOT_HALL.name,
-    whatsapp_number: '+233547226840',
+    whatsapp_number: DEMO_WHATSAPP_NUMBER,
     primary_image_path:
       'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
     confirm_before: new Date(Date.now() + 10 * 3600 * 1000).toISOString(),
@@ -262,7 +263,7 @@ const FALLBACK_LISTINGS: ListingDetailDTO[] = [
     seller_store_name: "Ama's Kitchen",
     storefront_slug: 'amas-kitchen',
     hall_name: PILOT_HALL.name,
-    whatsapp_number: '+233547226840',
+    whatsapp_number: DEMO_WHATSAPP_NUMBER,
     primary_image_path:
       'https://images.unsplash.com/photo-1543339308-43e59d6b73a6?auto=format&fit=crop&w=800&q=80',
     confirm_before: new Date(Date.now() + 8 * 3600 * 1000).toISOString(),
@@ -296,7 +297,7 @@ const FALLBACK_LISTINGS: ListingDetailDTO[] = [
     seller_store_name: 'Vandals Chow',
     storefront_slug: 'vandals-chow',
     hall_name: PILOT_HALL.name,
-    whatsapp_number: '+233547226840',
+    whatsapp_number: DEMO_WHATSAPP_NUMBER,
     primary_image_path:
       'https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=800&q=80',
     confirm_before: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
@@ -330,7 +331,7 @@ const FALLBACK_LISTINGS: ListingDetailDTO[] = [
     seller_store_name: 'Kofi Vintage Wardrobe',
     storefront_slug: 'kofi-vintage',
     hall_name: PILOT_HALL.name,
-    whatsapp_number: '+233547226840',
+    whatsapp_number: DEMO_WHATSAPP_NUMBER,
     primary_image_path:
       'https://images.unsplash.com/photo-1576995853123-5a10305d93c0?auto=format&fit=crop&w=800&q=80',
     confirm_before: new Date(Date.now() + 144 * 3600 * 1000).toISOString(),
@@ -364,7 +365,7 @@ const FALLBACK_LISTINGS: ListingDetailDTO[] = [
     seller_store_name: 'Legon Tech Hub',
     storefront_slug: 'legon-tech-hub',
     hall_name: PILOT_HALL.name,
-    whatsapp_number: '+233547226840',
+    whatsapp_number: DEMO_WHATSAPP_NUMBER,
     primary_image_path:
       'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=800&q=80',
     confirm_before: new Date(Date.now() + 144 * 3600 * 1000).toISOString(),
@@ -398,7 +399,7 @@ const FALLBACK_LISTINGS: ListingDetailDTO[] = [
     seller_store_name: "Ama's Kitchen",
     storefront_slug: 'amas-kitchen',
     hall_name: PILOT_HALL.name,
-    whatsapp_number: '+233547226840',
+    whatsapp_number: DEMO_WHATSAPP_NUMBER,
     primary_image_path:
       'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?auto=format&fit=crop&w=800&q=80',
     confirm_before: new Date(Date.now() + 144 * 3600 * 1000).toISOString(),
@@ -432,7 +433,7 @@ const FALLBACK_LISTINGS: ListingDetailDTO[] = [
     seller_store_name: 'Legon Tech Hub',
     storefront_slug: 'legon-tech-hub',
     hall_name: PILOT_HALL.name,
-    whatsapp_number: '+233547226840',
+    whatsapp_number: DEMO_WHATSAPP_NUMBER,
     primary_image_path:
       'https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?auto=format&fit=crop&w=800&q=80',
     confirm_before: new Date(Date.now() + 288 * 3600 * 1000).toISOString(),

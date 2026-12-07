@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ArrowLeft, ExternalLink, Store } from 'lucide-react';
 import { createClient, createServerDbClient } from '@/lib/supabase/server';
-import { PILOT_HALL, isSupabaseConfigured, isUgStudentEmail } from '@/lib/constants';
+import { DEMO_WHATSAPP_NUMBER, PILOT_HALL, isSupabaseConfigured, isUgStudentEmail } from '@/lib/constants';
 import {
   SellerProfileForm,
   type SellerHallOption,
@@ -30,7 +30,7 @@ interface SellerSettingsData {
 export default async function SellerProfilePage() {
   let seller: SellerSettingsData | null = null;
   let displayName = 'Ama Osei';
-  let whatsappNumber = '+233547226840';
+  let whatsappNumber = DEMO_WHATSAPP_NUMBER;
   let bio = '';
   let avatarUrl = '';
   let userEmail: string | undefined;
