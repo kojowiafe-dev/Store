@@ -20,7 +20,7 @@ import {
   reinstateAdCampaign,
   revertAdCampaign,
 } from '@/actions/admin.actions';
-import { AD_PACKAGES } from '@/lib/constants';
+import { AD_PACKAGES, getAdPackage } from '@/lib/constants';
 import { computeAdProgress, formatAdminDateTime } from '@/lib/ad-lifecycle';
 import { ExportCsvButton } from '@/components/admin/AdminActionControls';
 import { useToast } from '@/components/ui/Toast';
@@ -81,29 +81,22 @@ function toLocalDateTimeInputValue(date: Date): string {
   )}:${pad(date.getMinutes())}`;
 }
 
+// Targeting and length per package; names and prices come from AD_PACKAGES.
+const PACKAGE_TARGETS: Record<string, { targetType: AdTargetType; durationDays: number }> = {
+  'product-boost': { targetType: 'listing', durationDays: 3 },
+  'storefront-spotlight': { targetType: 'storefront', durationDays: 7 },
+  'hall-banner-blast': { targetType: 'hall_banner', durationDays: 7 },
+};
+
 const PACKAGE_DEFAULTS: Record<
   string,
   { targetType: AdTargetType; durationDays: number; amountGhs: number; name: string }
-> = {
-  'product-boost': {
-    targetType: 'listing',
-    durationDays: 3,
-    amountGhs: 25,
-    name: 'Featured Product Boost',
-  },
-  'storefront-spotlight': {
-    targetType: 'storefront',
-    durationDays: 7,
-    amountGhs: 50,
-    name: 'Top Storefront Spotlight',
-  },
-  'hall-banner-blast': {
-    targetType: 'hall_banner',
-    durationDays: 7,
-    amountGhs: 90,
-    name: 'Hall Hero Banner Ad',
-  },
-};
+> = Object.fromEntries(
+  Object.entries(PACKAGE_TARGETS).map(([id, target]) => {
+    const pkg = getAdPackage(id);
+    return [id, { ...target, amountGhs: pkg.priceGhs, name: pkg.name }];
+  }),
+);
 
 export function AdminAdsManager({
   campaigns,
@@ -392,7 +385,7 @@ export function AdminAdsManager({
             >
               <option value="storefront">Top Storefront Spotlight</option>
               <option value="listing">Featured Product Boost</option>
-              <option value="hall_banner">Hall Hero Banner Ad</option>
+              <option value="hall_banner">Homepage Pop-up Spotlight</option>
             </select>
           </div>
 

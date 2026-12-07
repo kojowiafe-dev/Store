@@ -13,7 +13,7 @@ const SHOW_AFTER_MS = 3500;
 const dismissKey = (campaignId: string) => `sponsored-dismissed:${campaignId}`;
 
 /**
- * The paid "Hall Hero Banner Ad", shown as a small card in the corner
+ * The paid "Homepage Pop-up Spotlight" (hall_banner campaigns), shown as a small card in the corner
  * (above the bottom nav on phones). Deliberately not a full-screen modal:
  * it never blocks the page, takes focus, or dims the background, and once
  * closed it stays closed for the rest of the visit (sessionStorage).

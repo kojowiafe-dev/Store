@@ -22,6 +22,9 @@ import {
 } from '@/actions/listing.actions';
 import { formatPrice, formatRelativeDate } from '@/lib/utils';
 import { buildAdminAdWhatsAppUrl } from '@/lib/whatsapp';
+import { getAdPackage } from '@/lib/constants';
+
+const BOOST = getAdPackage('product-boost');
 import { StatusBadge } from '@/components/ui/Badge';
 import { FadeImage } from '@/components/ui/FadeImage';
 import { StatusFlyerModal } from '@/components/seller/StatusFlyerModal';
@@ -63,8 +66,8 @@ export function SellerListingItem({
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const boostListingUrl = buildAdminAdWhatsAppUrl({
-    packageTitle: 'Featured Product Boost',
-    priceLabel: 'GH₵25 / 3 Days',
+    packageTitle: BOOST.name,
+    priceLabel: `GH₵${BOOST.priceGhs} / ${BOOST.durationLabel}`,
     storeName,
     storefrontSlug,
     listingTitle: listing.title,
