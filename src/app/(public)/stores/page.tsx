@@ -8,7 +8,6 @@ import {
   BadgeCheck,
   Building2,
   Clock,
-  GraduationCap,
   MapPin,
   MessageCircle,
   Package,
@@ -16,6 +15,7 @@ import {
   Sparkles,
   Store,
 } from 'lucide-react';
+import { UgVerifiedBadge } from '@/components/ui/StoreTrustBadges';
 import { isFeaturedActive } from '@/lib/constants';
 import { getStoreStatusMeta } from '@/lib/store-status';
 import { isAdsEnabled } from '@/lib/platform-settings';
@@ -319,12 +319,7 @@ export default async function StoresDirectoryPage({ searchParams }: StoresPagePr
                             Featured
                           </span>
                         )}
-                        {store.ug_student_verified && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-accent bg-emerald-50 dark:bg-emerald-400/10 border border-emerald-200/80 dark:border-emerald-400/25 px-2 py-0.5 rounded-full">
-                            <GraduationCap className="w-3 h-3" />
-                            UG Verified
-                          </span>
-                        )}
+                        {store.ug_student_verified && <UgVerifiedBadge ugStudentVerified compact />}
                       </div>
                     </div>
                   </div>

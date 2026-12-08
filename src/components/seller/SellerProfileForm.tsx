@@ -12,7 +12,6 @@ import {
   CheckCircle2,
   Clock,
   ExternalLink,
-  GraduationCap,
   KeyRound,
   Link2,
   Lock,
@@ -23,6 +22,7 @@ import {
   Trash2,
   User,
 } from 'lucide-react';
+import { UgVerifiedBadge } from '@/components/ui/StoreTrustBadges';
 import { changeSellerPassword, updateSellerProfile } from '@/actions/seller.actions';
 import { PasswordRules } from '@/components/auth/PasswordRules';
 import { uploadSellerImage } from '@/actions/storage.actions';
@@ -613,16 +613,11 @@ export function SellerProfileForm({
                         {userEmail ?? 'Signed-in account'}
                       </strong>
                     </span>
-                    {isUgVerified && (
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-accent bg-emerald-50 dark:bg-emerald-400/10 px-2.5 py-0.5 rounded-full border border-emerald-200/80 dark:border-emerald-400/25">
-                        <GraduationCap className="w-3.5 h-3.5" />
-                        UG Verified
-                      </span>
-                    )}
+                    {isUgVerified && <UgVerifiedBadge ugStudentVerified />}
                   </div>
                   {!isUgVerified && (
                     <p className="text-[11px] text-ink-subtle">
-                      Register or sign in with an <span className="font-mono">@st.ug.edu.gh</span> email to earn the UG Student Verified trust badge.
+                      Confirm an <span className="font-mono">@st.ug.edu.gh</span> email from your dashboard to earn the UG Student Verified badge.
                     </p>
                   )}
                 </div>

@@ -11,6 +11,7 @@ import { BookmarkButton } from './BookmarkButton';
 import { WhatsAppContactButton } from './WhatsAppContactButton';
 import type { PublicListingCardDTO } from '@/types/api.types';
 import { FadeImage } from '@/components/ui/FadeImage';
+import { UgVerifiedMark } from '@/components/ui/StoreTrustBadges';
 
 interface ListingCardProps {
   listing: PublicListingCardDTO;
@@ -105,6 +106,7 @@ export function ListingCard({
               title={storeStatus.label}
             />
             <span className="truncate">{listing.seller_store_name}</span>
+            {listing.ug_student_verified && <UgVerifiedMark />}
           </Link>
           <span className="text-[11px] uppercase tracking-wider font-medium text-ink-subtle shrink-0 hidden sm:inline">
             {listing.category_name.split('&')[0].trim()}

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ArrowLeft, ExternalLink, Store } from 'lucide-react';
 import { createClient, createServerDbClient } from '@/lib/supabase/server';
-import { DEMO_WHATSAPP_NUMBER, PILOT_HALL, isSupabaseConfigured, isUgStudentEmail } from '@/lib/constants';
+import { DEMO_WHATSAPP_NUMBER, PILOT_HALL, isSupabaseConfigured } from '@/lib/constants';
 import {
   SellerProfileForm,
   type SellerHallOption,
@@ -141,7 +141,8 @@ export default async function SellerProfilePage() {
     redirect('/seller');
   }
 
-  const isUgVerified = Boolean(seller.ug_student_verified) || isUgStudentEmail(userEmail);
+  // Only a confirmed inbox counts: an @st.ug.edu.gh sign-in email alone proves nothing.
+  const isUgVerified = Boolean(seller.ug_student_verified);
 
   return (
     <div className="max-w-5xl mx-auto space-y-5 animate-fade-up min-w-0">
