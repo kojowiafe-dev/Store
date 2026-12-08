@@ -41,6 +41,14 @@ otp_expiry = 3600
 subject = "Your Campus Store password reset code"
 content_path = "./supabase/templates/recovery.html"
 
+# Sign-up confirmation: a code only, no link. UG student mail is on Microsoft
+# 365, whose link scanners open links in incoming mail; a link and the code
+# share one token, so a scanned link would use up the code too. The recovery
+# email above is code-only for the same reason (2026-12-07).
+[auth.email.template.confirmation]
+subject = "Your Campus Store sign-up code"
+content_path = "./supabase/templates/confirmation.html"
+
 [storage]
 enabled = true
 file_size_limit = "50MiB"

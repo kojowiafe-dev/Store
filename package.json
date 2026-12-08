@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "type-check": "tsc --noEmit",
     "test:db": "bash supabase/tests/privilege-guards/run.sh",
-    "test": "node --experimental-strip-types --test tests/utils.test.ts tests/security.test.ts tests/whatsapp.test.ts tests/schemas.test.ts tests/admin.test.ts tests/rate-limit.test.ts tests/error-alerts.test.ts tests/spotlight.test.ts tests/listing-availability.test.ts tests/admin-queue.test.ts",
+    "test": "node --experimental-strip-types --test tests/utils.test.ts tests/security.test.ts tests/whatsapp.test.ts tests/schemas.test.ts tests/admin.test.ts tests/rate-limit.test.ts tests/error-alerts.test.ts tests/spotlight.test.ts tests/listing-availability.test.ts tests/admin-queue.test.ts tests/ug-verification.test.ts",
     "db:types": "supabase gen types typescript --local > src/types/database.types.ts"
   },
   "dependencies": {
@@ -20,6 +20,7 @@
     "clsx": "^2.1.1",
     "lucide-react": "^0.468.0",
     "next": "^16.4.6",
+    "nodemailer": "^6.10.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwind-merge": "^2.5.5",
@@ -27,6 +28,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
+    "@types/nodemailer": "^6.4.17",
     "@types/react": "^19.0.2",
     "@types/react-dom": "^19.0.2",
     "autoprefixer": "^10.6.2",

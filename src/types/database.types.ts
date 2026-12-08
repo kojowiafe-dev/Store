@@ -160,6 +160,7 @@ export interface Database {
           operating_hours_note: string | null;
           primary_pickup_spot: string | null;
           ug_student_verified: boolean;
+          ug_verified_email: string | null;
           is_featured: boolean;
           featured_starts_at: string | null;
           featured_until: string | null;
@@ -183,6 +184,7 @@ export interface Database {
           operating_hours_note?: string | null;
           primary_pickup_spot?: string | null;
           ug_student_verified?: boolean;
+          ug_verified_email?: string | null;
           is_featured?: boolean;
           featured_starts_at?: string | null;
           featured_until?: string | null;
@@ -206,6 +208,7 @@ export interface Database {
           operating_hours_note?: string | null;
           primary_pickup_spot?: string | null;
           ug_student_verified?: boolean;
+          ug_verified_email?: string | null;
           is_featured?: boolean;
           featured_starts_at?: string | null;
           featured_until?: string | null;
@@ -233,6 +236,33 @@ export interface Database {
             referencedColumns: ['id'];
           },
         ];
+      };
+      ug_email_verifications: {
+        Row: {
+          seller_id: string;
+          email: string;
+          code_hash: string;
+          expires_at: string;
+          attempts: number;
+          created_at: string;
+        };
+        Insert: {
+          seller_id: string;
+          email: string;
+          code_hash: string;
+          expires_at: string;
+          attempts?: number;
+          created_at?: string;
+        };
+        Update: {
+          seller_id?: string;
+          email?: string;
+          code_hash?: string;
+          expires_at?: string;
+          attempts?: number;
+          created_at?: string;
+        };
+        Relationships: [];
       };
       categories: {
         Row: {

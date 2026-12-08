@@ -11,6 +11,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 MIGRATION=../../migrations/20261202151241_phase10_privileged_column_guards.sql
+# Phase 15 replaces the seller guard (adds ug_verified_email) and adds the
+# server-only ug_email_verifications table.
+MIGRATION_UG=../../migrations/20261207180000_phase15_ug_email_verification.sql
 NAME=campus-store-guard-test
 
 docker run -d --rm --name "$NAME" -e POSTGRES_PASSWORD=x \
@@ -21,6 +24,7 @@ sleep 1
 
 docker exec -i "$NAME" psql -U postgres -q -v ON_ERROR_STOP=1 < setup.sql >/dev/null
 docker exec -i "$NAME" psql -U postgres -q -v ON_ERROR_STOP=1 < "$MIGRATION" 2>/dev/null
+docker exec -i "$NAME" psql -U postgres -q -v ON_ERROR_STOP=1 < "$MIGRATION_UG" 2>/dev/null
 
 RESULT=$(docker exec -i "$NAME" psql -U authenticator -d postgres -q < attacks.sql 2>&1 | grep -v '^$')
 echo "$RESULT"

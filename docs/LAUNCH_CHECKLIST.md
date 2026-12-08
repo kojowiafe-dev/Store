@@ -45,6 +45,7 @@ Set these in **Vercel → Project → Settings → Environment Variables**, then
 | ⚠️ | `ALERT_WEBHOOK_URL` | Discord/Slack webhook so errors reach you. **Not set as of 2026-12-04**; mark it Sensitive |
 | ✅ | ~~`ADMIN_PORTAL_EMAIL` / `ADMIN_PORTAL_PASSWORD` / `DISABLE_INTERIM_ADMIN_LOGIN`~~ | Code removed 2026-12-06; not set in Vercel |
 | ✅ | `NEXT_PUBLIC_ADMIN_WHATSAPP` | Support number for ad booking and "Message Admin" links. Set in Vercel (2026-12-07); the hard-coded fallback was removed the same day, so if it is ever unset, admin links open WhatsApp's contact picker. Demo/seed data use the unroutable `DEMO_WHATSAPP_NUMBER` (+233000000000) |
+| ⚠️ | `SMTP_USER`, `SMTP_PASS` (+ optional `SMTP_FROM`) | **Needed for UG verification codes** (sellers who signed up with a personal email). Same Gmail as Supabase's custom SMTP; `SMTP_PASS` is a Gmail **app password**. Mark both Sensitive. Without them no seller can get the UG badge (the dashboard says "Verification emails aren't set up yet") |
 
 ## 3. Admin access & email (OD-07)
 
@@ -54,6 +55,8 @@ Set these in **Vercel → Project → Settings → Environment Variables**, then
 | ✅ | Password reset / change by **emailed one-time code**: "Forgot or change password?" on `/admin/login`, "Forgot password?" on `/seller/login` |
 | ✅ | Hosted auth **site URL** set to `https://store-src-dun.vercel.app` (was `http://localhost:3000`, so email links pointed at localhost) and reset/verify redirect URLs allowed (2026-12-03, via `[remotes.production]` in `supabase/config.toml` + `supabase config push`) |
 | ✅ | **Reset email template** pushed to production on 2026-12-04 (`npx supabase config push`) and tested end to end by the founder: subject `Your Campus Store password reset code`, body = `supabase/templates/recovery.html` with the code. To change it later, edit those files, then `config diff` and `config push` |
+| ✅ | **Sign-up code email**: `supabase/templates/confirmation.html` (code only) and the code-only `recovery.html` pushed to production on 2026-12-08 (`config diff`, then `config push`: only these three template properties changed). Migration phase 15 pushed the same day |
+| ⚠️ | **Email sending limit**: production allows **30 auth emails per hour** (sign-up and reset codes share it). Raise it in the dashboard: Authentication → Rate Limits → "Rate limit for sending emails" → about 100 (Gmail SMTP allows ~500/day). `supabase config push` can't set this |
 | ✅ | **Custom SMTP** set (Gmail, `smtp.gmail.com:465`, sender "Campus Store"). Gmail allows about 500 emails a day, enough for the pilot; move to Resend/Brevo if sign-ups grow |
 | ✅ | Interim shared-password admin login and its session cookie are deleted from the code (2026-12-06). Admin sign-in is Supabase only |
 

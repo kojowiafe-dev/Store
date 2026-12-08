@@ -350,7 +350,7 @@ function LoginForm() {
           <div className="p-3.5 rounded-2xl bg-canvas border border-line flex items-start gap-2.5 text-xs text-ink-muted">
             <GraduationCap className="w-4 h-4 text-ink shrink-0 mt-0.5" />
             <p className="leading-relaxed">
-              Sign in with your <span className="font-mono text-ink">@st.ug.edu.gh</span> email to display the <strong className="font-semibold text-ink">UG Student Verified</strong> trust badge on your storefront.
+              Sign in with any email. The <strong className="font-semibold text-ink">UG Student Verified</strong> badge comes from confirming an <span className="font-mono text-ink">@st.ug.edu.gh</span> email from your dashboard.
             </p>
           </div>
 

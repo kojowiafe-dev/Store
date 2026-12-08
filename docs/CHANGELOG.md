@@ -9,6 +9,48 @@
 
 ## December 2026 — Pilot launch readiness
 
+- **Sign-up confirms the email with a code; UG emails get the badge at once (2026-12-07):**
+  - Sign-up is two steps: the form, then an 8-digit code Supabase emails to
+    that address (`startSellerRegistration` / `completeSellerRegistration`,
+    "Send a new code" = `resendSignupCode`). The store is created only after
+    the code. A UG (`@st.ug.edu.gh`) sign-up is UG Student Verified in the
+    same step, since the code just proved that inbox. Personal-email sellers
+    get their store, then confirm a student email from the dashboard.
+  - **Security fix:** sign-in used to auto-confirm unconfirmed accounts
+    (`confirmEmailAndRetrySignIn`, on both seller and admin login). With codes
+    that would have let someone register another person's email and skip the
+    code. Removed; unconfirmed accounts are told to finish sign-up.
+  - Emails are code-only: the new "Confirm signup" template and the password
+    reset template carry no link, because Microsoft 365 link scanners can use
+    up a link and, with it, the code that shares its token. Needs
+    `supabase config push` (see the launch checklist).
+  - The unused "Storefront Registered" screen is gone, and with it the bare
+    `btn-primary` attribute bug on its buttons.
+- **UG Student Verified for any seller, with the rule stated plainly (2026-12-07):**
+  - *The rule:* you can sign up and sign in with any email; the badge comes
+    from confirming an `@st.ug.edu.gh` inbox. Every seller now enters their
+    student email on the dashboard (pre-filled if they signed in with it),
+    gets a 6-digit code there, and types it back (`requestUgEmailCode` /
+    `confirmUgEmailCode`).
+  - *Why a code, not a link:* UG student mail is on Microsoft 365, whose
+    link scanners (Safe Links) open links in incoming mail and can use up a
+    one-time link before the student clicks it. The old link flow is
+    retired; its callback route stays briefly for links already sent. The
+    card tells students to check Outlook's Junk folder. Codes are hashed,
+    expire in 15 minutes, allow 5 tries; sending reuses the existing
+    3-per-hour UG limit. One student email can verify one store.
+  - *Copy:* the register form said "Student Email" and "UG Student Verified
+    badge unlocked" as soon as a UG address was typed, and the login page said
+    signing in with a UG email shows the badge. Neither was true (new stores
+    start unverified). The field is now "Email", and every page states the
+    rule above. The live preview shows a dashed "UG badge after confirming"
+    hint instead of the badge.
+  - *Plumbing:* migration phase 15 (`ug_verified_email`, guarded;
+    `ug_email_verifications`, server-only), `src/lib/mailer.ts` (nodemailer
+    over the Gmail SMTP; needs `SMTP_USER`/`SMTP_PASS` in Vercel),
+    `src/lib/ug-verification.ts` + tests, and three new attacks in
+    `npm run test:db` (all blocked). Removing the badge in the admin console
+    frees the student email.
 - **Live halls and support number (2026-12-07):**
   - Migration `phase14_add_three_ug_halls` added Elizabeth Frances Sey, Hilla
     Limann and Alexander Kwapong halls to production (pushed with

@@ -23,6 +23,10 @@ export const RATE_LIMITS = {
   // Guessing a 6-digit code: cap wrong attempts well below what brute force needs.
   passwordResetVerifyPerIp: { limit: 20, windowSeconds: 15 * 60 },
   passwordResetVerifyPerEmail: { limit: 5, windowSeconds: 15 * 60 },
+  // Sign-up codes: sending (resends included) and guessing, like password reset.
+  signupCodePerEmail: { limit: 4, windowSeconds: 60 * 60 },
+  signupVerifyPerIp: { limit: 20, windowSeconds: 15 * 60 },
+  signupVerifyPerEmail: { limit: 5, windowSeconds: 15 * 60 },
   reportPerIp: { limit: 10, windowSeconds: 60 * 60 },
   reportPerListingPerIp: { limit: 2, windowSeconds: 24 * 60 * 60 },
   ugVerificationPerUser: { limit: 3, windowSeconds: 60 * 60 },

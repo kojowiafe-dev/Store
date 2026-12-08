@@ -7,6 +7,7 @@ import {
   PILOT_HALL,
   getErrorMessage,
   isSupabaseConfigured,
+  isUgStudentEmail,
 } from '@/lib/constants';
 import { FALLBACK_CATEGORIES } from '@/repositories/category.repository';
 import {
@@ -145,6 +146,8 @@ async function saveProfileAndSellerStorefront(
     whatsappNumber: string;
     storeDescription: string | null;
     allowSlugSuffixFallback?: boolean;
+    /** Set only when this @st.ug.edu.gh inbox was just proven with a sign-up code. */
+    ugVerifiedEmail?: string | null;
   }
 ): Promise<
   | { ok: true; seller: ProvisionedSellerProfile }
@@ -218,10 +221,10 @@ async function saveProfileAndSellerStorefront(
     .eq('user_id', params.userId)
     .maybeSingle();
 
-  // The UG badge is only granted after the seller proves they own their
-  // @st.ug.edu.gh inbox (see requestUgStudentVerification). Accounts are created
-  // without email confirmation, so the email domain alone proves nothing.
-  const ugStudentVerified = false;
+  // The UG badge needs a proven @st.ug.edu.gh inbox: either the sign-up code
+  // went to it (ugVerifiedEmail), or later via the dashboard code
+  // (requestUgEmailCode / confirmUgEmailCode). The domain alone proves nothing.
+  const ugStudentVerified = Boolean(params.ugVerifiedEmail);
 
   // Approval and verification are only set when the storefront is first created.
   // Updating an existing storefront must never re-approve a seller an admin has
@@ -242,6 +245,7 @@ async function saveProfileAndSellerStorefront(
         storefront_slug: finalSlug,
         store_description: params.storeDescription,
         ug_student_verified: ugStudentVerified,
+        ug_verified_email: params.ugVerifiedEmail ?? null,
         is_approved: true,
         approved_at: now,
         updated_at: now,
@@ -337,23 +341,6 @@ function isEmailNotConfirmedError(error: { message?: string; code?: string } | n
   );
 }
 
-/**
- * Supabase only reports "email not confirmed" once the password has been
- * accepted, so this path is reached only by the account owner. Sellers are
- * created pre-confirmed, so this mainly unblocks accounts made via plain signUp.
- */
-async function confirmEmailAndRetrySignIn(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  email: string,
-  password: string
-) {
-  const adminClient = createAdminClient();
-  const existingUser = await findAuthUserByEmail(adminClient, email);
-  if (existingUser && !existingUser.email_confirmed_at) {
-    await adminClient.auth.admin.updateUserById(existingUser.id, { email_confirm: true });
-  }
-  return supabase.auth.signInWithPassword({ email, password });
-}
 
 /** True when the user holds an admin role. Admins run the platform, so they don't get a seller store. */
 export async function isAdminUser(userId: string): Promise<boolean> {
@@ -452,194 +439,201 @@ export async function ensureSellerProfileForAuthUser(authUser: {
   return result.ok ? result.seller : null;
 }
 
-export async function registerSellerAccount(
-  rawInput: RegisterSellerInput
-): Promise<ActionResult<{ storefrontSlug: string; autoSignedIn: boolean }>> {
-  try {
-    if (!isSupabaseConfigured()) {
-      return {
-        success: false,
-        error:
-          'Supabase is not configured. Check .env.local and restart the dev server.',
-      };
-    }
+// ---------------------------------------------------------------------------
+// Seller sign-up, in two steps, so every new account proves its email:
+//   1. startSellerRegistration: validate the form, then Supabase emails an
+//      8-digit sign-up code (the "Confirm signup" template). No store yet.
+//   2. completeSellerRegistration: the code confirms the account and signs the
+//      seller in, then the store is created. If the email is @st.ug.edu.gh,
+//      the code just proved that inbox, so the store is UG Student Verified.
+// The form keeps its values between the steps and sends them again in step 2.
+// ---------------------------------------------------------------------------
 
-    const storeName = rawInput.storeName.trim();
-    const storefrontSlug = sanitizeSlug(rawInput.storefrontSlug);
-    const normalizedWhatsapp = normalizeGhanaPhone(rawInput.whatsappNumber);
-    const email = rawInput.email.trim().toLowerCase();
-    const password = rawInput.password;
-    const storeDescription = rawInput.storeDescription?.trim() || null;
+type CheckedRegistration = {
+  storeName: string;
+  storefrontSlug: string;
+  whatsappNumber: string;
+  email: string;
+  password: string;
+  storeDescription: string | null;
+  hallId: string;
+};
 
-    if (storeName.length < 2) {
-      return { success: false, error: 'Store name must be at least 2 characters.' };
-    }
-
-    if (storefrontSlug.length < 2) {
-      return {
-        success: false,
-        error: 'Store URL handle must contain at least 2 letters or numbers.',
-      };
-    }
-
-    if (!/^\+233\d{9}$/.test(normalizedWhatsapp)) {
-      return {
-        success: false,
-        error:
-          'Enter a valid Ghana WhatsApp number (e.g. +233501234567 or 0501234567).',
-      };
-    }
-
-    if (!email.includes('@')) {
-      return { success: false, error: 'Please enter a valid email address.' };
-    }
-
-    const pwCheck = validateStrongPassword(password);
-    if (!pwCheck.valid) {
-      return {
-        success: false,
-        error: pwCheck.error,
-      };
-    }
-
-    const registerAllowed = await consumeRateLimits([
-      { action: 'register-ip', identifier: await getClientIp(), rule: RATE_LIMITS.registerPerIp },
-    ]);
-    if (!registerAllowed) {
-      return { success: false, error: RATE_LIMIT_MESSAGE };
-    }
-
-    if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      const resolvedHallId = rawInput.hallId?.trim() || PILOT_HALL.id;
-      const supabase = await createClient();
-      const { data: authData, error: signUpError } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            display_name: storeName,
-            whatsapp_number: normalizedWhatsapp,
-            hall_id: resolvedHallId,
-          },
-        },
-      });
-
-      if (signUpError || !authData.user) {
-        return {
-          success: false,
-          error: signUpError?.message ?? 'Failed to create seller account.',
-        };
-      }
-
-      if (authData.session) {
-        await supabase.from('seller_profiles').insert({
-          user_id: authData.user.id,
-          hall_id: resolvedHallId,
-          store_name: storeName,
-          storefront_slug: storefrontSlug,
-          store_description: storeDescription,
-          is_approved: true,
-          approved_at: new Date().toISOString(),
-        });
-      }
-
-      revalidatePath('/seller');
-      return {
-        success: true,
-        data: { storefrontSlug, autoSignedIn: Boolean(authData.session) },
-      };
-    }
-
-    const adminClient = createAdminClient();
-
-    // Ensure reference rows exist before creating the user/storefront
-    const refCheck = await ensurePilotReferenceData(adminClient);
-    if (refCheck.error) {
-      return {
-        success: false,
-        error: `Database setup error: ${refCheck.error}`,
-      };
-    }
-
-    let userId: string | null = null;
-    const { data: createdData, error: createError } =
-      await adminClient.auth.admin.createUser({
-        email,
-        password,
-        email_confirm: true,
-        user_metadata: {
-          display_name: storeName,
-          whatsapp_number: normalizedWhatsapp,
-          hall_id: rawInput.hallId?.trim() || PILOT_HALL.id,
-        },
-      });
-
-    if (!createError && createdData.user) {
-      userId = createdData.user.id;
-    } else {
-      const errMsg = createError?.message?.toLowerCase() ?? '';
-      const isDuplicateEmail =
-        errMsg.includes('already') ||
-        errMsg.includes('exists') ||
-        errMsg.includes('registered');
-
-      if (!isDuplicateEmail) {
-        return {
-          success: false,
-          error: createError?.message ?? 'Failed to register user account.',
-        };
-      }
-
-      // Never overwrite an existing account's password from the public registration
-      // form — that would let anyone take over any account (including admins) just
-      // by knowing its email. Existing users sign in and finish setup from the dashboard.
-      return {
-        success: false,
-        error:
-          'An account with this email already exists. Please sign in to finish setting up your storefront.',
-      };
-    }
-
-    if (!userId) {
-      return { success: false, error: 'Failed to register user account.' };
-    }
-
-    const saved = await saveProfileAndSellerStorefront(adminClient, {
-      userId,
-      email,
-      hallId: rawInput.hallId,
+function checkRegistration(raw: RegisterSellerInput): { ok: true; v: CheckedRegistration } | { ok: false; error: string } {
+  const storeName = raw.storeName.trim();
+  const storefrontSlug = sanitizeSlug(raw.storefrontSlug);
+  const whatsappNumber = normalizeGhanaPhone(raw.whatsappNumber);
+  const email = raw.email.trim().toLowerCase();
+  if (storeName.length < 2) return { ok: false, error: 'Store name must be at least 2 characters.' };
+  if (storefrontSlug.length < 2) {
+    return { ok: false, error: 'Store URL handle must contain at least 2 letters or numbers.' };
+  }
+  if (!/^\+233\d{9}$/.test(whatsappNumber)) {
+    return { ok: false, error: 'Enter a valid Ghana WhatsApp number (e.g. +233501234567 or 0501234567).' };
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: 'Please enter a valid email address.' };
+  const pwCheck = validateStrongPassword(raw.password);
+  if (!pwCheck.valid) return { ok: false, error: pwCheck.error ?? 'Choose a stronger password.' };
+  return {
+    ok: true,
+    v: {
       storeName,
       storefrontSlug,
-      whatsappNumber: normalizedWhatsapp,
-      storeDescription,
-    });
+      whatsappNumber,
+      email,
+      password: raw.password,
+      storeDescription: raw.storeDescription?.trim() || null,
+      hallId: raw.hallId?.trim() || PILOT_HALL.id,
+    },
+  };
+}
 
-    if (!saved.ok) {
-      return { success: false, error: saved.error };
+/** Step 1: check the form and email an 8-digit sign-up code. */
+export async function startSellerRegistration(
+  rawInput: RegisterSellerInput
+): Promise<ActionResult<{ sentTo: string; ugEmail: boolean }>> {
+  try {
+    if (!isSupabaseConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      return { success: false, error: 'Sign-up is not configured on this server.' };
+    }
+    const checked = checkRegistration(rawInput);
+    if (!checked.ok) return { success: false, error: checked.error };
+    const v = checked.v;
+
+    const allowed = await consumeRateLimits([
+      { action: 'register-ip', identifier: await getClientIp(), rule: RATE_LIMITS.registerPerIp },
+      { action: 'signup-code-email', identifier: v.email, rule: RATE_LIMITS.signupCodePerEmail },
+    ]);
+    if (!allowed) return { success: false, error: RATE_LIMIT_MESSAGE };
+
+    const admin = createAdminClient();
+    const refCheck = await ensurePilotReferenceData(admin);
+    if (refCheck.error) return { success: false, error: `Database setup error: ${refCheck.error}` };
+
+    // Check the store link now, so it can't fail after the seller enters the code.
+    const { data: slugTaken } = await admin
+      .from('seller_profiles')
+      .select('id')
+      .eq('storefront_slug', v.storefrontSlug)
+      .maybeSingle();
+    if (slugTaken) return { success: false, error: 'That store link is taken. Try another one.' };
+
+    const metadata = { display_name: v.storeName, whatsapp_number: v.whatsappNumber, hall_id: v.hallId };
+    const supabase = await createClient();
+    const existing = await findAuthUserByEmail(admin, v.email);
+
+    if (existing?.email_confirmed_at) {
+      // Never touch a confirmed account from the public form (account takeover).
+      return { success: false, error: 'An account with this email already exists. Please sign in instead.' };
     }
 
+    if (existing) {
+      // An earlier sign-up that never entered its code: nobody has proven this
+      // inbox yet, so take the new details and send a fresh code.
+      await admin.auth.admin.updateUserById(existing.id, { password: v.password, user_metadata: metadata });
+      const { error } = await supabase.auth.resend({ type: 'signup', email: v.email });
+      if (error) return { success: false, error: getErrorMessage(error, 'Could not send the code right now.') };
+    } else {
+      const { data, error } = await supabase.auth.signUp({
+        email: v.email,
+        password: v.password,
+        options: { data: metadata },
+      });
+      if (error || !data.user) {
+        return { success: false, error: getErrorMessage(error, 'Could not start sign-up right now.') };
+      }
+      if (data.session) {
+        // Email confirmation is switched off in Supabase: refuse rather than
+        // create unverified accounts (see supabase/config.toml).
+        await supabase.auth.signOut();
+        return { success: false, error: 'Sign-up email confirmation is switched off on the server.' };
+      }
+    }
+
+    return { success: true, data: { sentTo: v.email, ugEmail: isUgStudentEmail(v.email) } };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, 'Could not start sign-up right now.') };
+  }
+}
+
+/** Step 2: the code confirms the email; then the store is created. */
+export async function completeSellerRegistration(
+  rawInput: RegisterSellerInput,
+  rawCode: string
+): Promise<ActionResult<{ storefrontSlug: string; ugVerified: boolean }>> {
+  try {
+    if (!isSupabaseConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      return { success: false, error: 'Sign-up is not configured on this server.' };
+    }
+    const checked = checkRegistration(rawInput);
+    if (!checked.ok) return { success: false, error: checked.error };
+    const v = checked.v;
+    const code = rawCode.replace(/\D/g, '');
+    if (code.length < 6) return { success: false, error: 'Enter the code from the email.' };
+
+    const allowed = await consumeRateLimits([
+      { action: 'signup-verify-ip', identifier: await getClientIp(), rule: RATE_LIMITS.signupVerifyPerIp },
+      { action: 'signup-verify-email', identifier: v.email, rule: RATE_LIMITS.signupVerifyPerEmail },
+    ]);
+    if (!allowed) return { success: false, error: RATE_LIMIT_MESSAGE };
+
     const supabase = await createClient();
-    const { error: signInErr } = await supabase.auth.signInWithPassword({
-      email,
-      password,
+    const { data, error } = await supabase.auth.verifyOtp({ email: v.email, token: code, type: 'signup' });
+    if (error || !data.user) {
+      return { success: false, error: 'That code isn’t right or has expired. Check the latest email, or send a new code.' };
+    }
+
+    const admin = createAdminClient();
+    // The code proved this inbox. A UG address gets the badge now, unless that
+    // student email already verifies another store (one email, one store).
+    let ugVerifiedEmail: string | null = null;
+    if (isUgStudentEmail(v.email)) {
+      const { data: taken } = await admin
+        .from('seller_profiles')
+        .select('id')
+        .ilike('ug_verified_email', v.email)
+        .maybeSingle();
+      if (!taken) ugVerifiedEmail = v.email;
+    }
+
+    const saved = await saveProfileAndSellerStorefront(admin, {
+      userId: data.user.id,
+      email: v.email,
+      hallId: v.hallId,
+      storeName: v.storeName,
+      storefrontSlug: v.storefrontSlug,
+      whatsappNumber: v.whatsappNumber,
+      storeDescription: v.storeDescription,
+      allowSlugSuffixFallback: true,
+      ugVerifiedEmail,
     });
+    if (!saved.ok) return { success: false, error: saved.error };
 
     revalidatePath('/');
     revalidatePath('/seller');
+    revalidatePath('/stores');
     revalidatePath('/admin/sellers');
-
-    return {
-      success: true,
-      data: {
-        storefrontSlug: saved.seller.storefront_slug,
-        autoSignedIn: !signInErr,
-      },
-    };
+    return { success: true, data: { storefrontSlug: saved.seller.storefront_slug, ugVerified: Boolean(ugVerifiedEmail) } };
   } catch (err: unknown) {
-    return {
-      success: false,
-      error: getErrorMessage(err, 'An unexpected error occurred during registration.'),
-    };
+    return { success: false, error: getErrorMessage(err, 'Could not finish sign-up right now.') };
+  }
+}
+
+/** "Send a new code" on the sign-up code step. */
+export async function resendSignupCode(rawEmail: string): Promise<ActionResult<{ sentTo: string }>> {
+  try {
+    const email = rawEmail.trim().toLowerCase();
+    const allowed = await consumeRateLimits([
+      { action: 'register-ip', identifier: await getClientIp(), rule: RATE_LIMITS.registerPerIp },
+      { action: 'signup-code-email', identifier: email, rule: RATE_LIMITS.signupCodePerEmail },
+    ]);
+    if (!allowed) return { success: false, error: RATE_LIMIT_MESSAGE };
+    const supabase = await createClient();
+    const { error } = await supabase.auth.resend({ type: 'signup', email });
+    if (error) return { success: false, error: getErrorMessage(error, 'Could not send a new code right now.') };
+    return { success: true, data: { sentTo: email } };
+  } catch (err: unknown) {
+    return { success: false, error: getErrorMessage(err, 'Could not send a new code right now.') };
   }
 }
 
@@ -667,24 +661,19 @@ export async function loginSellerAccount(
     }
 
     const supabase = await createClient();
-    let { data: signInData, error: signInError } =
+    const { data: signInData, error: signInError } =
       await supabase.auth.signInWithPassword({
         email,
         password,
       });
 
-    if (isEmailNotConfirmedError(signInError) && process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      const retry = await confirmEmailAndRetrySignIn(supabase, email, password);
-      signInData = retry.data;
-      signInError = retry.error;
-    }
 
     if (signInError || !signInData.user) {
       if (isEmailNotConfirmedError(signInError)) {
         return {
           success: false,
           error:
-            'Please verify your email link before signing in, or contact the campus coordinator.',
+            'Finish signing up first: on Start Selling, enter the code we emailed you (check your Junk folder too).',
         };
       }
       // Same message whether or not the email exists, so the form can't be used
@@ -730,17 +719,12 @@ export async function loginAdminAccount(
     }
 
     const supabase = await createClient();
-    let { data: signInData, error: signInError } =
+    const { data: signInData, error: signInError } =
       await supabase.auth.signInWithPassword({
         email,
         password,
       });
 
-    if (isEmailNotConfirmedError(signInError) && process.env.SUPABASE_SERVICE_ROLE_KEY) {
-      const retry = await confirmEmailAndRetrySignIn(supabase, email, password);
-      signInData = retry.data;
-      signInError = retry.error;
-    }
 
     if (signInError || !signInData.user) {
       return {

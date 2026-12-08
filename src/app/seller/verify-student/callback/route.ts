@@ -15,7 +15,12 @@ function redirectToDashboard(
 }
 
 /**
- * Landing point for the link sent by requestUgStudentVerification. Exchanging
+ * LEGACY (2026-12-07): verification is now by emailed code, because Microsoft
+ * 365's link scanners could use up one-time links sent to UG student mail.
+ * Kept only so links already sent still work or fail gracefully; safe to
+ * delete (with its proxy.ts exemption) after a week or so.
+ *
+ * Landing point for the link sent by the former requestUgStudentVerification. Exchanging
  * the one-time code only succeeds for someone who received the email, so a
  * successful exchange for a @st.ug.edu.gh account proves inbox ownership.
  */
@@ -37,6 +42,8 @@ export async function GET(request: NextRequest) {
       .from('seller_profiles')
       .update({
         ug_student_verified: true,
+        // Recorded so this inbox can't verify a second store (unique index).
+        ug_verified_email: user.email!.toLowerCase(),
         updated_at: new Date().toISOString(),
       })
       .eq('user_id', user.id)

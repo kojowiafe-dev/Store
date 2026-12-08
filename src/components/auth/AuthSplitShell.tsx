@@ -195,10 +195,11 @@ export function LiveStorefrontPreviewCard({
             <p className="font-display text-sm font-bold text-ink truncate">
               {displayName}
             </p>
+            {/* A new store isn't verified yet: hint at the badge, don't show it. */}
             {ugVerified && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#001F3F] bg-[#001F3F]/10 px-1.5 py-0.5 rounded-full">
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#001F3F]/70 border border-dashed border-[#001F3F]/30 px-1.5 py-0.5 rounded-full">
                 <GraduationCap className="w-2.5 h-2.5" />
-                UG Verified
+                UG badge after confirming
               </span>
             )}
           </div>
