@@ -4,10 +4,10 @@ import Image from 'next/image';
 import {
   ArrowRight,
   ArrowUpRight,
-  BadgeCheck,
   Megaphone,
   Sparkles,
 } from 'lucide-react';
+import { UgVerifiedMark } from '@/components/ui/StoreTrustBadges';
 import { connection } from 'next/server';
 import { isFeaturedActive } from '@/lib/constants';
 import {
@@ -267,9 +267,9 @@ export async function StorefrontStrip({
                     <Sparkles className="w-2.5 h-2.5 text-amber-600 dark:text-amber-400" />
                     Featured
                   </span>
-                ) : (
-                  <BadgeCheck className="w-4 h-4 text-accent shrink-0" />
-                )}
+                ) : store.ug_student_verified ? (
+                  <UgVerifiedMark size="md" />
+                ) : null}
               </div>
 
               <div className="min-w-0">

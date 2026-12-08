@@ -49,6 +49,27 @@ export function StoreStatusPill({
   );
 }
 
+const UG_TITLE = 'UG Student Verified: this seller confirmed a University of Ghana student email (@st.ug.edu.gh)';
+
+/**
+ * Compact 🎓 mark for tight spots (feed cards, the storefront strip). Same
+ * colours as the full badge, so buyers learn one sign.
+ */
+export function UgVerifiedMark({ size = 'sm' }: { size?: 'sm' | 'md' }) {
+  const box = size === 'md' ? 'w-5 h-5' : 'w-4 h-4';
+  const icon = size === 'md' ? 'w-3 h-3' : 'w-2.5 h-2.5';
+  return (
+    <span
+      className={`inline-flex ${box} shrink-0 items-center justify-center rounded-full bg-ug-navy text-white dark:bg-sky-300 dark:text-ug-navy`}
+      title={UG_TITLE}
+      aria-label="UG Student Verified"
+      role="img"
+    >
+      <GraduationCap className={icon} aria-hidden />
+    </span>
+  );
+}
+
 interface UgVerifiedBadgeProps {
   ugStudentVerified?: boolean;
   hallApproved?: boolean;
@@ -63,12 +84,12 @@ export function UgVerifiedBadge({
   if (ugStudentVerified) {
     return (
       <span
-        className={`inline-flex items-center gap-1 rounded-full font-medium text-ug-navy dark:text-sky-300 bg-ug-navy/5 dark:bg-sky-400/10 border border-ug-navy/15 dark:border-sky-400/30 ${
+        className={`inline-flex items-center gap-1 rounded-full font-semibold text-white bg-ug-navy dark:bg-sky-300 dark:text-ug-navy shadow-2xs ${
           compact ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-0.5 text-[11px]'
         }`}
-        title="Verified University of Ghana student email (@st.ug.edu.gh)"
+        title={UG_TITLE}
       >
-        <GraduationCap className={compact ? 'w-2.5 h-2.5 text-ug-navy dark:text-sky-300' : 'w-3 h-3 text-ug-navy dark:text-sky-300'} />
+        <GraduationCap className={compact ? 'w-3 h-3' : 'w-3.5 h-3.5'} />
         <span>UG Student Verified</span>
       </span>
     );

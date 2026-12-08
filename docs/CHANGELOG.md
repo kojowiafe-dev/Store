@@ -9,6 +9,16 @@
 
 ## December 2026 — Pilot launch readiness
 
+- **Buyers can see who's UG verified (2026-12-08):**
+  - One badge style everywhere: a solid UG-navy "UG Student Verified" pill
+    (store page, listing page, stores directory, settings), replacing the
+    faint grey-blue one and the directory's green "UG Verified" chip.
+  - New compact 🎓 mark (`UgVerifiedMark`) on homepage product cards, next to
+    the store name, and on the Hall Storefronts strip, which used to show a
+    generic green check on every store.
+  - Fix: settings showed "UG Verified" for any @st.ug.edu.gh sign-in email,
+    even unconfirmed; it now follows `ug_student_verified` only, and states
+    the real rule.
 - **Sign-up confirms the email with a code; UG emails get the badge at once (2026-12-07):**
   - Sign-up is two steps: the form, then an 8-digit code Supabase emails to
     that address (`startSellerRegistration` / `completeSellerRegistration`,
