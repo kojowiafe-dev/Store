@@ -9,6 +9,14 @@
 
 ## December 2026 — Pilot launch readiness
 
+- **Seller onboarding guide rewritten for the current app (2026-12-11):**
+  `docs/SELLER_ONBOARDING_GUIDE.md` described an emailed confirmation link,
+  admin approval before going live, a "full name" field, "Add Product" and
+  "Back in Stock" buttons, and a `campusstore.com` link. It now matches the
+  app: the real sign-up form, the 8-digit code (and Junk folder), stores live
+  at once, how to earn the UG badge with each kind of email, multi-item
+  enquiries, the dashboard's real button names, store status, sharing tools,
+  settings and password reset.
 - **Buyers can see who's UG verified (2026-12-08):**
   - One badge style everywhere: a solid UG-navy "UG Student Verified" pill
     (store page, listing page, stores directory, settings), replacing the
