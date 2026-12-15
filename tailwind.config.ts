@@ -84,6 +84,8 @@ const config: Config = {
         'on-ink': token('on-ink'),
         // Brand green for text, icons and outlines.
         accent: token('accent'),
+        // The dot inside the Chat C logo (mint on light, warm white on dark).
+        'brand-dot': token('brand-dot'),
         // Panels that stay dark in both themes (mobile nav, admin sidebar).
         night: token('night'),
         ug: {

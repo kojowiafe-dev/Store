@@ -11,6 +11,7 @@ import { SpeedInsights } from '@vercel/speed-insights/next';
 import { MobileBottomNav } from '@/components/navigation/MobileBottomNav';
 import { SiteFrame } from '@/components/navigation/SiteFrame';
 import { ToastProvider } from '@/components/ui/Toast';
+import { BrandMark, BrandWordmark } from '@/components/ui/BrandMark';
 import { getCurrentViewer } from '@/lib/viewer';
 import { isAdsEnabled } from '@/lib/platform-settings';
 import { getSiteUrl, PLATFORM_NAME } from '@/lib/constants';
@@ -112,17 +113,13 @@ export default async function RootLayout({
                       href="/"
                       className="flex items-center gap-2 sm:gap-2.5 shrink-0 group"
                     >
-                      <span className="relative w-8 h-8 rounded-xl bg-ink text-on-ink flex items-center justify-center font-display font-bold text-xs tracking-tight shadow-xs group-hover:scale-105 transition-transform duration-200">
-                        CS
-                        <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-canvas" />
+                      <span className="flex items-center gap-2 group-hover:scale-[1.03] transition-transform duration-200">
+                        <BrandMark className="h-8 w-auto" />
+                        <span className="font-display text-lg sm:text-xl font-extrabold tracking-[-0.035em] text-ink">
+                          campus store
+                        </span>
                       </span>
                       <div className="flex items-center gap-2">
-                        <span className="font-display text-base sm:text-lg font-bold tracking-tight text-ink">
-                          Campus
-                          <span className="font-normal text-ink-muted">
-                            Store
-                          </span>
-                        </span>
                         <span className="hidden md:inline-flex text-[11px] uppercase tracking-wider font-semibold bg-surface text-ink-muted px-2.5 py-0.5 rounded-full border border-line shadow-2xs">
                           UG Legon &middot; Campus
                         </span>
@@ -213,9 +210,12 @@ export default async function RootLayout({
                 <footer className="bg-surface/80 backdrop-blur-sm border-t border-line py-8 px-4 sm:px-6 lg:px-8 text-xs text-ink-muted">
                   <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
                     <div className="space-y-1">
-                      <p className="font-display font-bold text-sm text-ink">
-                        Campus Store &middot; University of Ghana, Legon
-                      </p>
+                      <div className="flex items-center justify-center sm:justify-start gap-2">
+                        <BrandWordmark className="h-6 w-auto" />
+                        <span className="font-display font-bold text-sm text-ink-muted">
+                          &middot; University of Ghana, Legon
+                        </span>
+                      </div>
                       <p className="text-ink-subtle text-[11px] leading-relaxed font-normal">
                         Direct peer-to-peer discovery on WhatsApp. Inspect all
                         items before paying.
