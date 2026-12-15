@@ -9,6 +9,16 @@
 
 ## December 2026 — Pilot launch readiness
 
+- **New logo: the Split Pin (2026-12-15):**
+  The name stays Campus Store. The navy "CS" icon and the ink "CS" squares are
+  replaced by the Split Pin, a map pin in two halves (green and mint) around a
+  hole. A first version, the "Chat C" (the C as a chat bubble), was dropped
+  before release because it looked too close to another Ghanaian/Nigerian app's
+  logo. The pin is in the site header, the footer (as the "campus st●re"
+  wordmark), the admin console, the browser-tab icon, the iPhone and Android
+  home-screen icons (manifest theme colour is now Campus Green `#0F7A5A`) and
+  the top of the sign-up and password emails. Usage rules are in
+  [BRAND.md](./BRAND.md).
 - **Seller onboarding guide rewritten for the current app (2026-12-11):**
   `docs/SELLER_ONBOARDING_GUIDE.md` described an emailed confirmation link,
   admin approval before going live, a "full name" field, "Add Product" and
