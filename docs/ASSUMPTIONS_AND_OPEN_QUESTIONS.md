@@ -40,7 +40,7 @@ The following decisions are documented with recommended defaults:
 - **Question:** What is the final public brand name and web domain?
 - **Options:** (a) `campusstore.gh` · (b) `ugmarket.com` · (c) custom brand name.
 - **Recommended Default:** Use the placeholder name **"Campus Store"** during development and local staging. Deploy to a Vercel preview domain until the founder registers the final domain.
-- **Status:** Open.
+- **Status:** Name resolved (2026-12-14; logo changed to the Split Pin 2026-12-15): the brand stays **Campus Store**, with the Split Pin logo ([BRAND.md](./BRAND.md)). The domain is still open.
 
 ### OD-02 — Pilot Hall Selection
 - **Question:** Which specific UG residence hall serves as the initial pilot community?

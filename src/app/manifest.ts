@@ -10,12 +10,17 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: '/',
     display: 'standalone',
     background_color: '#FAFAFA',
-    theme_color: '#001F3F',
+    theme_color: '#0F7A5A',
+    // The Split Pin app icon. The maskable one is full-bleed, so Android can
+    // crop it to a circle or squircle without cutting into the mark.
     icons: [
+      { src: '/brand/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { src: '/brand/icon-512.png', sizes: '512x512', type: 'image/png' },
       {
-        src: '/icon',
-        sizes: '192x192',
+        src: '/brand/icon-maskable-512.png',
+        sizes: '512x512',
         type: 'image/png',
+        purpose: 'maskable',
       },
     ],
   };

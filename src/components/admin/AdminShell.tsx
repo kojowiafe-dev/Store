@@ -15,6 +15,7 @@ import {
   UserCog,
 } from 'lucide-react';
 import { AdminSignOutButton } from '@/components/admin/AdminActionControls';
+import { BrandMark } from '@/components/ui/BrandMark';
 
 export type AdminSectionKey =
   | 'overview'
@@ -159,9 +160,7 @@ export function AdminShell({
       {/* Desktop sidebar: full height, always visible */}
       <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-line bg-surface sticky top-0 h-screen">
         <div className="flex items-center gap-2.5 px-5 h-16 border-b border-line">
-          <span className="w-8 h-8 rounded-xl bg-ink text-on-ink flex items-center justify-center font-display font-bold text-xs">
-            CS
-          </span>
+          <BrandMark className="h-8 w-auto shrink-0" />
           <div className="leading-tight">
             <p className="font-display text-sm font-bold text-ink">Campus Store</p>
             <p className="text-xs text-ink-subtle">Admin console</p>
@@ -245,9 +244,7 @@ export function AdminShell({
         <div className="lg:hidden sticky top-0 z-30 bg-surface/95 backdrop-blur border-b border-line">
           <div className="flex items-center justify-between gap-2 px-4 h-14">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="w-7 h-7 rounded-lg bg-ink text-on-ink flex items-center justify-center font-display font-bold text-[11px]">
-                CS
-              </span>
+              <BrandMark className="h-7 w-auto shrink-0" title="Campus Store" />
               <span className="text-sm font-semibold text-ink truncate">Admin · {roleLabel}</span>
             </div>
             <AdminSignOutButton />
