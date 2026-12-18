@@ -12,6 +12,8 @@ const config: Config = {
     './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
     './src/components/**/*.{js,ts,jsx,tsx,mdx}',
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
+    // Content files can carry class names too (e.g. about-content.ts).
+    './src/lib/**/*.{js,ts,jsx,tsx}',
   ],
   future: {
     // Touch screens leave :hover stuck after a tap; only apply hover styles

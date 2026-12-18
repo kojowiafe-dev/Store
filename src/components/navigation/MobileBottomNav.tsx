@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Compass, Store, PlusCircle, Megaphone, ShoppingBag } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { isBarePath } from '@/components/navigation/SiteFrame';
 
 interface MobileBottomNavProps {
   isAuthenticated?: boolean;
@@ -23,7 +24,9 @@ export function MobileBottomNav({
     pathname.startsWith('/seller/login') ||
     pathname.startsWith('/seller/register') ||
     pathname.startsWith('/seller/reset-password') ||
-    pathname.startsWith('/admin')
+    pathname.startsWith('/admin') ||
+    // Pages with their own header and footer (no app chrome)
+    isBarePath(pathname)
   ) {
     return null;
   }

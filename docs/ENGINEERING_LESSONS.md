@@ -827,6 +827,75 @@ showed it was empty.
 
 ---
 
+## 24. Animating a server-rendered page: the about page
+
+**What we built.** `/about` is a marketing page with scroll-driven motion
+(GSAP). The page itself is a Server Component; one Client Component,
+`AboutMotion`, wraps it and animates elements it finds by `data-*`
+attributes (`data-reveal`, `data-split`, `data-tilt`...).
+
+**The bug that hid every photo.** The hero's floating photos rendered at
+zero size. Their Tailwind classes (`w-[36%] aspect-[4/5]`...) lived in
+`src/lib/about-content.ts`, but Tailwind only generates CSS for class names
+it finds in the files listed under `content` in `tailwind.config.ts`, and
+`src/lib` wasn't listed. No CSS, no width. Fix: add the folder to `content`.
+
+**Lessons:**
+
+- **Tailwind is a text scanner, not a runtime.** It reads your files at build
+  time looking for class names. A class built at runtime
+  (`` `w-[${n}%]` ``) or kept in an unscanned folder never gets CSS. Write
+  full class names, in scanned files.
+- **Keep the markup on the server, the motion on the client.** Data
+  attributes let a single client wrapper animate server-rendered HTML, so
+  the page stays fast and readable, and only the animation code ships as
+  JavaScript.
+- **Clean up after yourself.** In Next.js, client navigation unmounts pages
+  without a reload. `useGSAP` reverts every tween and ScrollTrigger when the
+  component unmounts; event listeners we add by hand are removed in the
+  cleanup function `gsap.matchMedia()` runs.
+- **Don't flash, and don't trap.** Elements that animate in are hidden by
+  CSS until GSAP takes over, so the server HTML never flickers. A CSS
+  failsafe reveals them after 2.5 s if JavaScript never arrives.
+- **Motion is optional.** `gsap.matchMedia()` with
+  `(prefers-reduced-motion: no-preference)` runs the animations only for
+  people who haven't asked their device for less motion. Everyone else gets
+  the same content, still.
+
+---
+
+## 25. Three traps building /about-v2
+
+1. **A `'use client'` file exports references, not values.** The theme boot
+   script was a string exported from a client component file. Imported into
+   the (server) page, it would arrive as a client reference, not the text.
+   Constants that both sides need go in a plain module (`v2-boot.ts`).
+2. **`position: fixed` breaks inside a transformed parent.** ScrollSmoother
+   scrolls the page by transforming a content wrapper, and a fixed element
+   inside it is positioned against that wrapper, so it scrolls away. The
+   header and intro curtain sit outside `#smooth-wrapper`.
+3. **Fix the theme before the first paint.** The server can't know a saved
+   theme. Setting it in `useEffect` flashes the default first; an inline
+   script (`InlineScript`, from Next's "Preventing flash before hydration"
+   guide) sets `data-theme` while the HTML is still being parsed. Both
+   theme icons are rendered and CSS shows the right one, so React's
+   hydration never disagrees with the DOM.
+
+**And two from the link preview image** (`scripts/og/about-og-image.tsx`):
+
+4. **"Failed to pipe response" hid a font problem.** `next/og` reads fonts
+   with a simple parser that can't handle *variable* fonts (one file with
+   every weight). Rendering the file outside Next showed the real error;
+   freezing each font at one weight (fontTools `instancer`) fixed it. Also:
+   two fonts registered under the same name aren't both searched for a
+   missing glyph (the ₵ sign), so the extra subset gets its own name.
+5. **Check the size the channel accepts.** The generated PNG was ~390 KB;
+   WhatsApp skips previews over ~300 KB. A static 122 KB JPEG
+   (`opengraph-image.jpg`) works everywhere, and Next serves it with the
+   same tags.
+
+---
+
 *Written December 2026 alongside the backend hardening work. See
 [RECOMMENDED_READING.md](./RECOMMENDED_READING.md) for books that go deeper
 on each topic.*
