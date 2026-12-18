@@ -136,6 +136,12 @@ export default async function RootLayout({
                       >
                         <span>Stores</span>
                       </Link>
+                      <Link
+                        href="/about"
+                        className="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-ink-muted hover:text-ink px-3 py-1.5 rounded-full hover:bg-surface/70 transition-all duration-200 shrink-0"
+                      >
+                        <span>About</span>
+                      </Link>
                       {viewer.isAdmin && (
                         <Link
                           href="/admin"
@@ -231,6 +237,13 @@ export default async function RootLayout({
                         className="text-ink font-medium hover:underline transition-colors"
                       >
                         All Storefronts
+                      </Link>
+                      <span>&bull;</span>
+                      <Link
+                        href="/about"
+                        className="text-ink font-medium hover:underline transition-colors"
+                      >
+                        About Campus Store
                       </Link>
                       {adsEnabled && (
                         <>

@@ -9,6 +9,37 @@
 
 ## December 2026 — Pilot launch readiness
 
+- **/about is now the Gen Z page; the first version lives on at /about-v1
+  (2026-12-18).** `/about-v2` redirects to `/about`, and `/about-v1` is hidden
+  from search engines. `/about` has a link preview image for WhatsApp,
+  LinkedIn and X (`opengraph-image.jpg`, 122 KB), rendered from
+  `scripts/og/about-og-image.tsx` with `node scripts/og/render-about-og.mjs`.
+- **Gen Z about page, first built at /about-v2 (2026-12-18):**
+  its own floating header (section links, light/dark switch, "open the
+  store") and footer, with no logins, admin links or mobile app bar. Gen Z
+  hooks ("the group chat is not a store, bestie.") each followed by a plain
+  sentence. Bright mint by default with a forest-green dark mode; the choice
+  is saved, and a first visit follows the device setting. New motion: a
+  once-per-session logo intro, draggable stickers, smooth scrolling
+  (ScrollSmoother), a sideways-scrolling categories row, scrambled labels,
+  and the keynote film (`public/videos/about-keynote.mp4`, 3 MB, muted until
+  tapped).
+- **New /about overview page (2026-12-18):** an animated page that explains
+  Campus Store to buyers and sellers, linked from the header ("About"), the
+  footer and the sitemap. It covers the hero with a self-typing search, a
+  ticker of what students sell, the "buried group-chat post" story (pinned
+  and scroll-driven on desktop), how it works (Search, Chat, Meet & pay),
+  feature cards, a seller section, photo rows, an FAQ that matches the
+  seller guide, and a closing call to action.
+  - Motion uses GSAP 3.15 (`gsap`, `@gsap/react`: ScrollTrigger, SplitText),
+    all in `src/components/about/AboutMotion.tsx`. The page markup stays a
+    Server Component; copy lives in `src/lib/about-content.ts`.
+  - Respects "reduce motion": no animation, everything visible. Phones get a
+    static story instead of the pinned scroll.
+  - Photos: free Unsplash images (ids in `about-content.ts`), resized into
+    `public/images/about/`. They are illustrative, never shown as real listings.
+  - `SiteFrame` gained full-bleed routes (`/about`) that skip the centred
+    column, and Tailwind now also scans `src/lib/` for class names.
 - **Seller onboarding guide rewritten for the current app (2026-12-11):**
   `docs/SELLER_ONBOARDING_GUIDE.md` described an emailed confirmation link,
   admin approval before going live, a "full name" field, "Add Product" and

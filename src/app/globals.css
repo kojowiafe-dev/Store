@@ -284,3 +284,228 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ------------------------------------------------------------------
+   /about page (src/app/(public)/about/page.tsx + AboutMotion.tsx)
+   ------------------------------------------------------------------ */
+
+/* Hero pieces that GSAP animates in start hidden, so the server HTML never
+   flashes before the intro. Only when motion is allowed: with reduced motion
+   they show at once. Failsafe: if JavaScript never runs, they appear after
+   2.5s anyway. GSAP's inline visibility wins once it takes over. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-intro] {
+    visibility: hidden;
+    animation: about-failsafe 0s linear 2.5s forwards;
+  }
+}
+@keyframes about-failsafe {
+  to {
+    visibility: visible;
+  }
+}
+
+/* Film grain over the dark sections: an SVG noise texture, no image file. */
+.about-grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.14;
+  mix-blend-mode: soft-light;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Blinking text cursor in the hero search bar. */
+.about-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  margin-left: 2px;
+  vertical-align: -0.18em;
+  background: #0f7a5a;
+  animation: about-blink 1s steps(1) infinite;
+}
+@keyframes about-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Cursor spotlight on tilt cards. AboutMotion sets --mx/--my on pointermove. */
+.about-spot {
+  position: relative;
+  isolation: isolate;
+  transform-style: preserve-3d;
+}
+.about-spot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    rgb(110 231 183 / 0.22),
+    transparent 45%
+  );
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  pointer-events: none;
+}
+.about-spot:hover::before {
+  opacity: 1;
+}
+
+/* "Every hall" card: dots pulsing like pins on a map. */
+.about-dot {
+  animation: about-pulse 1.6s ease-in-out infinite;
+}
+@keyframes about-pulse {
+  0%,
+  100% {
+    transform: scale(0.7);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+}
+
+/* "Always fresh" card: a timer bar that runs down and refills. */
+.about-fill {
+  animation: about-timer 6s ease-in-out infinite;
+  transform-origin: left;
+}
+@keyframes about-timer {
+  0% {
+    transform: scaleX(1);
+  }
+  80% {
+    transform: scaleX(0.08);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+/* The story steps stack and cross-fade only once the pinned scroll animation
+   is running (AboutMotion adds data-story-ready on wide screens). */
+@media (min-width: 1024px) {
+  [data-story-ready] [data-story-steps] {
+    min-height: 190px;
+  }
+  [data-story-ready] [data-story-step] {
+    position: absolute;
+    inset: 0 0 auto 0;
+    margin: 0 !important;
+  }
+}
+
+/* FAQ: native <details>, with a smooth open where the browser supports
+   animating to height:auto (interpolate-size). Elsewhere it simply snaps. */
+.about-faq {
+  interpolate-size: allow-keywords;
+}
+.about-faq::details-content {
+  block-size: 0;
+  overflow: hidden;
+  transition:
+    block-size 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+    content-visibility 0.45s allow-discrete;
+}
+.about-faq[open]::details-content {
+  block-size: auto;
+}
+.about-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+/* ------------------------------------------------------------------
+   /about-v2 (src/app/(public)/about-v2/page.tsx + components/about-v2)
+   Every colour is a variable, so the light/dark switch only flips
+   data-theme on the page root. The boot script sets it before paint.
+   ------------------------------------------------------------------ */
+[data-v2] {
+  --v-page: #f6f4ef;
+  --v-alt: #ffffff;
+  --v-ink: #141413;
+  --v-muted: #55534e;
+  --v-card: #ffffff;
+  --v-line: #141413;
+  --v-soft-line: rgb(20 20 19 / 0.12);
+  --v-shadow: #141413;
+  --v-hero: #6ee7b7;
+  --v-hero-ink: #062a20;
+  --v-hero-accent: #0b5c44;
+  --v-hero-chip: rgb(255 255 255 / 0.55);
+  --v-accent: #0f7a5a;
+  --v-header: rgb(255 255 255 / 0.72);
+  --v-sell: #141413;
+  --v-logo-b: #ffffff;
+  background: var(--v-page);
+  color: var(--v-ink);
+  color-scheme: light;
+}
+[data-v2][data-theme='dark'] {
+  --v-page: #0b1a15;
+  --v-alt: #0f2219;
+  --v-ink: #f1efe8;
+  --v-muted: #a9b8b0;
+  --v-card: #12291f;
+  --v-line: #6ee7b7;
+  --v-soft-line: rgb(255 255 255 / 0.12);
+  --v-shadow: #6ee7b7;
+  --v-hero: #062a20;
+  --v-hero-ink: #ffffff;
+  --v-hero-accent: #6ee7b7;
+  --v-hero-chip: rgb(255 255 255 / 0.08);
+  --v-accent: #6ee7b7;
+  --v-header: rgb(11 26 21 / 0.72);
+  --v-sell: #062a20;
+  --v-logo-b: #6ee7b7;
+  color-scheme: dark;
+}
+/* Colours glide when the theme flips. Only colour properties, so GSAP's
+   transforms are unaffected. */
+[data-v2] :is(section, footer, nav, .v2-card) {
+  transition:
+    background-color 0.5s ease,
+    color 0.5s ease,
+    border-color 0.5s ease,
+    box-shadow 0.5s ease;
+}
+[data-v2][data-theme='dark'] .v2-show-light,
+[data-v2]:not([data-theme='dark']) .v2-show-dark {
+  display: none;
+}
+
+/* This page has its own header and footer and no app bar, so drop the
+   bottom padding the root layout keeps for the mobile nav. ScrollSmoother
+   does its own smoothing, so turn off CSS smooth scrolling here. */
+body:has([data-v2]) {
+  padding-bottom: 0;
+}
+html:has([data-v2]) {
+  scroll-behavior: auto;
+}
+
+/* Intro curtain: hidden at once if it already played this session or with
+   reduced motion (data-intro-done), and a failsafe hides it if JS never runs. */
+.v2-intro {
+  animation: v2-intro-failsafe 0s linear 4s forwards;
+}
+@keyframes v2-intro-failsafe {
+  to {
+    visibility: hidden;
+  }
+}
+[data-v2][data-intro-done] [data-v2-intro] {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-v2-intro] {
+    display: none;
+  }
+}

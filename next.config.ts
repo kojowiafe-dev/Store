@@ -45,6 +45,12 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async redirects() {
+    return [
+      // The Gen Z about page was trialled at /about-v2 before becoming /about.
+      { source: '/about-v2', destination: '/about', permanent: true },
+    ];
+  },
   async headers() {
     return [
       {
