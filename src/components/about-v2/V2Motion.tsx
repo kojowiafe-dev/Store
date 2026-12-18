@@ -11,6 +11,7 @@ import { ScrambleTextPlugin } from 'gsap/ScrambleTextPlugin';
 import { DrawSVGPlugin } from 'gsap/DrawSVGPlugin';
 import { useGSAP } from '@gsap/react';
 import { INTRO_KEY, THEME_KEY } from './v2-boot';
+import { ABOUT_SEEN_KEY } from '@/lib/about-seen';
 
 gsap.registerPlugin(
   useGSAP,
@@ -59,6 +60,8 @@ export function V2Motion({ children }: { children: React.ReactNode }) {
           el.setAttribute('data-theme-set', '');
         }
         if (sessionStorage.getItem(INTRO_KEY)) el.setAttribute('data-intro-done', '');
+        // Seen the about page: the home page's "New here?" strip can retire.
+        localStorage.setItem(ABOUT_SEEN_KEY, '1');
       } catch {
         // storage blocked: keep the defaults
       }
