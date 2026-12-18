@@ -9,6 +9,14 @@
 
 ## December 2026 — Pilot launch readiness
 
+- **"New here?" strip on the home page; preview image uses the pin-o
+  wordmark (2026-12-18):** logged-out visitors on the default home view see a
+  small strip linking to `/about`. It disappears for good once they close it,
+  click it or visit `/about` (`cs-about-seen` in localStorage); an inline
+  script hides it before first paint, so returning visitors never see it
+  flash. The store stays the home page. The `/about` link preview now shows
+  "campus st●re" (the pin as the "o"), as `docs/BRAND.md` asks for social
+  banners.
 - **/about is now the Gen Z page; the first version lives on at /about-v1
   (2026-12-18).** `/about-v2` redirects to `/about`, and `/about-v1` is hidden
   from search engines. `/about` has a link preview image for WhatsApp,

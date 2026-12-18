@@ -18,6 +18,7 @@ import { isAdsEnabled } from '@/lib/platform-settings';
 import { buildAdminAdWhatsAppUrl } from '@/lib/whatsapp';
 import { SponsoredPopupSlot } from '@/components/ads/SponsoredPopupSlot';
 import { SearchBar } from '@/components/search/SearchBar';
+import { AboutIntroStrip } from '@/components/home/AboutIntroStrip';
 import { CategoryChips } from '@/components/search/CategoryChips';
 import { HallChips } from '@/components/search/HallChips';
 import {
@@ -79,6 +80,9 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
   return (
     <div className="space-y-7 sm:space-y-9 min-w-0">
+      {/* First-time visitors (logged out, no filters): a nudge to /about */}
+      {isDefaultExplore && !viewer.isAuthenticated && <AboutIntroStrip />}
+
       {/* Asymmetric 12-Col Bento Hero on Default Explore View */}
       {isDefaultExplore ? (
         <section

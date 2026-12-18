@@ -26,7 +26,7 @@ export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
 const root = process.cwd();
-const [bricolage, bricolageExt, serif, jakarta, perfume, sneakers, braids] = await Promise.all([
+const [bricolage, bricolageExt, serif, jakarta, perfume, sneakers, braids, wordmarkSvg] = await Promise.all([
   readFile(join(root, 'assets/og-fonts/BricolageGrotesque-ExtraBold.ttf')),
   // Latin Extended subset: carries the cedi sign (₵), missing from basic Latin.
   readFile(join(root, 'assets/og-fonts/BricolageGrotesque-ExtraBold-ext.ttf')),
@@ -35,11 +35,22 @@ const [bricolage, bricolageExt, serif, jakarta, perfume, sneakers, braids] = awa
   readFile(join(root, 'public/images/about/perfume.jpg'), 'base64'),
   readFile(join(root, 'public/images/about/sneakers.jpg'), 'base64'),
   readFile(join(root, 'public/images/about/braids.jpg'), 'base64'),
+  // The official pin-o wordmark ("campus st●re"), letters already outlined.
+  readFile(join(root, 'public/brand/wordmark-light.svg'), 'utf8'),
 ]);
 const jpg = (b64: string) => `data:image/jpeg;base64,${b64}`;
 
 const INK = '#141413';
 const FOREST = '#062A20';
+
+// Recolour the wordmark for the mint background: ink letters become forest
+// (to match the headline), and the pin's mint half becomes white so it
+// doesn't vanish into the mint. The green half stays brand green.
+// See docs/BRAND.md: social banners use the pin-o wordmark, never pin + name.
+const WORDMARK_RATIO = 612.4 / 108; // the SVG's viewBox width / height
+const wordmark = `data:image/svg+xml;base64,${Buffer.from(
+  wordmarkSvg.replaceAll('#141413', FOREST).replaceAll('#6EE7B7', '#FFFFFF'),
+).toString('base64')}`;
 
 function Photo({ src, style }: { src: string; style: React.CSSProperties }) {
   return (
@@ -115,13 +126,10 @@ export default function Image() {
             <span>in one search.</span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 'auto' }}>
-            <svg width="34" height="40" viewBox="15 15 70 82.5">
-              <path d="M50 16A34 34 0 0 0 25.98 74.08L46.46 94.48Q48.23 96.24 50 96.24L50 63A13 13 0 0 1 50 37Z" fill={FOREST} />
-              <path d="M50 16A34 34 0 0 1 74.02 74.08L53.54 94.48Q51.77 96.24 50 96.24L50 63A13 13 0 0 0 50 37Z" fill="#FFFFFF" />
-            </svg>
-            <span style={{ fontFamily: 'Bricolage, BricolageExt', fontSize: 34, letterSpacing: -1 }}>campus store</span>
-            <span style={{ fontSize: 22, color: 'rgba(6,42,32,0.7)', marginLeft: 8 }}>store-src-dun.vercel.app</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 22, marginTop: 'auto' }}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- Satori draws plain <img> */}
+            <img src={wordmark} alt="campus store" height={46} width={Math.round(46 * WORDMARK_RATIO)} />
+            <span style={{ fontSize: 22, color: 'rgba(6,42,32,0.7)' }}>store-src-dun.vercel.app</span>
           </div>
         </div>
 
