@@ -14,13 +14,12 @@ import { RATE_LIMITS, consumeRateLimit, getClientIp } from '@/lib/rate-limit';
 import { CreateListingSchema, type CreateListingInput } from '@/schemas/listing.schema';
 import type { ActionResult } from '@/types/api.types';
 import { toUserFacingError } from '@/lib/db-errors';
-import { getEffectiveAvailabilityStatus } from '@/lib/listing-availability';
+import {
+  computeExpiryWindow,
+  getEffectiveAvailabilityStatus,
+  type CategoryTiming,
+} from '@/lib/listing-availability';
 import type { ListingAvailabilityStatus } from '@/types/database.types';
-
-interface CategoryTiming {
-  default_expiry_hours: number | null;
-  default_confirm_lead_hours: number | null;
-}
 
 interface OwnedListingRow {
   id: string;
@@ -51,17 +50,6 @@ function validateListingPhotoPaths(
     return { ok: false, error: 'One or more photos could not be verified. Please re-upload them.' };
   }
   return { ok: true };
-}
-
-function computeExpiryWindow(category: CategoryTiming | null, now = new Date()) {
-  const expiryHours = category?.default_expiry_hours ?? 168;
-  const leadHours = category?.default_confirm_lead_hours ?? 24;
-  const expiresAt = new Date(now.getTime() + expiryHours * 3600 * 1000);
-  const confirmBefore = new Date(now.getTime() + (expiryHours - leadHours) * 3600 * 1000);
-  return {
-    expiresAt: expiresAt.toISOString(),
-    confirmBefore: confirmBefore.toISOString(),
-  };
 }
 
 function revalidateListingPaths(listingSlug: string, storefrontSlug?: string | null) {

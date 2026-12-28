@@ -5,12 +5,23 @@ import { createClient, createServerDbClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { sanitizeHallSlug, STOREFRONT_TRASH_RETENTION_DAYS } from '@/lib/ad-lifecycle';
 import { getErrorMessage, isSupabaseConfigured, PILOT_HALL } from '@/lib/constants';
+import {
+  canAdminRestore,
+  computeExpiryWindow,
+  getEffectiveAvailabilityStatus,
+  type CategoryTiming,
+} from '@/lib/listing-availability';
 import { executeListingExpirySweep, type ExpirySweepResult } from '@/lib/cron-expiry';
 import { validateStrongPassword } from '@/lib/password-policy';
 import { getProfileAdminFlags } from '@/lib/admin-role';
 import { normalizeGhanaPhone } from '@/lib/utils';
 import type { ActionResult } from '@/types/api.types';
-import type { AdTargetType, AdminRole, Database } from '@/types/database.types';
+import type {
+  AdTargetType,
+  AdminRole,
+  Database,
+  ListingAvailabilityStatus,
+} from '@/types/database.types';
 
 const UG_UNIVERSITY_ID = '00000000-0000-0000-0000-000000000001';
 
@@ -169,6 +180,10 @@ export async function takedownListing(
   }
 }
 
+/**
+ * Puts an expired or removed listing back on sale with a fresh timer for its
+ * category, exactly as if the seller had relisted it.
+ */
 export async function restoreListing(
   listingId: string
 ): Promise<ActionResult<{ restored: boolean }>> {
@@ -177,14 +192,52 @@ export async function restoreListing(
     if (!auth.ok) return { success: false, error: auth.error };
 
     const adminClient = createAdminClient();
-    const now = new Date().toISOString();
+    const now = new Date();
 
+    const { data, error: fetchError } = await adminClient
+      .from('listings')
+      .select(
+        'availability_status, confirm_before, expires_at, seller_profiles(deleted_at), categories(default_expiry_hours, default_confirm_lead_hours)'
+      )
+      .eq('id', listingId)
+      .maybeSingle();
+
+    if (fetchError || !data) return { success: false, error: 'Listing not found.' };
+
+    const listing = data as unknown as {
+      availability_status: ListingAvailabilityStatus;
+      confirm_before: string | null;
+      expires_at: string | null;
+      seller_profiles: { deleted_at: string | null } | null;
+      categories: CategoryTiming | null;
+    };
+
+    if (listing.seller_profiles?.deleted_at) {
+      return {
+        success: false,
+        error: 'This listing’s store has been deleted. Restore the store first.',
+      };
+    }
+
+    const previousStatus = getEffectiveAvailabilityStatus(
+      listing.availability_status,
+      listing.confirm_before,
+      listing.expires_at,
+      now.getTime()
+    );
+    if (!canAdminRestore(previousStatus)) {
+      return { success: false, error: 'Only expired or removed listings can be restored.' };
+    }
+
+    const { expiresAt, confirmBefore } = computeExpiryWindow(listing.categories, now);
     const { error: updateError } = await adminClient
       .from('listings')
       .update({
         availability_status: 'AVAILABLE',
+        confirm_before: confirmBefore,
+        expires_at: expiresAt,
         deleted_at: null,
-        updated_at: now,
+        updated_at: now.toISOString(),
       })
       .eq('id', listingId);
 
@@ -194,7 +247,11 @@ export async function restoreListing(
       listing_id: listingId,
       actor_id: auth.userId,
       event_type: 'reactivated',
-      payload: { source: 'admin_restore' },
+      payload: {
+        source: 'admin_restore',
+        previous_status: previousStatus,
+        new_expires_at: expiresAt,
+      },
     });
 
     revalidateAllAdminAndPublic();

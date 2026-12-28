@@ -6,7 +6,10 @@ import { getAdminShellSummary } from '@/lib/admin-data';
 import { isFeaturedActive } from '@/lib/constants';
 import { resolveStorageImageUrl } from '@/lib/storage-url';
 import { formatPrice, formatRelativeDate } from '@/lib/utils';
-import { getEffectiveAvailabilityStatus } from '@/lib/listing-availability';
+import {
+  canAdminRestore,
+  getEffectiveAvailabilityStatus,
+} from '@/lib/listing-availability';
 import { isAdsEnabled } from '@/lib/platform-settings';
 import { AdminPageHeader, AdminShell } from '@/components/admin/AdminShell';
 import {
@@ -146,7 +149,7 @@ export default async function AdminListingsPage({
     >
       <AdminPageHeader
         title="Listings"
-        description="Every item sellers have posted. Take down anything that breaks the rules."
+        description="Every item sellers have posted. Take down anything that breaks the rules, or restore expired and removed items."
       />
 
       {loadFailed && (
@@ -345,9 +348,10 @@ export default async function AdminListingsPage({
                             </Link>
                           )
                         )}
-                        {isRemoved ? (
+                        {canAdminRestore(item.availability_status) && (
                           <RestoreListingButton listingId={item.id} />
-                        ) : (
+                        )}
+                        {!isRemoved && (
                           <TakedownButton
                             listingId={item.id}
                             reason="admin_moderation"
