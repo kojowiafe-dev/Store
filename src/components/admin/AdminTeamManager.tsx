@@ -18,6 +18,7 @@ import {
   revokeAdminAccess,
 } from '@/actions/admin.actions';
 import { formatAdminDateTime } from '@/lib/ad-lifecycle';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/components/ui/Toast';
 import type { AdminRole } from '@/types/database.types';
 
@@ -78,6 +79,7 @@ export function AdminTeamManager({
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [memberToRevoke, setMemberToRevoke] = useState<AdminTeamMemberRow | null>(null);
 
   const handleAddAdmin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -107,23 +109,11 @@ export function AdminTeamManager({
     });
   };
 
-  const handleRevoke = (member: AdminTeamMemberRow) => {
-    if (
-      !window.confirm(
-        `Revoke administrator access for ${member.display_name} (${member.email})?`
-      )
-    ) {
-      return;
-    }
-
-    startTransition(async () => {
-      const res = await revokeAdminAccess(member.id);
-      if (!res.success) {
-        toast.error(res.error);
-        return;
-      }
-      toast.info(`Admin access revoked for ${member.display_name}.`);
-    });
+  const handleRevoke = async (member: AdminTeamMemberRow) => {
+    const res = await revokeAdminAccess(member.id);
+    if (!res.success) return res.error;
+    toast.info(`Admin access revoked for ${member.display_name}.`);
+    return null;
   };
 
   const normalizedCurrentEmail = currentAdminEmail?.trim().toLowerCase() ?? '';
@@ -358,7 +348,7 @@ export function AdminTeamManager({
                     <button
                       type="button"
                       disabled={isPending}
-                      onClick={() => handleRevoke(member)}
+                      onClick={() => setMemberToRevoke(member)}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold text-rose-700 dark:text-rose-300 bg-surface hover:bg-rose-50 dark:hover:bg-rose-400/10 border border-rose-200 dark:border-rose-400/25 transition-colors disabled:opacity-50 cursor-pointer"
                     >
                       <UserX className="w-3 h-3" />
@@ -371,6 +361,20 @@ export function AdminTeamManager({
           })}
         </div>
       </section>
+
+      {memberToRevoke && (
+        <ConfirmDialog
+          title="Revoke admin access?"
+          icon={UserX}
+          confirmLabel="Revoke access"
+          pendingLabel="Revoking…"
+          onConfirm={() => handleRevoke(memberToRevoke)}
+          onClose={() => setMemberToRevoke(null)}
+        >
+          <strong className="font-semibold text-ink">{memberToRevoke.display_name}</strong> (
+          {memberToRevoke.email}) will no longer be able to use the admin console.
+        </ConfirmDialog>
+      )}
     </div>
   );
 }

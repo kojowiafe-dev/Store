@@ -158,7 +158,11 @@ export default async function AdminReportsPage() {
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <DismissReportButton reportId={report.id} />
                     {listing && (
-                      <TakedownButton listingId={listing.id} reason={report.reason} />
+                      <TakedownButton
+                        listingId={listing.id}
+                        title={listing.title}
+                        reason={report.reason}
+                      />
                     )}
                   </div>
                 </div>
