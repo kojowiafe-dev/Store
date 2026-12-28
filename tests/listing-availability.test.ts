@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getEffectiveAvailabilityStatus } from '../src/lib/listing-availability.ts';
+import {
+  canAdminRestore,
+  computeExpiryWindow,
+  getEffectiveAvailabilityStatus,
+} from '../src/lib/listing-availability.ts';
 
 const NOW = Date.UTC(2026, 11, 6, 12, 0, 0);
 const hoursFromNow = (h: number) => new Date(NOW + h * 3600_000).toISOString();
@@ -52,4 +56,31 @@ test('missing or malformed timestamps leave the stored status alone', () => {
     getEffectiveAvailabilityStatus('AVAILABLE', 'not-a-date', undefined, NOW),
     'AVAILABLE'
   );
+});
+
+test('restoring needs a fresh timer: status alone leaves an old listing expired', () => {
+  const old = getEffectiveAvailabilityStatus(
+    'AVAILABLE',
+    hoursFromNow(-30),
+    hoursFromNow(-26),
+    NOW
+  );
+  assert.equal(old, 'EXPIRED');
+
+  const food = { default_expiry_hours: 24, default_confirm_lead_hours: 4 };
+  const { expiresAt, confirmBefore } = computeExpiryWindow(food, new Date(NOW));
+  assert.equal(expiresAt, hoursFromNow(24));
+  assert.equal(confirmBefore, hoursFromNow(20));
+  assert.equal(
+    getEffectiveAvailabilityStatus('AVAILABLE', confirmBefore, expiresAt, NOW),
+    'AVAILABLE'
+  );
+});
+
+test('admins can restore expired and removed listings only', () => {
+  assert.equal(canAdminRestore('EXPIRED'), true);
+  assert.equal(canAdminRestore('REMOVED'), true);
+  for (const status of ['AVAILABLE', 'NEEDS_CONFIRMATION', 'SOLD_OUT', 'PAUSED'] as const) {
+    assert.equal(canAdminRestore(status), false);
+  }
 });

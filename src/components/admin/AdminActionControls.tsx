@@ -272,7 +272,7 @@ export function RestoreListingButton({ listingId }: { listingId: string }) {
         toast.error(res.error);
         return;
       }
-      toast.success('Listing restored to Available.');
+      toast.success('Listing restored. It’s live again with a fresh timer.');
     });
   };
 
@@ -284,7 +284,7 @@ export function RestoreListingButton({ listingId }: { listingId: string }) {
       className="btn-green inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors disabled:opacity-50 cursor-pointer shrink-0"
     >
       <RotateCcw className="w-3.5 h-3.5" />
-      <span>{isPending ? 'Restoring...' : 'Restore Listing'}</span>
+      <span>{isPending ? 'Restoring...' : 'Restore'}</span>
     </button>
   );
 }

@@ -9,6 +9,14 @@
 
 ## December 2026 — Pilot launch readiness
 
+- **Admins can restore expired listings (2026-12-28):** `/admin/listings` now
+  shows **Restore** on expired items as well as removed ones. Restoring gives
+  the listing a fresh timer for its category, the same rule as the seller's
+  Relist (`computeExpiryWindow`, now shared in `src/lib/listing-availability.ts`).
+  - Fix: restoring a removed listing kept its old expiry date, so one whose
+    time had passed went straight back to Expired.
+  - Listings of a deleted store can't be restored until the store is, and
+    sold-out or paused listings stay the seller's choice.
 - **"New here?" strip on the home page; preview image uses the pin-o
   wordmark (2026-12-18):** logged-out visitors on the default home view see a
   small strip linking to `/about`. It disappears for good once they close it,
