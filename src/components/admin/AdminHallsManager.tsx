@@ -16,6 +16,7 @@ import {
 } from '@/actions/admin.actions';
 import { sanitizeHallSlug } from '@/lib/ad-lifecycle';
 import { PILOT_HALL } from '@/lib/constants';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/components/ui/Toast';
 
 export interface AdminHallRow {
@@ -50,6 +51,7 @@ export function AdminHallsManager({ halls }: { halls: AdminHallRow[] }) {
   const [slug, setSlug] = useState('');
   const [slugTouched, setSlugTouched] = useState(false);
   const [isActive, setIsActive] = useState(true);
+  const [hallToDelete, setHallToDelete] = useState<AdminHallRow | null>(null);
 
   const handleNameChange = (value: string) => {
     setName(value);
@@ -93,18 +95,11 @@ export function AdminHallsManager({ halls }: { halls: AdminHallRow[] }) {
     });
   };
 
-  const handleDelete = (hall: AdminHallRow) => {
-    if (!window.confirm(`Delete "${hall.name}"? This only succeeds if no stores belong to it.`)) {
-      return;
-    }
-    startTransition(async () => {
-      const res = await deleteHall(hall.id);
-      if (!res.success) {
-        toast.error(res.error);
-        return;
-      }
-      toast.info(`Removed "${hall.name}".`);
-    });
+  const handleDelete = async (hall: AdminHallRow) => {
+    const res = await deleteHall(hall.id);
+    if (!res.success) return res.error;
+    toast.info(`Removed "${hall.name}".`);
+    return null;
   };
 
   const existingNames = new Set(halls.map((h) => h.name.toLowerCase()));
@@ -298,7 +293,7 @@ export function AdminHallsManager({ halls }: { halls: AdminHallRow[] }) {
                           ? 'Cannot delete hall with registered storefronts'
                           : 'Delete hall'
                       }
-                      onClick={() => handleDelete(hall)}
+                      onClick={() => setHallToDelete(hall)}
                       className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-rose-700 dark:text-rose-300 bg-surface border border-rose-200 dark:border-rose-400/25 hover:bg-rose-50 dark:hover:bg-rose-400/10 transition-colors disabled:opacity-40 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -311,6 +306,19 @@ export function AdminHallsManager({ halls }: { halls: AdminHallRow[] }) {
           })}
         </div>
       </section>
+
+      {hallToDelete && (
+        <ConfirmDialog
+          title="Delete this hall?"
+          confirmLabel="Delete hall"
+          pendingLabel="Deleting…"
+          onConfirm={() => handleDelete(hallToDelete)}
+          onClose={() => setHallToDelete(null)}
+        >
+          <strong className="font-semibold text-ink">{hallToDelete.name}</strong> will be removed.
+          This only works if no stores belong to it.
+        </ConfirmDialog>
+      )}
     </div>
   );
 }

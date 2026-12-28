@@ -28,6 +28,7 @@ const BOOST = getAdPackage('product-boost');
 import { StatusBadge } from '@/components/ui/Badge';
 import { FadeImage } from '@/components/ui/FadeImage';
 import { StatusFlyerModal } from '@/components/seller/StatusFlyerModal';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/components/ui/Toast';
 import { ActionMenu, type ActionMenuItem } from '@/components/ui/ActionMenu';
 import type { ListingAvailabilityStatus } from '@/types/database.types';
@@ -105,16 +106,11 @@ export function SellerListingItem({
     });
   };
 
-  const handleDelete = () => {
-    startTransition(async () => {
-      const res = await deleteListing(listing.id);
-      if (res.success) {
-        toast.info('Listing deleted.');
-        setConfirmingDelete(false);
-      } else {
-        toast.error(res.error);
-      }
-    });
+  const handleDelete = async () => {
+    const res = await deleteListing(listing.id);
+    if (!res.success) return res.error;
+    toast.info('Listing deleted.');
+    return null;
   };
 
   const isNeedsConfirmation =
@@ -241,82 +237,68 @@ export function SellerListingItem({
       </div>
 
       {/* Actions: one primary action, the flyer, then everything else in the menu */}
-      {confirmingDelete ? (
-        <div
-          role="alertdialog"
-          aria-label={`Delete ${listing.title}?`}
-          className="flex items-center justify-end gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-line shrink-0"
-        >
-          <span className="text-xs text-ink-muted">Delete this listing?</span>
+      <div className="flex items-center justify-end gap-1.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-line shrink-0">
+        {isNeedsConfirmation && (
           <button
             type="button"
             disabled={isPending}
-            onClick={() => setConfirmingDelete(false)}
-            className="px-3 py-1.5 rounded-lg text-xs font-medium text-ink-muted hover:text-ink border border-line/80 transition-colors cursor-pointer"
+            onClick={handleConfirm}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 text-white hover:bg-amber-700 shadow-2xs transition-colors disabled:opacity-50 cursor-pointer"
           >
-            Cancel
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            <span>Confirm stock</span>
           </button>
+        )}
+        {isAvailable && (
           <button
             type="button"
             disabled={isPending}
-            onClick={handleDelete}
-            className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 transition-colors cursor-pointer disabled:opacity-50"
+            onClick={handleConfirm}
+            title="Restart this listing's timer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-400/10 hover:bg-emerald-100/80 dark:hover:bg-emerald-400/15 border border-emerald-200/70 dark:border-emerald-400/25 transition-colors disabled:opacity-50 cursor-pointer"
           >
-            {isPending ? 'Deleting…' : 'Delete'}
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            <span>Still available</span>
           </button>
-        </div>
-      ) : (
-        <div className="flex items-center justify-end gap-1.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-line shrink-0">
-          {isNeedsConfirmation && (
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={handleConfirm}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 text-white hover:bg-amber-700 shadow-2xs transition-colors disabled:opacity-50 cursor-pointer"
-            >
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Confirm stock</span>
-            </button>
-          )}
-          {isAvailable && (
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={handleConfirm}
-              title="Restart this listing's timer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-400/10 hover:bg-emerald-100/80 dark:hover:bg-emerald-400/15 border border-emerald-200/70 dark:border-emerald-400/25 transition-colors disabled:opacity-50 cursor-pointer"
-            >
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Still available</span>
-            </button>
-          )}
-          {(isPaused || isSoldOut || isExpired) && (
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={handleResume}
-              className="btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors shadow-2xs disabled:opacity-50 cursor-pointer"
-            >
-              <Play className="w-3.5 h-3.5" />
-              <span>{relistLabel}</span>
-            </button>
-          )}
+        )}
+        {(isPaused || isSoldOut || isExpired) && (
+          <button
+            type="button"
+            disabled={isPending}
+            onClick={handleResume}
+            className="btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors shadow-2xs disabled:opacity-50 cursor-pointer"
+          >
+            <Play className="w-3.5 h-3.5" />
+            <span>{relistLabel}</span>
+          </button>
+        )}
 
-          {isLive && storeName && storefrontSlug && (
-            <StatusFlyerModal
-              listing={listing}
-              storeName={storeName}
-              storefrontSlug={storefrontSlug}
-              hallName={hallName}
-              pickupSpot={pickupSpot}
-            />
-          )}
-
-          <ActionMenu
-            items={menuItems}
-            label={`More actions for ${listing.title}`}
+        {isLive && storeName && storefrontSlug && (
+          <StatusFlyerModal
+            listing={listing}
+            storeName={storeName}
+            storefrontSlug={storefrontSlug}
+            hallName={hallName}
+            pickupSpot={pickupSpot}
           />
-        </div>
+        )}
+
+        <ActionMenu
+          items={menuItems}
+          label={`More actions for ${listing.title}`}
+        />
+      </div>
+      {confirmingDelete && (
+        <ConfirmDialog
+          title="Delete this listing?"
+          confirmLabel="Delete listing"
+          pendingLabel="Deleting…"
+          onConfirm={handleDelete}
+          onClose={() => setConfirmingDelete(false)}
+        >
+          <strong className="font-semibold text-ink">{listing.title}</strong> comes off Campus Store for
+          good. If you’ve only run out, mark it sold out instead.
+        </ConfirmDialog>
       )}
     </div>
   );

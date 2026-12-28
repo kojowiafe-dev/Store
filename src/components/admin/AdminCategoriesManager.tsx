@@ -17,6 +17,7 @@ import {
   updateCategory,
 } from '@/actions/admin.actions';
 import { sanitizeHallSlug } from '@/lib/ad-lifecycle';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/components/ui/Toast';
 
 export interface AdminCategoryRow {
@@ -42,6 +43,7 @@ function CategoryRowEditor({ category }: { category: AdminCategoryRow }) {
     String(category.default_confirm_lead_hours ?? 24)
   );
   const [sortOrder, setSortOrder] = useState(String(category.sort_order));
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
   const handleSaveTimers = () => {
     startTransition(async () => {
@@ -75,16 +77,11 @@ function CategoryRowEditor({ category }: { category: AdminCategoryRow }) {
     });
   };
 
-  const handleDelete = () => {
-    if (!window.confirm(`Delete category "${category.name}"?`)) return;
-    startTransition(async () => {
-      const res = await deleteCategory(category.id);
-      if (!res.success) {
-        toast.error(res.error);
-        return;
-      }
-      toast.info(`Deleted category "${category.name}".`);
-    });
+  const handleDelete = async () => {
+    const res = await deleteCategory(category.id);
+    if (!res.success) return res.error;
+    toast.info(`Deleted category "${category.name}".`);
+    return null;
   };
 
   return (
@@ -193,12 +190,26 @@ function CategoryRowEditor({ category }: { category: AdminCategoryRow }) {
               ? 'Cannot delete category with existing listings'
               : 'Delete category'
           }
-          onClick={handleDelete}
+          aria-label={`Delete ${category.name}`}
+          onClick={() => setIsDeleteOpen(true)}
           className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-rose-700 dark:text-rose-300 bg-surface border border-rose-200 dark:border-rose-400/25 hover:bg-rose-50 dark:hover:bg-rose-400/10 transition-colors disabled:opacity-40 cursor-pointer"
         >
           <Trash2 className="w-3.5 h-3.5" />
         </button>
       </div>
+
+      {isDeleteOpen && (
+        <ConfirmDialog
+          title="Delete this category?"
+          confirmLabel="Delete category"
+          pendingLabel="Deleting…"
+          onConfirm={handleDelete}
+          onClose={() => setIsDeleteOpen(false)}
+        >
+          <strong className="font-semibold text-ink">{category.name}</strong> will be removed. This
+          only works if no listings use it.
+        </ConfirmDialog>
+      )}
     </div>
   );
 }

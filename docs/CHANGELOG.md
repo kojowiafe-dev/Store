@@ -9,6 +9,12 @@
 
 ## December 2026 — Pilot launch readiness
 
+- **One confirmation popup everywhere (2026-12-28):** every "are you sure?"
+  now uses `src/components/ui/ConfirmDialog.tsx`, a styled popup that names
+  what's affected. It replaces the browser's boxes in the admin console (take
+  down, delete forever, remove boost, delete or purge a store, delete a hall or
+  category, revert an ad, revoke an admin) and the seller's inline delete
+  prompt. Purging a store still needs its name typed in.
 - **Admins can restore expired listings (2026-12-28):** `/admin/listings` now
   shows **Restore** on expired items as well as removed ones. Restoring gives
   the listing a fresh timer for its category, the same rule as the seller's

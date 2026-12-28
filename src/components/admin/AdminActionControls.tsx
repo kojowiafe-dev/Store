@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useTransition } from 'react';
+import React, { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   CheckCircle2,
@@ -30,6 +30,7 @@ import {
 } from '@/actions/admin.actions';
 import { logoutAdminAccount } from '@/actions/auth.actions';
 import { downloadCsvFile, toCsvString } from '@/lib/csv-export';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/components/ui/Toast';
 
 export function AdminSignOutButton({ fullWidth = false }: { fullWidth?: boolean }) {
@@ -111,37 +112,43 @@ interface RemoveFeatureButtonProps {
  */
 export function RemoveFeatureButton({ targetType, targetId }: RemoveFeatureButtonProps) {
   const toast = useToast();
-  const [isPending, startTransition] = useTransition();
+  const [isOpen, setIsOpen] = useState(false);
 
-  const handleRemove = () => {
-    if (!window.confirm('Remove the featured boost now? It stops showing as featured right away.')) {
-      return;
-    }
-    startTransition(async () => {
-      const res =
-        targetType === 'listing'
-          ? await removeFeaturedListing(targetId)
-          : await removeFeaturedStorefront(targetId);
-
-      if (!res.success) {
-        toast.error(res.error);
-        return;
-      }
-      toast.success('Featured boost removed.');
-    });
+  const handleRemove = async () => {
+    const res =
+      targetType === 'listing'
+        ? await removeFeaturedListing(targetId)
+        : await removeFeaturedStorefront(targetId);
+    if (!res.success) return res.error;
+    toast.success('Featured boost removed.');
+    return null;
   };
 
   return (
-    <button
-      type="button"
-      disabled={isPending}
-      onClick={handleRemove}
-      title="This item is featured. Click to end the boost early."
-      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors disabled:opacity-50 cursor-pointer shrink-0 bg-amber-50 dark:bg-amber-400/10 text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-400/40 hover:bg-amber-100/80 dark:hover:bg-amber-400/15"
-    >
-      <Sparkles className="w-3 h-3 text-amber-600 dark:text-amber-400" />
-      <span>{isPending ? 'Removing...' : 'Featured · Remove'}</span>
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() => setIsOpen(true)}
+        title="This item is featured. Click to end the boost early."
+        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors cursor-pointer shrink-0 bg-amber-50 dark:bg-amber-400/10 text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-400/40 hover:bg-amber-100/80 dark:hover:bg-amber-400/15"
+      >
+        <Sparkles className="w-3 h-3 text-amber-600 dark:text-amber-400" />
+        <span>Featured · Remove</span>
+      </button>
+      {isOpen && (
+        <ConfirmDialog
+          title="End this boost early?"
+          icon={Sparkles}
+          confirmLabel="Remove boost"
+          pendingLabel="Removing…"
+          onConfirm={handleRemove}
+          onClose={() => setIsOpen(false)}
+        >
+          This {targetType === 'listing' ? 'listing' : 'store'} stops showing as featured right
+          away.
+        </ConfirmDialog>
+      )}
+    </>
   );
 }
 
@@ -297,39 +304,41 @@ export function DeleteStoreButton({
   storeName: string;
 }) {
   const toast = useToast();
-  const [isPending, startTransition] = useTransition();
+  const [isOpen, setIsOpen] = useState(false);
 
-  const handleDelete = () => {
-    if (
-      !window.confirm(
-        `Move "${storeName}" to Deleted Storefronts?\n\nThe store and its listings will be hidden right away and permanently deleted after 10 days unless restored.`
-      )
-    ) {
-      return;
-    }
-
-    startTransition(async () => {
-      const res = await deleteSellerStorefront(sellerId);
-      if (!res.success) {
-        toast.error(res.error);
-        return;
-      }
-      toast.info(
-        `"${res.data.deletedStoreName}" moved to Deleted Storefronts (restorable for 10 days).`
-      );
-    });
+  const handleDelete = async () => {
+    const res = await deleteSellerStorefront(sellerId);
+    if (!res.success) return res.error;
+    toast.info(
+      `"${res.data.deletedStoreName}" moved to Deleted Storefronts (restorable for 10 days).`
+    );
+    return null;
   };
 
   return (
-    <button
-      type="button"
-      disabled={isPending}
-      onClick={handleDelete}
-      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-400/10 hover:bg-rose-600 hover:text-white border border-rose-200 dark:border-rose-400/25 transition-colors disabled:opacity-50 cursor-pointer shrink-0"
-    >
-      <Trash2 className="w-3.5 h-3.5" />
-      <span>{isPending ? 'Moving...' : 'Delete Store'}</span>
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() => setIsOpen(true)}
+        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-400/10 hover:bg-rose-600 hover:text-white border border-rose-200 dark:border-rose-400/25 transition-colors cursor-pointer shrink-0"
+      >
+        <Trash2 className="w-3.5 h-3.5" />
+        <span>Delete Store</span>
+      </button>
+      {isOpen && (
+        <ConfirmDialog
+          title="Delete this store?"
+          confirmLabel="Delete store"
+          pendingLabel="Moving…"
+          onConfirm={handleDelete}
+          onClose={() => setIsOpen(false)}
+        >
+          <strong className="font-semibold text-ink">{storeName}</strong> and its listings will
+          be hidden right away. You can restore it from Deleted Storefronts for 10 days; after
+          that it’s gone for good.
+        </ConfirmDialog>
+      )}
+    </>
   );
 }
 
@@ -375,38 +384,58 @@ export function PurgeStoreNowButton({
   storeName: string;
 }) {
   const toast = useToast();
-  const [isPending, startTransition] = useTransition();
+  const [isOpen, setIsOpen] = useState(false);
 
-  const handlePurge = () => {
-    const confirmation = window.prompt(
-      `PERMANENT PURGE: This immediately erases "${storeName}", all its listings, and its ad history before the 10-day window ends.\n\nType the exact store name "${storeName}" to confirm:`
-    );
-    if (confirmation === null) return;
-    if (confirmation.trim() !== storeName.trim()) {
-      toast.error('Store name did not match. Purge cancelled.');
-      return;
-    }
+  const [typedName, setTypedName] = useState('');
 
-    startTransition(async () => {
-      const res = await purgeSellerStorefrontNow(sellerId);
-      if (!res.success) {
-        toast.error(res.error);
-        return;
-      }
-      toast.info(`Storefront "${res.data.purgedStoreName}" permanently erased.`);
-    });
+  const handlePurge = async () => {
+    const res = await purgeSellerStorefrontNow(sellerId);
+    if (!res.success) return res.error;
+    toast.info(`Storefront "${res.data.purgedStoreName}" permanently erased.`);
+    return null;
   };
 
   return (
-    <button
-      type="button"
-      disabled={isPending}
-      onClick={handlePurge}
-      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-rose-700 dark:text-rose-300 bg-surface hover:bg-rose-600 hover:text-white border border-rose-200 dark:border-rose-400/25 transition-colors disabled:opacity-50 cursor-pointer shrink-0"
-    >
-      <Trash2 className="w-3.5 h-3.5" />
-      <span>{isPending ? 'Purging...' : 'Purge Now'}</span>
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          setTypedName('');
+          setIsOpen(true);
+        }}
+        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-rose-700 dark:text-rose-300 bg-surface hover:bg-rose-600 hover:text-white border border-rose-200 dark:border-rose-400/25 transition-colors cursor-pointer shrink-0"
+      >
+        <Trash2 className="w-3.5 h-3.5" />
+        <span>Purge Now</span>
+      </button>
+      {isOpen && (
+        <ConfirmDialog
+          title="Erase this store forever?"
+          confirmLabel="Erase forever"
+          pendingLabel="Erasing…"
+          confirmDisabled={typedName.trim() !== storeName.trim()}
+          onConfirm={handlePurge}
+          onClose={() => setIsOpen(false)}
+          field={
+            <label className="block text-sm text-ink">
+              Type the store name to confirm
+              <input
+                data-autofocus
+                type="text"
+                value={typedName}
+                onChange={(e) => setTypedName(e.target.value)}
+                placeholder={storeName}
+                autoComplete="off"
+                className="mt-1.5 w-full rounded-xl border border-line-strong bg-canvas/40 px-3.5 py-2.5 text-sm focus:border-ink focus:outline-none"
+              />
+            </label>
+          }
+        >
+          <strong className="font-semibold text-ink">{storeName}</strong>, all its listings and its
+          ad history will be erased now, before the 10 days are up. This can’t be undone.
+        </ConfirmDialog>
+      )}
+    </>
   );
 }
 
@@ -459,36 +488,38 @@ export function PermanentDeleteListingButton({
   title: string;
 }) {
   const toast = useToast();
-  const [isPending, startTransition] = useTransition();
+  const [isOpen, setIsOpen] = useState(false);
 
-  const handleDelete = () => {
-    if (
-      !window.confirm(
-        `Permanently delete listing "${title}" from the database? This cannot be undone.`
-      )
-    ) {
-      return;
-    }
-    startTransition(async () => {
-      const res = await permanentlyDeleteListing(listingId);
-      if (!res.success) {
-        toast.error(res.error);
-        return;
-      }
-      toast.info(`Deleted "${res.data.deletedTitle}".`);
-    });
+  const handleDelete = async () => {
+    const res = await permanentlyDeleteListing(listingId);
+    if (!res.success) return res.error;
+    toast.info(`Deleted "${res.data.deletedTitle}".`);
+    return null;
   };
 
   return (
-    <button
-      type="button"
-      disabled={isPending}
-      onClick={handleDelete}
-      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-400/10 hover:bg-rose-600 hover:text-white border border-rose-200 dark:border-rose-400/25 transition-colors disabled:opacity-50 cursor-pointer shrink-0"
-    >
-      <Trash2 className="w-3 h-3" />
-      <span>{isPending ? 'Deleting...' : 'Delete Forever'}</span>
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() => setIsOpen(true)}
+        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-400/10 hover:bg-rose-600 hover:text-white border border-rose-200 dark:border-rose-400/25 transition-colors cursor-pointer shrink-0"
+      >
+        <Trash2 className="w-3 h-3" />
+        <span>Delete Forever</span>
+      </button>
+      {isOpen && (
+        <ConfirmDialog
+          title="Delete this listing forever?"
+          confirmLabel="Delete forever"
+          pendingLabel="Deleting…"
+          onConfirm={handleDelete}
+          onClose={() => setIsOpen(false)}
+        >
+          <strong className="font-semibold text-ink">{title}</strong> will be erased from the
+          database. This can’t be undone, and it can’t be restored.
+        </ConfirmDialog>
+      )}
+    </>
   );
 }
 

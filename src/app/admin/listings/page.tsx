@@ -354,6 +354,7 @@ export default async function AdminListingsPage({
                         {!isRemoved && (
                           <TakedownButton
                             listingId={item.id}
+                            title={item.title}
                             reason="admin_moderation"
                           />
                         )}

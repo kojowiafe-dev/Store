@@ -23,6 +23,7 @@ import {
 import { AD_PACKAGES, getAdPackage } from '@/lib/constants';
 import { computeAdProgress, formatAdminDateTime } from '@/lib/ad-lifecycle';
 import { ExportCsvButton } from '@/components/admin/AdminActionControls';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useToast } from '@/components/ui/Toast';
 import type { AdCampaignStatus, AdTargetType } from '@/types/database.types';
 
@@ -216,21 +217,19 @@ export function AdminAdsManager({
     });
   };
 
-  const handleRevert = (camp: AdminAdCampaignRow) => {
-    const reason = window.prompt(
-      `Revert ad for "${camp.seller_name}"? Optional reason (payment refund, policy, wrong item):`,
-      'Payment verification failed / reverted by admin'
-    );
-    if (reason === null) return;
+  const [adToRevert, setAdToRevert] = useState<AdminAdCampaignRow | null>(null);
+  const [revertReason, setRevertReason] = useState('');
 
-    startTransition(async () => {
-      const res = await revertAdCampaign(camp.id, reason);
-      if (!res.success) {
-        toast.error(res.error);
-        return;
-      }
-      toast.info(`Ad reverted and spotlight cleared for ${camp.seller_name}.`);
-    });
+  const openRevert = (camp: AdminAdCampaignRow) => {
+    setRevertReason('Payment verification failed / reverted by admin');
+    setAdToRevert(camp);
+  };
+
+  const handleRevert = async (camp: AdminAdCampaignRow) => {
+    const res = await revertAdCampaign(camp.id, revertReason);
+    if (!res.success) return res.error;
+    toast.info(`Ad reverted and spotlight cleared for ${camp.seller_name}.`);
+    return null;
   };
 
   const handleExtend = (camp: AdminAdCampaignRow, days = 3) => {
@@ -717,7 +716,7 @@ export function AdminAdsManager({
                         <button
                           type="button"
                           disabled={isPending}
-                          onClick={() => handleRevert(camp)}
+                          onClick={() => openRevert(camp)}
                           className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-surface hover:bg-rose-50 dark:hover:bg-rose-400/10 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-400/25 transition-colors disabled:opacity-50 cursor-pointer"
                         >
                           <Undo2 className="w-3 h-3" />
@@ -793,6 +792,33 @@ export function AdminAdsManager({
           </div>
         )}
       </section>
+
+      {adToRevert && (
+        <ConfirmDialog
+          title="Revert this ad?"
+          icon={Undo2}
+          confirmLabel="Revert ad"
+          pendingLabel="Reverting…"
+          onConfirm={() => handleRevert(adToRevert)}
+          onClose={() => setAdToRevert(null)}
+          field={
+            <label className="block text-sm text-ink">
+              Reason (optional)
+              <input
+                data-autofocus
+                type="text"
+                value={revertReason}
+                onChange={(e) => setRevertReason(e.target.value)}
+                placeholder="Refund, policy, wrong item…"
+                className="mt-1.5 w-full rounded-xl border border-line-strong bg-canvas/40 px-3.5 py-2.5 text-sm focus:border-ink focus:outline-none"
+              />
+            </label>
+          }
+        >
+          The ad for <strong className="font-semibold text-ink">{adToRevert.seller_name}</strong> ends
+          now and stops showing as featured.
+        </ConfirmDialog>
+      )}
     </div>
   );
 }
